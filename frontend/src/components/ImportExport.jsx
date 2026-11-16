@@ -12,7 +12,7 @@ export default function ImportExport({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm flex flex-col justify-between">
                 <h3 className="font-extrabold text-sm text-[#1E293B] flex items-center gap-2 mb-2">
-                    <i className="fa-solid fa-file-import text-[#2563EB]"></i>
+                    <i className="fa-solid fa-file-import text-[#8F5325]"></i>
                     Import JSON Records
                 </h3>
                 <p className="text-xs text-[#64748B] mb-4">
@@ -23,13 +23,13 @@ export default function ImportExport({
                     value={importText}
                     onChange={(e) => setImportText(e.target.value)}
                     placeholder={`[\n  {"id": 90, "name": "Bruce Wayne", "dept": "Forensics", "score": 3.95},\n  {"id": 95, "name": "Clark Kent", "dept": "Journalism", "score": 3.85}\n]`}
-                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#2563EB] rounded-lg p-3 font-mono text-xs text-[#1E293B] outline-none resize-none flex-1"
+                    className="w-full bg-[#F8FAFC] border border-[#E2E8F0] focus:border-[#D4A373] rounded-lg p-3 font-mono text-xs text-[#1E293B] outline-none resize-none flex-1"
                 ></textarea>
                 <button 
                     onClick={handleImport}
-                    className="mt-4 bg-[#2563EB] hover:bg-blue-700 text-white font-bold py-2.5 rounded-lg transition shadow-sm text-xs uppercase tracking-wider"
+                    className="mt-4 bg-[#D4A373] hover:bg-[#C59260] text-[#2E180E] font-extrabold py-2.5 rounded-lg transition shadow-sm text-xs uppercase tracking-wider cursor-pointer"
                 >
-                    Import to {selectedTable}
+                    Import to {selectedTable || 'Table'}
                 </button>
             </div>
 
@@ -43,16 +43,16 @@ export default function ImportExport({
                         Download all persisted records from the binary slotted page store into a standard JSON file.
                     </p>
                     <div className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg font-mono text-xs space-y-2">
-                        <div><strong className="text-[#64748B]">Active Table:</strong> <span className="text-[#1E293B] font-bold">{selectedTable}</span></div>
-                        <div><strong className="text-[#64748B]">Total Rows:</strong> <span className="text-[#2563EB] font-bold">{records.length}</span></div>
-                        <div><strong className="text-[#64748B]">Disk File:</strong> <span className="text-slate-700">data/{selectedTable}.db</span></div>
+                        <div><strong className="text-[#64748B]">Active Table:</strong> <span className="text-[#1E293B] font-bold">{selectedTable || 'None'}</span></div>
+                        <div><strong className="text-[#64748B]">Total Rows:</strong> <span className="text-[#8F5325] font-bold">{records.length}</span></div>
+                        <div><strong className="text-[#64748B]">Disk File:</strong> <span className="text-stone-700">data/{selectedTable || '<table_name>'}.db</span></div>
                     </div>
                 </div>
                 <button 
                     onClick={handleExport}
-                    className="mt-6 bg-[#64748B] hover:bg-slate-700 text-white font-bold py-2.5 rounded-lg transition shadow-sm text-xs flex items-center justify-center gap-2 uppercase tracking-wider"
+                    className="mt-6 bg-stone-600 hover:bg-stone-700 text-white font-bold py-2.5 rounded-lg transition shadow-sm text-xs flex items-center justify-center gap-2 uppercase tracking-wider cursor-pointer"
                 >
-                    <i className="fa-solid fa-download"></i> Download {selectedTable}_records.json
+                    <i className="fa-solid fa-download"></i> Download {selectedTable || 'data'}_records.json
                 </button>
             </div>
         </div>

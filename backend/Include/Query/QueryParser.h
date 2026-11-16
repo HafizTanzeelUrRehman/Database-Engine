@@ -33,9 +33,12 @@ struct QueryResult {
     int rows_affected{0};
 };
 
+class DatabaseManager;
+
 class QueryParser {
 private:
-    Catalog* catalog;
+    Catalog* catalog{nullptr};
+    DatabaseManager* db_manager{nullptr};
 
     // Utility
     static std::string trim(const std::string& s);
@@ -52,13 +55,21 @@ private:
     QueryResult exec_delete(const std::string& sql);
     QueryResult exec_show_tables();
     QueryResult exec_describe(const std::string& sql);
+    QueryResult exec_show_databases();
+    QueryResult exec_create_database(const std::string& sql);
+    QueryResult exec_drop_database(const std::string& sql);
+    QueryResult exec_use_database(const std::string& sql);
 
     // WHERE evaluation
     bool evaluate_where(const WhereClause& wc, Field& field, FieldType type);
     WhereClause parse_where(const std::string& clause_str);
 
 public:
-    explicit QueryParser(Catalog* cat) : catalog(cat) {}
+    explicit QueryParser(Catalog* cat, DatabaseManager* db_mgr = nullptr)
+        : catalog(cat), db_manager(db_mgr) {}
+
+    void set_catalog(Catalog* cat) { catalog = cat; }
+    void set_database_manager(DatabaseManager* db_mgr) { db_manager = db_mgr; }
 
     QueryResult execute(const std::string& sql);
     std::string result_to_json(const QueryResult& res);

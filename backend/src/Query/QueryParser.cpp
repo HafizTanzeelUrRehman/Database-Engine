@@ -1,4 +1,5 @@
 #include "Query/QueryParser.h"
+#include "Catalog/DatabaseManager.h"
 #include <iostream>
 #include <regex>
 #include <cctype>
@@ -88,7 +89,16 @@ QueryResult QueryParser::execute(const string& sql) {
 
     string upper = to_upper(trimmed);
 
-    if (upper.rfind("CREATE TABLE", 0) == 0 || upper.rfind("CREATE  TABLE", 0) == 0) {
+    if (upper.rfind("CREATE DATABASE", 0) == 0 || upper.rfind("CREATE  DATABASE", 0) == 0 ||
+        upper.rfind("CREATE SCHEMA", 0) == 0 || upper.rfind("CREATE  SCHEMA", 0) == 0) {
+        return exec_create_database(trimmed);
+    } else if (upper.rfind("DROP DATABASE", 0) == 0 || upper.rfind("DROP SCHEMA", 0) == 0) {
+        return exec_drop_database(trimmed);
+    } else if (upper == "SHOW DATABASES" || upper == "SHOW SCHEMAS" || upper == "SHOW  DATABASES" || upper == "SHOW  SCHEMAS") {
+        return exec_show_databases();
+    } else if (upper.rfind("USE ", 0) == 0) {
+        return exec_use_database(trimmed);
+    } else if (upper.rfind("CREATE TABLE", 0) == 0 || upper.rfind("CREATE  TABLE", 0) == 0) {
         return exec_create_table(trimmed);
     } else if (upper.rfind("DROP TABLE", 0) == 0) {
         return exec_drop_table(trimmed);
@@ -106,7 +116,7 @@ QueryResult QueryParser::execute(const string& sql) {
         return exec_describe(trimmed);
     }
 
-    return {false, "Unknown SQL command. Supported: CREATE TABLE, DROP TABLE, INSERT INTO, SELECT, UPDATE, DELETE FROM, SHOW TABLES, DESCRIBE", "", 0};
+    return {false, "Unknown SQL command. Supported: CREATE DATABASE, DROP DATABASE, SHOW DATABASES, USE, CREATE TABLE, DROP TABLE, INSERT INTO, SELECT, UPDATE, DELETE FROM, SHOW TABLES, DESCRIBE", "", 0};
 }
 
 // ==================== CREATE TABLE ====================
@@ -950,6 +960,75 @@ QueryResult QueryParser::exec_delete(const string& sql) {
     }
 
     return {true, to_string(deleted) + " row(s) deleted from '" + table_name + "'.", "", deleted};
+}
+
+// ==================== Database / Schema DDL ====================
+
+QueryResult QueryParser::exec_show_databases() {
+    if (!db_manager) {
+        return {true, "Current schema: default", "[{\"Database\":\"default\"}]", 1};
+    }
+    vector<string> schemas = db_manager->list_schemas();
+    ostringstream oss;
+    oss << "[";
+    for (size_t i = 0; i < schemas.size(); i++) {
+        if (i > 0) oss << ",";
+        oss << "{\"Database\":\"" << schemas[i] << "\"}";
+    }
+    oss << "]";
+    return {true, to_string(schemas.size()) + " database(s) found", oss.str(), static_cast<int>(schemas.size())};
+}
+
+QueryResult QueryParser::exec_create_database(const string& sql) {
+    if (!db_manager) {
+        return {false, "Database manager not available", "", 0};
+    }
+    vector<string> tokens = split_tokens(sql);
+    if (tokens.size() < 3) {
+        return {false, "Syntax error: Expected 'CREATE DATABASE <name>'", "", 0};
+    }
+    string db_name = trim(tokens[2]);
+    if (db_name.empty()) {
+        return {false, "Syntax error: Missing database name", "", 0};
+    }
+    if (db_manager->create_schema(db_name)) {
+        return {true, "Database '" + db_name + "' created successfully", "", 1};
+    }
+    return {false, "Database '" + db_name + "' already exists or creation failed", "", 0};
+}
+
+QueryResult QueryParser::exec_drop_database(const string& sql) {
+    if (!db_manager) {
+        return {false, "Database manager not available", "", 0};
+    }
+    vector<string> tokens = split_tokens(sql);
+    if (tokens.size() < 3) {
+        return {false, "Syntax error: Expected 'DROP DATABASE <name>'", "", 0};
+    }
+    string db_name = trim(tokens[2]);
+    if (db_name.empty()) {
+        return {false, "Syntax error: Missing database name", "", 0};
+    }
+    if (db_manager->drop_schema(db_name)) {
+        catalog = db_manager->get_active_catalog();
+        return {true, "Database '" + db_name + "' dropped successfully", "", 1};
+    }
+    return {false, "Database '" + db_name + "' does not exist or cannot be dropped", "", 0};
+}
+
+QueryResult QueryParser::exec_use_database(const string& sql) {
+    if (!db_manager) {
+        return {false, "Database manager not available", "", 0};
+    }
+    string db_name = trim(sql.substr(4));
+    if (db_name.empty()) {
+        return {false, "Syntax error: Missing database name in USE statement", "", 0};
+    }
+    if (db_manager->set_active_schema(db_name)) {
+        catalog = db_manager->get_active_catalog();
+        return {true, "Database changed to '" + db_name + "'", "", 0};
+    }
+    return {false, "Unknown database '" + db_name + "'", "", 0};
 }
 
 // ==================== JSON Serialization ====================

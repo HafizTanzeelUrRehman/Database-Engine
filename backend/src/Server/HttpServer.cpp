@@ -36,9 +36,19 @@ static string url_decode(const string& in) {
     return out;
 }
 
+HttpServer::HttpServer(int p, DatabaseManager* db_mgr, string static_folder)
+    : port(p), db_manager(db_mgr), static_dir(std::move(static_folder)) {
+    catalog = db_manager ? db_manager->get_active_catalog() : nullptr;
+    query_parser = new QueryParser(catalog, db_manager);
+#ifdef _WIN32
+    WSADATA wsaData;
+    WSAStartup(MAKEWORD(2, 2), &wsaData);
+#endif
+}
+
 HttpServer::HttpServer(int p, Catalog* cat, string static_folder)
     : port(p), catalog(cat), static_dir(std::move(static_folder)) {
-    query_parser = new QueryParser(catalog);
+    query_parser = new QueryParser(catalog, nullptr);
 #ifdef _WIN32
     WSADATA wsaData;
     WSAStartup(MAKEWORD(2, 2), &wsaData);
@@ -96,6 +106,14 @@ HttpRequest HttpServer::parse_request(const string& raw_request) {
         } else {
             req.path = full_path;
         }
+
+        // Clean up path: strip trailing whitespace, CR, and trailing slashes
+        while (!req.path.empty() && (req.path.back() == ' ' || req.path.back() == '\t' || req.path.back() == '\r')) {
+            req.path.pop_back();
+        }
+        while (req.path.size() > 1 && req.path.back() == '/') {
+            req.path.pop_back();
+        }
     }
 
     // Headers
@@ -138,7 +156,36 @@ HttpResponse HttpServer::route_request(const HttpRequest& req) {
         return res;
     }
 
+    // Keep active catalog in sync with DatabaseManager
+    if (db_manager) {
+        catalog = db_manager->get_active_catalog();
+        if (query_parser) query_parser->set_catalog(catalog);
+    }
+
     // API Routes:
+    // GET /api/schemas
+    if (req.method == "GET" && req.path == "/api/schemas") {
+        return handle_get_schemas(req);
+    }
+
+    // POST /api/schemas
+    if (req.method == "POST" && req.path == "/api/schemas") {
+        return handle_create_schema(req);
+    }
+
+    // POST /api/schemas/use or PUT /api/schemas/active
+    if ((req.method == "POST" || req.method == "PUT") &&
+        (req.path == "/api/schemas/use" || req.path == "/api/schemas/active")) {
+        return handle_use_schema(req);
+    }
+
+    // DELETE /api/schemas/{name}
+    string schema_prefix = "/api/schemas/";
+    if (req.method == "DELETE" && req.path.rfind(schema_prefix, 0) == 0) {
+        string schema_name = req.path.substr(schema_prefix.size());
+        return handle_drop_schema(schema_name);
+    }
+
     // GET /api/tables
     if (req.method == "GET" && req.path == "/api/tables") {
         return handle_get_tables(req);
@@ -236,9 +283,154 @@ HttpResponse HttpServer::route_request(const HttpRequest& req) {
     return res;
 }
 
+HttpResponse HttpServer::handle_get_schemas(const HttpRequest& req) {
+    HttpResponse res;
+    if (db_manager) {
+        res.body = db_manager->to_json();
+    } else {
+        res.body = "{\"active_schema\":\"default\",\"schemas\":[{\"schema_name\":\"default\",\"is_active\":true,\"table_count\":" + 
+                   to_string(catalog ? catalog->get_table_count() : 0) + ",\"tables\":[]}]}";
+    }
+    return res;
+}
+
+static string extract_schema_name(const HttpRequest& req) {
+    string schema_name;
+    // 1. Check query parameters ?name=... or ?schema=... or ?schema_name=...
+    if (req.query_params.count("name")) {
+        schema_name = req.query_params.at("name");
+    } else if (req.query_params.count("schema")) {
+        schema_name = req.query_params.at("schema");
+    } else if (req.query_params.count("schema_name")) {
+        schema_name = req.query_params.at("schema_name");
+    }
+
+    // 2. If not in query params, parse from JSON body
+    if (schema_name.empty() && !req.body.empty()) {
+        const string& body = req.body;
+        // Search for "name", "schema_name", "schema" keys
+        vector<string> keys = {"\"name\"", "\"schema_name\"", "\"schema\""};
+        for (const auto& key : keys) {
+            size_t pos = body.find(key);
+            if (pos != string::npos) {
+                size_t colon = body.find(':', pos);
+                if (colon != string::npos) {
+                    size_t q1 = body.find('"', colon);
+                    if (q1 != string::npos) {
+                        size_t q2 = body.find('"', q1 + 1);
+                        if (q2 != string::npos) {
+                            schema_name = body.substr(q1 + 1, q2 - q1 - 1);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Trim whitespace
+    size_t s = schema_name.find_first_not_of(" \t\r\n");
+    if (s != string::npos) schema_name = schema_name.substr(s);
+    size_t e = schema_name.find_last_not_of(" \t\r\n");
+    if (e != string::npos) schema_name = schema_name.substr(0, e + 1);
+
+    return schema_name;
+}
+
+HttpResponse HttpServer::handle_create_schema(const HttpRequest& req) {
+    HttpResponse res;
+    if (!db_manager) {
+        res.status_code = 400;
+        res.body = "{\"error\":\"Multi-schema manager not initialized\"}";
+        return res;
+    }
+    string schema_name = extract_schema_name(req);
+    if (schema_name.empty()) {
+        res.status_code = 400;
+        res.body = "{\"error\":\"Missing or empty schema name\"}";
+        return res;
+    }
+
+    if (db_manager->create_schema(schema_name)) {
+        db_manager->set_active_schema(schema_name);
+        catalog = db_manager->get_active_catalog();
+        if (query_parser) query_parser->set_catalog(catalog);
+        cout << "[CREATE SCHEMA] Schema '" << schema_name << "' created and activated!" << endl;
+        res.body = "{\"success\":true,\"message\":\"Schema '" + schema_name + "' created successfully\",\"active_schema\":\"" + schema_name + "\",\"table_count\":0,\"tables\":{\"tables\":[]}}";
+    } else {
+        res.status_code = 400;
+        res.body = "{\"error\":\"Schema '" + schema_name + "' already exists or invalid name\"}";
+    }
+    return res;
+}
+
+HttpResponse HttpServer::handle_use_schema(const HttpRequest& req) {
+    HttpResponse res;
+    if (!db_manager) {
+        res.status_code = 400;
+        res.body = "{\"error\":\"Multi-schema manager not initialized\"}";
+        return res;
+    }
+    string schema_name = extract_schema_name(req);
+    if (schema_name.empty()) {
+        res.status_code = 400;
+        res.body = "{\"error\":\"Missing schema name\"}";
+        return res;
+    }
+
+    if (db_manager->set_active_schema(schema_name)) {
+        catalog = db_manager->get_active_catalog();
+        if (query_parser) query_parser->set_catalog(catalog);
+        
+        // Return the tables for the switched schema so frontend can update in one round-trip
+        int table_count = catalog ? catalog->get_table_count() : 0;
+        string tables_json = catalog ? catalog->to_json() : "{\"tables\":[]}";
+        
+        cout << "[USE SCHEMA] Switched to '" << schema_name << "' — " << table_count << " tables" << endl;
+        
+        res.body = "{\"success\":true,\"message\":\"Active schema changed to '" + schema_name + "'\",\"active_schema\":\"" + schema_name + "\",\"table_count\":" + to_string(table_count) + ",\"tables\":" + tables_json + "}";
+    } else {
+        res.status_code = 404;
+        res.body = "{\"error\":\"Schema '" + schema_name + "' not found\"}";
+    }
+    return res;
+}
+
+HttpResponse HttpServer::handle_drop_schema(const string& schema_name) {
+    HttpResponse res;
+    if (!db_manager) {
+        res.status_code = 400;
+        res.body = "{\"error\":\"Multi-schema manager not initialized\"}";
+        return res;
+    }
+    if (db_manager->drop_schema(schema_name)) {
+        catalog = db_manager->get_active_catalog();
+        query_parser->set_catalog(catalog);
+        res.body = "{\"success\":true,\"message\":\"Schema '" + schema_name + "' dropped successfully\",\"active_schema\":\"" + db_manager->get_active_schema() + "\"}";
+    } else {
+        res.status_code = 400;
+        res.body = "{\"error\":\"Cannot drop schema '" + schema_name + "' (not found or last remaining schema)\"}";
+    }
+    return res;
+}
+
 HttpResponse HttpServer::handle_get_tables(const HttpRequest& req) {
     HttpResponse res;
-    res.body = catalog->to_json();
+    Catalog* target_cat = nullptr;
+    string schema_used = db_manager ? db_manager->get_active_schema() : "default";
+    if (db_manager) {
+        if (req.query_params.count("schema")) {
+            schema_used = req.query_params.at("schema");
+            target_cat = db_manager->get_catalog(schema_used);
+        } else {
+            target_cat = db_manager->get_active_catalog();
+        }
+    } else {
+        target_cat = catalog;
+    }
+    int count = target_cat ? target_cat->get_table_count() : 0;
+    cout << "[GET TABLES] schema='" << schema_used << "' table_count=" << count << endl;
+    res.body = target_cat ? target_cat->to_json() : "{\"tables\":[]}";
     return res;
 }
 
@@ -308,7 +500,24 @@ HttpResponse HttpServer::handle_create_table(const HttpRequest& req) {
         return res;
     }
 
-    if (catalog->create_table(table_name, columns)) {
+    Catalog* target_cat = nullptr;
+    if (db_manager) {
+        if (req.query_params.count("schema")) {
+            target_cat = db_manager->get_catalog(req.query_params.at("schema"));
+        } else {
+            target_cat = db_manager->get_active_catalog();
+        }
+    } else {
+        target_cat = catalog;
+    }
+
+    if (!target_cat) {
+        res.status_code = 400;
+        res.body = "{\"error\":\"No active catalog/schema found\"}";
+        return res;
+    }
+
+    if (target_cat->create_table(table_name, columns)) {
         res.body = "{\"status\":\"success\",\"message\":\"Table created successfully\",\"table\":\"" + table_name + "\"}";
     } else {
         res.status_code = 400;
@@ -659,6 +868,10 @@ HttpResponse HttpServer::handle_query(const HttpRequest& req) {
     }
 
     QueryResult qr = query_parser->execute(sql);
+    if (db_manager) {
+        catalog = db_manager->get_active_catalog();
+        query_parser->set_catalog(catalog);
+    }
     res.status_code = qr.success ? 200 : 400;
     res.body = query_parser->result_to_json(qr);
     return res;
@@ -666,6 +879,15 @@ HttpResponse HttpServer::handle_query(const HttpRequest& req) {
 
 HttpResponse HttpServer::handle_static_file(const string& req_path) {
     HttpResponse res;
+    // CRITICAL: Any unhandled /api route MUST return JSON 404, NEVER HTML!
+    if (req_path.rfind("/api", 0) == 0) {
+        res.status_code = 404;
+        res.status_text = "Not Found";
+        res.content_type = "application/json";
+        res.body = "{\"error\":\"Endpoint not found: " + req_path + "\"}";
+        return res;
+    }
+
     string file_path = req_path;
     if (file_path == "/" || file_path.empty()) file_path = "/index.html";
 

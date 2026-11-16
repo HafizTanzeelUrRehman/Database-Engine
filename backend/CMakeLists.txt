@@ -18,6 +18,7 @@ set(CORE_SOURCES
     src/Catalog/Schema.cpp
     src/Catalog/Table.cpp
     src/Catalog/Catalog.cpp
+    src/Catalog/DatabaseManager.cpp
     src/Query/QueryParser.cpp
 )
 

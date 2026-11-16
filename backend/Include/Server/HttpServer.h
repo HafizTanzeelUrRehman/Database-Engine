@@ -19,6 +19,7 @@ typedef int SOCKET;
 #endif
 
 #include "Catalog/Catalog.h"
+#include "Catalog/DatabaseManager.h"
 #include "Query/QueryParser.h"
 #include <string>
 #include <functional>
@@ -44,6 +45,7 @@ class HttpServer {
 private:
     int port{8080};
     Catalog* catalog{nullptr};
+    DatabaseManager* db_manager{nullptr};
     QueryParser* query_parser{nullptr};
     std::string static_dir{"public"};
     bool is_running{false};
@@ -52,6 +54,12 @@ private:
     void handle_client(SOCKET client_socket);
     HttpRequest parse_request(const std::string& raw_request);
     HttpResponse route_request(const HttpRequest& req);
+
+    // Schema / Database Handlers
+    HttpResponse handle_get_schemas(const HttpRequest& req);
+    HttpResponse handle_create_schema(const HttpRequest& req);
+    HttpResponse handle_use_schema(const HttpRequest& req);
+    HttpResponse handle_drop_schema(const std::string& schema_name);
 
     // API Handlers
     HttpResponse handle_get_tables(const HttpRequest& req);
@@ -73,6 +81,7 @@ private:
     void send_response(SOCKET client_socket, const HttpResponse& res);
 
 public:
+    HttpServer(int port, DatabaseManager* db_mgr, std::string static_folder = "public");
     HttpServer(int port, Catalog* cat, std::string static_folder = "public");
     ~HttpServer();
 

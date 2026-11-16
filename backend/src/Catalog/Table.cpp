@@ -234,7 +234,10 @@ string Table::records_to_json() {
 string Table::schema_to_json() {
     vector<ColumnDef> cols = schema.get_columns();
     ostringstream oss;
-    oss << "{\"table_name\":\"" << schema.get_table_name() << "\",\"columns\":[";
+    oss << "{\"table_name\":\"" << schema.get_table_name() << "\","
+        << "\"record_count\":" << record_count << ","
+        << "\"columns\":[";
+    string pk_col = "";
     for (size_t i = 0; i < cols.size(); i++) {
         if (i > 0) oss << ",";
         string type_str;
@@ -245,12 +248,25 @@ string Table::schema_to_json() {
             case FieldType::TYPE_STRING: type_str = "STRING"; break;
             default: type_str = "UNKNOWN"; break;
         }
+        if (cols[i].is_primary_key) pk_col = cols[i].name;
         oss << "{\"name\":\"" << cols[i].name << "\","
             << "\"type\":\"" << type_str << "\","
             << "\"is_primary_key\":" << (cols[i].is_primary_key ? "true" : "false") << ","
             << "\"is_nullable\":" << (cols[i].is_nullable ? "true" : "false") << "}";
     }
-    oss << "]}";
+    oss << "],";
+    oss << "\"indexes\":[";
+    if (!pk_col.empty()) {
+        oss << "{\"name\":\"PRIMARY\","
+            << "\"type\":\"B+ Tree\","
+            << "\"column\":\"" << pk_col << "\","
+            << "\"is_primary\":true,"
+            << "\"order\":4,"
+            << "\"height\":" << primary_index.get_height() << "}";
+    }
+    oss << "],";
+    oss << "\"foreign_keys\":[]";
+    oss << "}";
     return oss.str();
 }
 

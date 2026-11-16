@@ -35,12 +35,12 @@ Database Engine/
 │   ├── Include/
 │   │   ├── Storage/                  # DiskManager, Field, Tuple, Slotted Page, LRUReplacer, BufferPoolManager
 │   │   ├── Index/                    # BPlusTree & BPlusTreeNode
-│   │   ├── Catalog/                  # Schema, Table, Catalog
-│   │   ├── Query/                    # QueryParser (SQL engine)
-│   │   └── Server/                   # HttpServer (REST & static asset router)
+│   │   ├── Catalog/                  # Schema, Table, Catalog, DatabaseManager (Multi-Schema / MySQL DBs)
+│   │   ├── Query/                    # QueryParser (SQL engine with USE, CREATE/DROP DATABASE, SHOW DATABASES)
+│   │   └── Server/                   # HttpServer (REST & multi-schema routing)
 │   ├── src/                          # C++ implementation files & main.cpp
 │   ├── tests/                        # Unit tests & benchmark binaries
-│   └── data/                         # Persisted binary database files (.db)
+│   └── data/                         # Multi-schema database directories (university, ecommerce, company_hr)
 │
 ├── frontend/                         # Modular React Application (Vite + Tailwind CSS)
 │   ├── package.json                  # React 18, Vite, Tailwind CSS dependencies
@@ -48,14 +48,15 @@ Database Engine/
 │   ├── index.html                    # HTML shell
 │   ├── src/
 │   │   ├── main.jsx                  # React application entry point
-│   │   ├── App.jsx                   # Central state management & API coordinator
+│   │   ├── App.jsx                   # Central state management & multi-schema API coordinator
 │   │   ├── index.css                 # Global Tailwind styles & fonts
 │   │   └── components/
-│   │       ├── navbar.jsx            # Top Header Navbar with table status & actions
-│   │       ├── sidepane.jsx          # Left Sidebar with navigation tabs & table selector
+│   │       ├── navbar.jsx            # Top Header Navbar with active schema breadcrumbs & export
+│   │       ├── sidepane.jsx          # MySQL Workbench-style Object Explorer (Expandable Tables, Attributes, Indexes)
+│   │       ├── NewSchemaModal.jsx    # Modal for creating new MySQL-style schemas / databases
 │   │       ├── StatsCards.jsx        # 5 Engine KPI status cards (records, tree height, etc.)
 │   │       ├── RecordsTable.jsx      # Records table viewer with PK badge & row deletion
-│   │       ├── SqlConsole.jsx        # Interactive SQL editor, query history & templates
+│   │       ├── SqlConsole.jsx        # Interactive SQL editor, query history & multi-schema templates
 │   │       ├── BPlusTreeVisualizer.jsx # Live B+ Tree hierarchical visualizer
 │   │       ├── TreeNode.jsx          # Recursive tree node rendering component
 │   │       ├── CrudOperations.jsx    # Insert form & point / range queries

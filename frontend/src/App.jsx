@@ -10,13 +10,35 @@ import ImportExport from './components/ImportExport.jsx';
 import BenchmarkAnalytics from './components/BenchmarkAnalytics.jsx';
 import ActivityLog from './components/ActivityLog.jsx';
 import NewTableModal from './components/NewTableModal.jsx';
+import NewSchemaModal from './components/NewSchemaModal.jsx';
 
 const API_BASE = import.meta.env?.VITE_API_BASE || 
-    (typeof window !== 'undefined' && window.location.port === "8080" 
-        ? "/api" 
-        : "http://localhost:8080/api");
+    (typeof window !== 'undefined' && window.location.port === "8080"
+        ? "/api"
+        : (typeof window !== 'undefined' && window.location.port !== ""
+            ? "/api"
+            : "http://localhost:8080/api"));
+
+async function safeParseJson(res) {
+    if (!res) return null;
+    try {
+        const text = await res.text();
+        if (!text || text.trim().startsWith('<')) {
+            return null;
+        }
+        return JSON.parse(text);
+    } catch {
+        return null;
+    }
+}
 
 export default function App() {
+    // Multi-schema state
+    const [schemas, setSchemas] = useState([]);
+    const [activeSchema, setActiveSchema] = useState('');
+    const [showNewSchemaModal, setShowNewSchemaModal] = useState(false);
+
+    // Tables & records state
     const [tables, setTables] = useState([]);
     const [selectedTable, setSelectedTable] = useState("");
     const [schema, setSchema] = useState(null);
@@ -50,9 +72,10 @@ export default function App() {
     const [sqlResult, setSqlResult] = useState(null);
     const [sqlExecuting, setSqlExecuting] = useState(false);
     const [sqlHistory, setSqlHistory] = useState([
+        "SHOW DATABASES;",
+        "SHOW TABLES;",
         "SELECT * FROM students;",
-        "SELECT name, dept, gpa FROM students WHERE gpa > 3.8;",
-        "SELECT COUNT(*) FROM students;"
+        "SELECT name, dept, gpa FROM students WHERE gpa > 3.8;"
     ]);
 
     const addLog = (msg, type = "info") => {
@@ -60,20 +83,203 @@ export default function App() {
         setLogs(prev => [{ time, msg, type }, ...prev.slice(0, 49)]);
     };
 
-    // Fetch table list
-    const fetchTables = async () => {
+    // 1. Fetch schemas list
+    const fetchSchemas = async () => {
         try {
-            const res = await fetch(`${API_BASE}/tables`);
-            const data = await res.json();
+            const res = await fetch(`${API_BASE}/schemas`);
+            const data = await safeParseJson(res);
+            if (data && data.schemas) {
+                setSchemas(data.schemas);
+                const cur = data.active_schema || (data.schemas.length > 0 ? (typeof data.schemas[0] === 'string' ? data.schemas[0] : data.schemas[0].schema_name) : 'test');
+                setActiveSchema(cur);
+                return cur;
+            } else if (!data) {
+                addLog("Cannot reach backend server. Please verify server.exe is running on port 8080.", "error");
+            }
+        } catch (err) {
+            addLog("Failed to fetch schemas: " + err.message, "error");
+        }
+        return 'test';
+    };
+
+    // 2. Switch active schema
+    const handleSwitchSchema = async (schemaName) => {
+        try {
+            const res = await fetch(`${API_BASE}/schemas/use`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: schemaName })
+            });
+            const data = await safeParseJson(res);
+            if (res.ok && data) {
+                setActiveSchema(schemaName);
+                setSelectedTable("");
+                setRecords([]);
+                setTreeData(null);
+                setSchema(null);
+                addLog(`Switched active database schema to '${schemaName}'`, "success");
+                
+                // Use tables from the switch response if available (single round-trip)
+                if (data.tables && data.tables.tables) {
+                    setTables(data.tables.tables);
+                    if (data.tables.tables.length > 0) {
+                        setSelectedTable(data.tables.tables[0].table_name);
+                    }
+                } else {
+                    await fetchTablesForSchema(schemaName);
+                }
+            } else {
+                addLog((data && data.error) || `Failed to switch to schema '${schemaName}'`, "error");
+            }
+        } catch (err) {
+            addLog("Switch schema error: " + err.message, "error");
+        }
+    };
+
+    // 3. Create new schema
+    const handleCreateSchema = async (schemaName) => {
+        if (!schemaName || !schemaName.trim()) {
+            addLog("Schema name cannot be empty", "error");
+            return;
+        }
+        const cleanName = schemaName.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+
+        // Optimistic UI update:
+        setSchemas(prev => {
+            const list = Array.isArray(prev) ? prev : [];
+            const exists = list.some(s => (typeof s === 'string' ? s : s.schema_name) === cleanName);
+            if (exists) return list;
+            return [...list, { schema_name: cleanName, is_active: true, table_count: 0, tables: [] }];
+        });
+        setActiveSchema(cleanName);
+        setSelectedTable("");
+        setTables([]);
+        setRecords([]);
+        setTreeData(null);
+        setSchema(null);
+
+        // Persist to backend server (dual REST + SQL)
+        try {
+            let success = false;
+            let errorMsg = "";
+
+            // Attempt 1: Direct API endpoint POST /api/schemas
+            try {
+                const res = await fetch(`${API_BASE}/schemas`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name: cleanName })
+                });
+                const data = await safeParseJson(res);
+                if (res.ok && data && (data.success || !data.error)) {
+                    success = true;
+                    if (data.tables && data.tables.tables) {
+                        setTables(data.tables.tables);
+                    }
+                } else if (data && data.error) {
+                    errorMsg = data.error;
+                }
+            } catch (apiErr) {
+                console.warn("Direct schemas API call failed, trying SQL fallback", apiErr);
+            }
+
+            // Attempt 2: SQL engine fallback via /api/query
+            if (!success) {
+                try {
+                    const sqlRes = await fetch(`${API_BASE}/query`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ sql: `CREATE DATABASE ${cleanName};` })
+                    });
+                    const sqlData = await safeParseJson(sqlRes);
+                    if (sqlRes.ok && sqlData && sqlData.success) {
+                        success = true;
+                        await fetch(`${API_BASE}/query`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ sql: `USE ${cleanName};` })
+                        });
+                    } else if (sqlData && sqlData.error) {
+                        errorMsg = sqlData.error;
+                    }
+                } catch (sqlErr) {
+                    console.warn("SQL fallback query also failed", sqlErr);
+                }
+            }
+
+            if (success) {
+                addLog(`Database schema '${cleanName}' created and activated!`, "success");
+            } else if (errorMsg) {
+                addLog(errorMsg, "error");
+            }
+
+            // Sync with server
+            await fetchSchemas();
+            await fetchTablesForSchema(cleanName);
+        } catch (err) {
+            console.warn("Backend sync notice:", err.message);
+        }
+    };
+
+    // 4. Drop schema
+    const handleDropSchema = async (schemaName) => {
+        if (!confirm(`Are you sure you want to drop schema '${schemaName}' and all its tables?`)) return;
+        try {
+            const res = await fetch(`${API_BASE}/schemas/${schemaName}`, {
+                method: "DELETE"
+            });
+            const data = await safeParseJson(res);
+            if (res.ok && data) {
+                addLog(`Database schema '${schemaName}' dropped.`, "warning");
+                const nextActive = data.active_schema || 'test';
+                setActiveSchema(nextActive);
+                setSelectedTable("");
+                setRecords([]);
+                setTreeData(null);
+                setSchema(null);
+                await fetchSchemas();
+                await fetchTablesForSchema(nextActive);
+            } else {
+                addLog((data && data.error) || "Failed to drop schema", "error");
+            }
+        } catch (err) {
+            addLog("Drop schema error: " + err.message, "error");
+        }
+    };
+
+    // Fetch tables for a specific schema (explicit schema param)
+    const fetchTablesForSchema = async (schemaName) => {
+        try {
+            const url = schemaName 
+                ? `${API_BASE}/tables?schema=${encodeURIComponent(schemaName)}`
+                : `${API_BASE}/tables`;
+            const res = await fetch(url);
+            const data = await safeParseJson(res);
             if (data && data.tables) {
                 setTables(data.tables);
-                if (data.tables.length > 0 && !selectedTable) {
+                if (data.tables.length > 0) {
                     setSelectedTable(data.tables[0].table_name);
+                } else {
+                    setSelectedTable("");
+                    setRecords([]);
+                    setTreeData(null);
+                    setSchema(null);
                 }
+            } else if (!data) {
+                setTables([]);
+                setSelectedTable("");
+                setRecords([]);
+                setTreeData(null);
+                setSchema(null);
             }
         } catch (err) {
             addLog("Failed to fetch tables: " + err.message, "error");
         }
+    };
+
+    // Fetch tables for current active schema
+    const fetchTables = async () => {
+        await fetchTablesForSchema(activeSchema);
     };
 
     // Fetch records and schema for selected table
@@ -108,7 +314,13 @@ export default function App() {
     };
 
     useEffect(() => {
-        fetchTables();
+        const init = async () => {
+            const cur = await fetchSchemas();
+            if (cur) {
+                await fetchTablesForSchema(cur);
+            }
+        };
+        init();
     }, []);
 
     useEffect(() => {
@@ -138,8 +350,13 @@ export default function App() {
                 addLog(`SQL: ${data.message}`, "success");
                 setSqlHistory(prev => [q, ...prev.filter(item => item !== q)].slice(0, 15));
                 const upper = q.toUpperCase();
-                if (upper.includes("CREATE TABLE") || upper.includes("DROP TABLE")) {
-                    await fetchTables();
+                if (upper.includes("CREATE DATABASE") || upper.includes("DROP DATABASE") || 
+                    upper.includes("CREATE SCHEMA") || upper.includes("DROP SCHEMA") ||
+                    upper.includes("USE ")) {
+                    const cur = await fetchSchemas();
+                    await fetchTablesForSchema(cur);
+                } else if (upper.includes("CREATE TABLE") || upper.includes("DROP TABLE")) {
+                    await fetchTablesForSchema(activeSchema);
                 }
                 if (upper.includes("INSERT") || upper.includes("UPDATE") || upper.includes("DELETE") || upper.includes("CREATE") || upper.includes("DROP")) {
                     if (selectedTable) await fetchTableData(selectedTable);
@@ -153,6 +370,13 @@ export default function App() {
         } finally {
             setSqlExecuting(false);
         }
+    };
+
+    // Quick query trigger from Sidepane tree
+    const handleQuickQuery = (sql) => {
+        setSqlQuery(sql);
+        setActiveTab("sql");
+        executeSql(sql);
     };
 
     // Handle Insert
@@ -284,10 +508,10 @@ export default function App() {
             });
             const data = await res.json();
             if (res.ok) {
-                addLog(`New table '${newTableName}' created with custom schema!`, "success");
+                addLog(`New table '${newTableName}' created in schema '${activeSchema}'!`, "success");
                 setShowNewTableModal(false);
                 setNewTableName("");
-                fetchTables();
+                await fetchTablesForSchema(activeSchema);
                 setSelectedTable(newTableName);
             } else {
                 addLog(data.error || "Failed to create table", "error");
@@ -368,8 +592,14 @@ export default function App() {
 
     return (
         <div className="min-h-screen flex bg-[#F8FAFC]">
-            {/* SIDEBAR: Navy (#172554) */}
+            {/* SIDEBAR: Modern MySQL Workbench / DBeaver Style Object Explorer */}
             <Sidepane
+                schemas={schemas}
+                activeSchema={activeSchema}
+                onSwitchSchema={handleSwitchSchema}
+                onOpenNewSchemaModal={() => setShowNewSchemaModal(true)}
+                onCreateSchema={handleCreateSchema}
+                onDropSchema={handleDropSchema}
                 tables={tables}
                 selectedTable={selectedTable}
                 setSelectedTable={setSelectedTable}
@@ -378,12 +608,14 @@ export default function App() {
                 setActiveTab={setActiveTab}
                 benchmarkData={benchmarkData}
                 runBenchmark={runBenchmark}
+                onQuickQuery={handleQuickQuery}
             />
 
             {/* MAIN CONTENT AREA: Soft White (#F8FAFC) */}
             <div className="flex-1 flex flex-col min-w-0">
                 {/* Top Header Navbar */}
                 <Navbar
+                    activeSchema={activeSchema}
                     activeTab={activeTab}
                     selectedTable={selectedTable}
                     fetchTableData={fetchTableData}
@@ -491,6 +723,13 @@ export default function App() {
                 newColumns={newColumns}
                 setNewColumns={setNewColumns}
                 handleCreateTable={handleCreateTable}
+            />
+
+            {/* New Database / Schema Modal */}
+            <NewSchemaModal
+                show={showNewSchemaModal}
+                onClose={() => setShowNewSchemaModal(false)}
+                onCreateSchema={handleCreateSchema}
             />
         </div>
     );

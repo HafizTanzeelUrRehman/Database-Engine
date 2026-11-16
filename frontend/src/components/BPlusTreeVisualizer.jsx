@@ -11,27 +11,27 @@ export default function BPlusTreeVisualizer({
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
                 <div>
                     <h3 className="font-extrabold text-base text-[#1E293B] flex items-center gap-2">
-                        <i className="fa-solid fa-diagram-project text-[#2563EB]"></i>
+                        <i className="fa-solid fa-diagram-project text-[#8F5325]"></i>
                         Order-4 B+ Tree Index Architecture
                     </h3>
                     <p className="text-xs text-[#64748B] mt-1">
-                        Internal nodes in Navy route binary search paths. Leaf nodes store physical Record IDs (<code className="text-[#2563EB] font-bold">page_id:slot_num</code>).
+                        Internal nodes in Warm Chocolate Brown route binary search paths. Leaf nodes in Warm Beige / Light Skin-tone store physical Record IDs (<code className="text-[#8F5325] font-bold">page_id:slot_num</code>).
                     </p>
                 </div>
                 <div className="flex items-center gap-4 text-xs font-mono font-bold">
                     <div className="flex items-center gap-1.5">
-                        <span className="w-3.5 h-3.5 rounded bg-[#172554] border border-[#2563EB]"></span>
-                        <span className="text-[#172554]">Internal Node</span>
+                        <span className="w-3.5 h-3.5 rounded bg-[#482E1D] border border-[#D4A373]"></span>
+                        <span className="text-[#482E1D]">Internal Node</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                        <span className="w-3.5 h-3.5 rounded bg-white border-2 border-[#2563EB]"></span>
-                        <span className="text-[#2563EB]">Leaf Node</span>
+                        <span className="w-3.5 h-3.5 rounded bg-white border-2 border-[#D4A373]"></span>
+                        <span className="text-[#8F5325]">Leaf Node</span>
                     </div>
                     <button 
                         onClick={() => fetchTableData(selectedTable)}
-                        className="px-3.5 py-1.5 bg-[#F8FAFC] hover:bg-[#E2E8F0] text-[#1E293B] rounded-lg transition border border-[#E2E8F0] font-sans font-bold"
+                        className="px-3.5 py-1.5 bg-[#F8FAFC] hover:bg-[#E2E8F0] text-[#1E293B] rounded-lg transition border border-[#E2E8F0] font-sans font-bold cursor-pointer"
                     >
-                        <i className="fa-solid fa-arrows-rotate text-[#2563EB] mr-1"></i> Refresh Tree
+                        <i className="fa-solid fa-arrows-rotate text-[#8F5325] mr-1"></i> Refresh Tree
                     </button>
                 </div>
             </div>
@@ -44,7 +44,7 @@ export default function BPlusTreeVisualizer({
                     </div>
                 ) : (
                     <div className="text-[#64748B] text-center font-medium">
-                        <i className="fa-solid fa-tree text-4xl mb-2 text-slate-300"></i>
+                        <i className="fa-solid fa-tree text-4xl mb-2 text-stone-300"></i>
                         <p>No index keys yet. Insert records to populate the B+ Tree.</p>
                     </div>
                 )}

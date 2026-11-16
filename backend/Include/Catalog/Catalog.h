@@ -10,14 +10,17 @@
 
 class Catalog {
 private:
-    std::unordered_map<std::string, std::unique_ptr<Table>> tables;
     std::string base_dir;
-    // DiskManager for each table or shared
+    // DiskManager must be declared before tables so tables (and their BufferPoolManagers) are destroyed first!
     std::unordered_map<std::string, std::unique_ptr<DiskManager>> table_disk_managers;
+    std::unordered_map<std::string, std::unique_ptr<Table>> tables;
 
 public:
     explicit Catalog(std::string dir = ".");
-    ~Catalog() = default;
+    ~Catalog() {
+        tables.clear();
+        table_disk_managers.clear();
+    }
 
     bool create_table(const std::string& name, const std::vector<ColumnDef>& columns);
     bool drop_table(const std::string& name);

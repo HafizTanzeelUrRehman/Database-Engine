@@ -12,16 +12,22 @@ export default function NewTableModal({
     if (!showNewTableModal) return null;
 
     return (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div 
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs z-[100] flex items-center justify-center p-4"
+            onClick={(e) => {
+                if (e.target === e.currentTarget) setShowNewTableModal(false);
+            }}
+        >
             <div className="bg-white border border-[#E2E8F0] rounded-2xl max-w-lg w-full p-6 shadow-2xl flex flex-col gap-4">
                 <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
                     <h3 className="font-extrabold text-base text-[#1E293B] flex items-center gap-2">
-                        <i className="fa-solid fa-table-columns text-[#2563EB]"></i>
+                        <i className="fa-solid fa-table-columns text-[#8F5325]"></i>
                         Create New Relational Table
                     </h3>
                     <button 
+                        type="button"
                         onClick={() => setShowNewTableModal(false)} 
-                        className="text-[#64748B] hover:text-[#1E293B]"
+                        className="text-[#64748B] hover:text-[#1E293B] cursor-pointer"
                     >
                         <i className="fa-solid fa-xmark text-lg"></i>
                     </button>
@@ -36,7 +42,7 @@ export default function NewTableModal({
                             value={newTableName}
                             onChange={(e) => setNewTableName(e.target.value)}
                             placeholder="e.g. employees, courses, orders"
-                            className="bg-white border border-[#E2E8F0] focus:border-[#2563EB] rounded-lg px-3.5 py-2 text-sm text-[#1E293B] outline-none font-mono"
+                            className="bg-white border border-[#E2E8F0] focus:border-[#D4A373] focus:ring-2 focus:ring-[#D4A373]/30 rounded-lg px-3.5 py-2 text-sm text-[#1E293B] outline-none font-mono"
                         />
                     </div>
 
@@ -46,7 +52,7 @@ export default function NewTableModal({
                             <button 
                                 type="button" 
                                 onClick={() => setNewColumns([...newColumns, { name: "", type: "STRING", is_primary_key: false, is_nullable: false }])}
-                                className="text-xs text-[#2563EB] hover:text-blue-700 font-bold"
+                                className="text-xs text-[#8F5325] hover:text-[#6E472A] font-bold cursor-pointer"
                             >
                                 + Add Column
                             </button>
@@ -65,7 +71,7 @@ export default function NewTableModal({
                                             copy[idx].name = e.target.value;
                                             setNewColumns(copy);
                                         }}
-                                        className="flex-1 bg-white border border-[#E2E8F0] rounded px-2.5 py-1.5 text-[#1E293B] outline-none focus:border-[#2563EB]"
+                                        className="flex-1 bg-white border border-[#E2E8F0] rounded px-2.5 py-1.5 text-[#1E293B] outline-none focus:border-[#D4A373]"
                                     />
                                     <select 
                                         value={col.type}
@@ -91,13 +97,13 @@ export default function NewTableModal({
                                                 setNewColumns(copy);
                                             }}
                                         />
-                                        <span className="text-[#2563EB]">PK</span>
+                                        <span className="text-[#8F5325]">PK</span>
                                     </label>
                                     {newColumns.length > 1 && (
                                         <button 
                                             type="button" 
                                             onClick={() => setNewColumns(newColumns.filter((_, i) => i !== idx))}
-                                            className="text-red-500 hover:text-red-700 p-1"
+                                            className="text-rose-500 hover:text-rose-700 p-1 cursor-pointer"
                                         >
                                             <i className="fa-solid fa-trash-can"></i>
                                         </button>
@@ -111,13 +117,13 @@ export default function NewTableModal({
                         <button 
                             type="button" 
                             onClick={() => setShowNewTableModal(false)}
-                            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-[#64748B] text-xs font-bold rounded-lg transition"
+                            className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-[#64748B] text-xs font-bold rounded-lg transition cursor-pointer"
                         >
                             Cancel
                         </button>
                         <button 
                             type="submit"
-                            className="px-4 py-2 bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition shadow-sm uppercase tracking-wider"
+                            className="px-5 py-2 bg-[#D4A373] hover:bg-[#C59260] text-[#2E180E] text-xs font-extrabold rounded-lg transition shadow-sm uppercase tracking-wider cursor-pointer"
                         >
                             Create Table
                         </button>

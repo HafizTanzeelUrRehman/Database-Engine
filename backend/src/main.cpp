@@ -1,36 +1,10 @@
 #include "Catalog/Catalog.h"
+#include "Catalog/DatabaseManager.h"
 #include "Server/HttpServer.h"
 #include <iostream>
 #include <filesystem>
 
 using namespace std;
-
-void init_sample_data(Catalog& catalog) {
-    if (!catalog.table_exists("students")) {
-        cout << "[Engine] Initializing sample table: 'students'..." << endl;
-        vector<ColumnDef> columns = {
-            {"id",    FieldType::TYPE_INT,    true,  false}, // PK
-            {"name",  FieldType::TYPE_STRING, false, false},
-            {"dept",  FieldType::TYPE_STRING, false, false},
-            {"gpa",   FieldType::TYPE_DOUBLE, false, false}
-        };
-        catalog.create_table("students", columns);
-        Table* t = catalog.get_table("students");
-        if (t) {
-            string sample_json = R"([
-                {"id": 10, "name": "Alice Johnson", "dept": "Computer Science", "gpa": 3.92},
-                {"id": 20, "name": "Bob Smith",     "dept": "Mathematics",      "gpa": 3.65},
-                {"id": 30, "name": "Charlie Davis", "dept": "Data Science",     "gpa": 3.80},
-                {"id": 40, "name": "Diana Prince",  "dept": "Cyber Security",   "gpa": 3.98},
-                {"id": 50, "name": "Ethan Hunt",    "dept": "Software Eng",     "gpa": 3.50},
-                {"id": 60, "name": "Fiona Gallagher", "dept": "Computer Science", "gpa": 3.75},
-                {"id": 70, "name": "George Clark",  "dept": "AI & Robotics",   "gpa": 3.88}
-            ])";
-            int count = t->import_json(sample_json);
-            cout << "[Engine] Seeded 'students' with " << count << " records." << endl;
-        }
-    }
-}
 
 int main(int argc, char* argv[]) {
     int port = 8080;
@@ -70,10 +44,11 @@ int main(int argc, char* argv[]) {
     cout << "  Static Directory: " << static_dir << endl;
     cout << "=====================================================" << endl;
 
-    Catalog catalog(data_dir);
-    init_sample_data(catalog);
+    DatabaseManager db_manager(data_dir);
+    cout << "[Engine] Initialized multi-schema engine with active schema: '" 
+         << db_manager.get_active_schema() << "'." << endl;
 
-    HttpServer server(port, &catalog, static_dir);
+    HttpServer server(port, &db_manager, static_dir);
     server.start();
 
     return 0;
