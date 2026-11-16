@@ -27,60 +27,47 @@
 
 ```
 Database Engine/
-├── CMakeLists.txt                    # Unified CMake build configuration
-├── server.exe                        # Compiled HTTP Server executable
-├── Include/
-│   ├── Storage/
-│   │   ├── Disk/
-│   │   │   └── disk_manager.h        # DiskManager: binary file I/O, page allocation, auto-resize
-│   │   ├── Page/
-│   │   │   ├── Field.h               # Field: typed data cell (INT, DOUBLE, BOOL, STRING)
-│   │   │   ├── Tuple.h               # Tuple: record row containing vector<Field>, serialization
-│   │   │   └── Page.h                # Page: 4096-byte slotted page with slot directory
-│   │   └── Buffer/
-│   │       ├── LRUReplacer.h         # O(1) LRU eviction candidate tracker
-│   │       └── BufferPoolManager.h   # In-memory page frame cache, pin counts, dirty page writeback
-│   ├── Index/
-│   │   └── BPlusTree.h               # BPlusTree & BPlusTreeNode: order-M B+ Tree index
-│   ├── Catalog/
-│   │   ├── Schema.h                  # Schema & ColumnDef: table schema definition & tuple validation
-│   │   ├── Table.h                   # Table: coordinates BufferPoolManager + B+ tree + disk storage
-│   │   └── Catalog.h                 # Catalog: multi-table manager & table-specific disk files
-│   └── Server/
-│       └── HttpServer.h              # Embedded Winsock2 HTTP REST API Server
+├── CMakeLists.txt                    # Root CMake delegating to backend/
+├── server.exe                        # Root server executable
+├── backend/
+│   ├── CMakeLists.txt                # Unified backend CMake configuration
+│   ├── server.exe                    # Compiled backend HTTP Server binary
+│   ├── Include/
+│   │   ├── Storage/                  # DiskManager, Field, Tuple, Slotted Page, LRUReplacer, BufferPoolManager
+│   │   ├── Index/                    # BPlusTree & BPlusTreeNode
+│   │   ├── Catalog/                  # Schema, Table, Catalog
+│   │   ├── Query/                    # QueryParser (SQL engine)
+│   │   └── Server/                   # HttpServer (REST & static asset router)
+│   ├── src/                          # C++ implementation files & main.cpp
+│   ├── tests/                        # Unit tests & benchmark binaries
+│   └── data/                         # Persisted binary database files (.db)
 │
-├── src/
-│   ├── main.cpp                      # Server entry point & sample data initialization
-│   ├── Storage/
-│   │   ├── Disk/
-│   │   │   └── disk_manager.cpp      # DiskManager implementation
-│   │   ├── Page/
-│   │   │   ├── Field.cpp             # Field binary serialize/deserialize with type tags
-│   │   │   ├── Page.cpp              # Slotted page insert, get, delete, update, slot tracking
-│   │   │   └── tuple.cpp             # Tuple binary serialize/deserialize with field count
-│   │   └── Buffer/
-│   │       └── BufferPoolManager.cpp # Fetch/unpin, dirty flushing, frame allocation & replacement
-│   ├── Index/
-│   │   └── BPlusTree.cpp             # B+ Tree: split, search, range search, delete, rebalance, to_json
-│   ├── Catalog/
-│   │   ├── Schema.cpp                # Schema validation & serialization
-│   │   ├── Table.cpp                 # Table CRUD mediated through BufferPoolManager, B+ Tree PK index
-│   │   └── Catalog.cpp               # Table creation, listing, dropping, db file management
-│   └── Server/
-│       └── HttpServer.cpp            # HTTP request routing, CORS, JSON API handlers & static file serving
+├── frontend/                         # Modular React Application (Vite + Tailwind CSS)
+│   ├── package.json                  # React 18, Vite, Tailwind CSS dependencies
+│   ├── vite.config.js                # Vite build & proxy config
+│   ├── index.html                    # HTML shell
+│   ├── src/
+│   │   ├── main.jsx                  # React application entry point
+│   │   ├── App.jsx                   # Central state management & API coordinator
+│   │   ├── index.css                 # Global Tailwind styles & fonts
+│   │   └── components/
+│   │       ├── navbar.jsx            # Top Header Navbar with table status & actions
+│   │       ├── sidepane.jsx          # Left Sidebar with navigation tabs & table selector
+│   │       ├── StatsCards.jsx        # 5 Engine KPI status cards (records, tree height, etc.)
+│   │       ├── RecordsTable.jsx      # Records table viewer with PK badge & row deletion
+│   │       ├── SqlConsole.jsx        # Interactive SQL editor, query history & templates
+│   │       ├── BPlusTreeVisualizer.jsx # Live B+ Tree hierarchical visualizer
+│   │       ├── TreeNode.jsx          # Recursive tree node rendering component
+│   │       ├── CrudOperations.jsx    # Insert form & point / range queries
+│   │       ├── ImportExport.jsx      # JSON bulk import & export manager
+│   │       ├── BenchmarkAnalytics.jsx# Algorithmic benchmarks & buffer pool metrics
+│   │       ├── ActivityLog.jsx       # Activity log with colored status tags
+│   │       └── NewTableModal.jsx     # Dynamic table creation modal with custom schema
+│   └── dist/                         # Compiled production assets served by backend
 │
-├── public/
-│   └── index.html                    # Single-page React 18 Application (Dashboard & B+ Tree Visualizer)
-│
-├── tests/
-│   ├── test_bplustree.cpp            # B+ Tree unit test suite (PASSING)
-│   ├── test_catalog.cpp              # Catalog & Table unit test suite (PASSING)
-│   └── test_buffer_pool.cpp          # Buffer Pool Manager & LRU Replacer unit test suite (PASSING)
-│
+├── public/                           # Production static assets served by backend
 ├── data/                             # Persisted binary database files (.db)
-│   └── students.db                   # Auto-created sample table binary data file
-│
-├── PROJECT_CONTEXT.md                # This file (AI state tracking)
+├── PROJECT_CONTEXT.md                # AI continuity document
 └── PROJECT_DOCUMENTATION.md          # Comprehensive technical and learning documentation
 ```
 
