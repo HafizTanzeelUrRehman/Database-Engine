@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Sidepane from './components/sidepane.jsx';
 import Navbar from './components/navbar.jsx';
-import StatsCards from './components/StatsCards.jsx';
 import RecordsTable from './components/RecordsTable.jsx';
 import SqlConsole from './components/SqlConsole.jsx';
 import BPlusTreeVisualizer from './components/BPlusTreeVisualizer.jsx';
@@ -591,7 +590,7 @@ export default function App() {
     };
 
     return (
-        <div className="min-h-screen flex bg-[#F8FAFC]">
+        <div className="min-h-screen flex bg-navbar-bg">
             {/* SIDEBAR: Modern MySQL Workbench / DBeaver Style Object Explorer */}
             <Sidepane
                 schemas={schemas}
@@ -624,12 +623,6 @@ export default function App() {
 
                 {/* Page Body */}
                 <main className="p-8 flex-1 flex flex-col gap-6 max-w-7xl w-full mx-auto">
-                    {/* Stats Cards */}
-                    <StatsCards
-                        records={records}
-                        treeData={treeData}
-                    />
-
                     {/* TAB 1: Records Table */}
                     {activeTab === "records" && (
                         <RecordsTable

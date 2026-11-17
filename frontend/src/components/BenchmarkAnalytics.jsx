@@ -24,7 +24,7 @@ export default function BenchmarkAnalytics({
                     <button 
                         onClick={runBenchmark}
                         disabled={benchmarkLoading}
-                        className="px-4 py-2 bg-[#D4A373] hover:bg-[#C59260] text-[#2E180E] text-xs font-extrabold rounded-lg transition shadow-sm flex items-center gap-1.5 uppercase tracking-wide disabled:opacity-50 cursor-pointer"
+                        className="px-4 py-2 btn-primary text-xs font-extrabold rounded-lg transition shadow-sm flex items-center gap-1.5 uppercase tracking-wide disabled:opacity-50 cursor-pointer"
                     >
                         <i className={`fa-solid ${benchmarkLoading ? 'fa-spinner fa-spin' : 'fa-play'}`}></i>
                         Run Benchmark
@@ -32,9 +32,9 @@ export default function BenchmarkAnalytics({
                     <button 
                         onClick={() => seedBenchmarkRecords(200)}
                         disabled={benchmarkLoading}
-                        className="px-3.5 py-2 bg-[#F8EFE6] hover:bg-[#F2DFC9] text-[#6E472A] border border-[#E2C8B0] text-xs font-bold rounded-lg transition shadow-sm flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                        className="px-3.5 py-2 btn-chip text-xs font-bold rounded-lg transition shadow-sm flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                     >
-                        <i className="fa-solid fa-plus text-[#8F5325]"></i> +200 Records
+                        <i className="fa-solid fa-plus table-accent-text"></i> +200 Records
                     </button>
                     <button 
                         onClick={() => seedBenchmarkRecords(500)}
@@ -49,15 +49,15 @@ export default function BenchmarkAnalytics({
             {benchmarkData && (
                 <>
                     {/* Speedup Hero Banner */}
-                    <div className="bg-white border-2 border-[#D4A373]/50 rounded-xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div className="bg-white border-2 border-table-border rounded-xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
                         <div className="flex items-center gap-5">
-                            <div className="w-16 h-16 rounded-2xl bg-[#F8EFE6] text-[#8F5325] border border-[#E2C8B0] flex items-center justify-center text-3xl font-black shadow-sm">
-                                <i className="fa-solid fa-bolt-lightning"></i>
+                            <div className="w-16 h-16 rounded-2xl btn-chip flex items-center justify-center text-3xl font-black shadow-sm">
+                                <i className="fa-solid fa-bolt-lightning table-accent-text"></i>
                             </div>
                             <div>
-                                <div className="text-xs uppercase tracking-widest font-mono font-bold text-[#8F5325]">Observed Performance Acceleration</div>
-                                <div className="text-3xl md:text-4xl font-black font-mono text-[#1E293B] mt-1">
-                                    {benchmarkData.speedup_factor}x <span className="text-[#8F5325]">FASTER</span>
+                                <div className="text-xs uppercase tracking-widest font-mono font-bold table-accent-text">Observed Performance Acceleration</div>
+                                <div className="text-3xl md:text-4xl font-black font-mono text-table-text mt-1">
+                                    {benchmarkData.speedup_factor}x <span className="table-accent-text">FASTER</span>
                                 </div>
                                 <div className="text-xs text-[#64748B] mt-1">
                                     B+ Tree direct index navigation eliminated {benchmarkData.speedup_factor > 1 ? Math.round((1 - (1 / benchmarkData.speedup_factor)) * 100) : 0}% of query scan latency over {benchmarkData.record_count} active records.
@@ -65,18 +65,18 @@ export default function BenchmarkAnalytics({
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4 font-mono text-xs">
-                            <div className="text-center px-3 border-r border-[#E2E8F0]">
+                        <div className="flex items-center gap-4 bg-[#F8FAFC] border border-table-border rounded-xl p-4 font-mono text-xs">
+                            <div className="text-center px-3 border-r border-table-border">
                                 <div className="text-[#64748B] text-[10px] uppercase font-semibold">Table</div>
-                                <div className="text-[#1E293B] font-bold">{benchmarkData.table}</div>
+                                <div className="text-table-text font-bold">{benchmarkData.table}</div>
                             </div>
-                            <div className="text-center px-3 border-r border-[#E2E8F0]">
+                            <div className="text-center px-3 border-r border-table-border">
                                 <div className="text-[#64748B] text-[10px] uppercase font-semibold">Records</div>
-                                <div className="text-[#8F5325] font-bold">{benchmarkData.record_count}</div>
+                                <div className="table-accent-text font-bold">{benchmarkData.record_count}</div>
                             </div>
                             <div className="text-center px-3">
                                 <div className="text-[#64748B] text-[10px] uppercase font-semibold">Samples</div>
-                                <div className="text-[#1E293B] font-bold">{benchmarkData.sample_queries} lookups</div>
+                                <div className="text-table-text font-bold">{benchmarkData.sample_queries} lookups</div>
                             </div>
                         </div>
                     </div>
@@ -84,25 +84,25 @@ export default function BenchmarkAnalytics({
                     {/* Side by Side Comparison Cards */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {/* Left Card: B+ Tree */}
-                        <div className="bg-white border-2 border-[#D4A373] rounded-xl p-6 shadow-sm flex flex-col justify-between">
+                        <div className="bg-white border-2 border-table-border rounded-xl p-6 shadow-sm flex flex-col justify-between">
                             <div>
-                                <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3 mb-4">
+                                <div className="flex items-center justify-between border-b border-table-border pb-3 mb-4">
                                     <div className="flex items-center gap-2.5">
-                                        <div className="w-9 h-9 rounded-lg bg-[#F8EFE6] text-[#8F5325] border border-[#E2C8B0] flex items-center justify-center font-bold">
-                                            <i className="fa-solid fa-sitemap"></i>
+                                        <div className="w-9 h-9 rounded-lg btn-chip flex items-center justify-center font-bold">
+                                            <i className="fa-solid fa-sitemap table-accent-text"></i>
                                         </div>
                                         <div>
-                                            <h4 className="font-extrabold text-sm text-[#1E293B]">B+ Tree Index Lookup</h4>
-                                            <span className="text-[11px] font-mono text-[#8F5325] font-semibold">Algorithmic Complexity: O(log N)</span>
+                                            <h4 className="font-extrabold text-sm text-table-text">B+ Tree Index Lookup</h4>
+                                            <span className="text-[11px] font-mono table-accent-text font-semibold">Algorithmic Complexity: O(log N)</span>
                                         </div>
                                     </div>
-                                    <span className="text-[10px] bg-[#F8EFE6] text-[#6E472A] border border-[#E2C8B0] px-2 py-0.5 rounded font-black font-mono">INDEXED</span>
+                                    <span className="text-[10px] table-pk-badge px-2 py-0.5 rounded font-black font-mono">INDEXED</span>
                                 </div>
 
                                 <div className="space-y-4 font-mono text-xs">
-                                    <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4">
+                                    <div className="bg-[#F8FAFC] border border-table-border rounded-lg p-4">
                                         <div className="text-[#64748B] text-[11px]">Average Query Latency:</div>
-                                        <div className="text-3xl font-black text-[#8F5325] mt-1">{benchmarkData.btree_avg_us} <span className="text-sm font-normal text-[#64748B]">µs</span></div>
+                                        <div className="text-3xl font-black table-accent-text mt-1">{benchmarkData.btree_avg_us} <span className="text-sm font-normal text-[#64748B]">µs</span></div>
                                     </div>
 
                                     <div className="space-y-2 text-[#1E293B] text-xs">
@@ -193,7 +193,7 @@ export default function BenchmarkAnalytics({
                                 <div className="text-[#64748B] text-[10px] uppercase font-semibold">Hit Rate Progress</div>
                                 <div className="w-full bg-[#E2E8F0] rounded-full h-3 mt-2 overflow-hidden">
                                     <div 
-                                        className="bg-[#D4A373] h-full rounded-full transition-all duration-500" 
+                                        className="bg-btn-primary h-full rounded-full transition-all duration-500" 
                                         style={{ width: `${Math.min(100, benchmarkData.buffer_pool.hit_rate_pct)}%` }}
                                     ></div>
                                 </div>

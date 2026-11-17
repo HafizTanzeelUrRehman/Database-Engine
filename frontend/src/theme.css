@@ -1,0 +1,294 @@
+/* ==========================================================================
+   THEME STYLESHEET: ROOT COLORS & COMPONENT CLASSES
+   Use this file to manually edit colors for any component in the project.
+   All colors are defined as CSS variables with meaningful, component-scoped names.
+   ========================================================================== */
+
+:root {
+  /* ==========================================================================
+     1. SIDEBAR (SIDEPANE) COMPONENT
+     Edit these variables to customize the entire left sidebar navigation tree.
+     ========================================================================== */
+  --sidepane-bg: #C19A6B;                 /* Side pane main background (Camel) */
+  --sidepane-header-bg: #AF8656;          /* Header, sub-bar & filter background (Rich Camel) */
+  --sidepane-border: #A07746;             /* Dividing borders between sidebar sections */
+  --sidepane-text: #2C1810;               /* Primary sidebar text & table names (Dark Chocolate) */
+  --sidepane-text-muted: #4D2D1B;         /* Secondary text, subtitle & icons */
+  --sidepane-input-bg: #AF8656;           /* Filter / search input field background */
+  --sidepane-hover-bg: #B38C5E;           /* Hover row highlight on unselected tables & tabs */
+  --sidepane-active-item-bg: #D6B895;     /* Highlight for selected table & active tab (Light Camel) */
+  --sidepane-active-item-text: #2C1810;   /* Text color on the active item */
+  --sidepane-subtree-bg: rgba(175, 134, 86, 0.5); /* Columns, Indexes, FK subtree container */
+  --sidepane-subtree-border: #8C6030;     /* Left vertical accent line of expanded subtree */
+  --sidepane-status-bg: #8C6030;          /* Bottom active schema card background */
+  --sidepane-status-border: #754D22;      /* Bottom active schema card border */
+  --sidepane-status-text: #F5EBE0;        /* Text inside bottom active schema card */
+
+  /* ==========================================================================
+     2. GLOBAL PRIMARY BUTTONS & CALLS TO ACTION
+     Used for "Export JSON", "Insert Record", "Search", "Execute Query", "New Table", "Create Schema".
+     ========================================================================== */
+  --btn-primary-bg: #D6B895;              /* Primary button background (Light Camel) */
+  --btn-primary-hover: #C19A6B;           /* Primary button hover background (Camel) */
+  --btn-primary-text: #2C1810;            /* Primary button text color */
+
+  /* ==========================================================================
+     3. NAVBAR COMPONENT
+     Top navigation bar showing active schema, active table, and global actions.
+     ========================================================================== */
+  --navbar-bg: #FFFFFF;                   /* Navbar background */
+  --navbar-border: #E2E8F0;               /* Navbar bottom divider */
+  --navbar-text: #1E293B;                 /* Navbar title text */
+  --navbar-badge-bg: #F8EFE6;             /* Schema indicator badge background */
+  --navbar-badge-border: #E2C8B0;         /* Schema indicator badge border */
+  --navbar-badge-text: #6E472A;           /* Schema indicator badge text */
+  --navbar-accent-icon: #8F5325;          /* Warm icon accent */
+
+  /* ==========================================================================
+     4. RECORDS TABLE COMPONENT
+     The data table displaying persisted slotted-page records.
+     ========================================================================== */
+  --table-bg: #FFFFFF;                    /* Table card background */
+  --table-border: #E2E8F0;                /* Table card and cell borders */
+  --table-header-bg: #F8FAFC;             /* Column header background */
+  --table-text: #1E293B;                  /* Cell text color */
+  --table-row-hover: rgba(248, 239, 230, 0.4); /* Row hover color */
+  --table-accent: #8F5325;                /* Primary key text accent */
+  --table-pk-badge-bg: #F8EFE6;           /* Primary key column badge background */
+  --table-pk-badge-border: #E2C8B0;       /* Primary key column badge border */
+  --table-pk-badge-text: #6E472A;         /* Primary key column badge text */
+
+  /* ==========================================================================
+     5. B+ TREE VISUALIZER & TREE NODES
+     Visual graph showing internal routing nodes and leaf slotted-page nodes.
+     ========================================================================== */
+  --tree-card-bg: #FFFFFF;                /* Visualizer container background */
+  --tree-canvas-bg: #F8FAFC;              /* Inner tree canvas background */
+  --tree-border: #D6B895;                 /* Border around tree nodes */
+  --tree-connector: #D6B895;              /* Vertical lines linking parent to children */
+  --tree-internal-bg: #C19A6B;            /* Internal routing node background (Camel) */
+  --tree-internal-text: #FFFFFF;          /* Text inside internal routing node */
+  --tree-leaf-bg: #FFFFFF;                /* Leaf node background */
+  --tree-leaf-text: #1E293B;              /* Text inside leaf node */
+  --tree-key-badge-bg: #D6B895;           /* Key badge background inside leaf nodes */
+  --tree-key-badge-text: #2C1810;         /* Key badge text inside leaf nodes */
+
+  /* ==========================================================================
+     6. SQL CONSOLE COMPONENT
+     Interactive SQL editor terminal and result console.
+     ========================================================================== */
+  --sql-card-bg: #FFFFFF;                 /* SQL Console card background */
+  --sql-editor-bg: #382215;               /* Terminal editor background */
+  --sql-editor-border: #68442B;           /* Terminal editor border */
+  --sql-editor-text: #6EE7B7;             /* SQL syntax emerald text */
+  --sql-editor-focus-border: #D6B895;     /* Terminal editor focus border (Light Camel) */
+  --sql-shortcut-badge-bg: #C19A6B;       /* Ctrl+Enter shortcut badge background */
+  --sql-shortcut-badge-text: #2C1810;     /* Ctrl+Enter shortcut badge text */
+
+  /* ==========================================================================
+     7. CRUD OPERATIONS COMPONENT
+     Point query, range query, and record insertion forms.
+     ========================================================================== */
+  --crud-card-bg: #FFFFFF;                /* Operations card background */
+  --crud-border: #E2E8F0;                 /* Operations card border */
+  --crud-input-border: #E2E8F0;           /* Form input border */
+  --crud-input-focus: #D6B895;            /* Form input focus border */
+  --crud-accent: #8F5325;                 /* Icons accent */
+
+  /* ==========================================================================
+     8. MODALS (NEW SCHEMA & NEW TABLE)
+     Popup dialogs for creating databases/schemas and tables.
+     ========================================================================== */
+  --modal-card-bg: #FFFFFF;               /* Modal window background */
+  --modal-border: #E2E8F0;                /* Modal window border */
+  --modal-input-border: #E2E8F0;          /* Input border */
+  --modal-input-focus: #D6B895;           /* Input focus border */
+  --modal-chip-bg: #F8EFE6;               /* Quick suggestion chip background */
+  --modal-chip-border: #E2C8B0;           /* Quick suggestion chip border */
+  --modal-chip-text: #6E472A;             /* Quick suggestion chip text */
+
+  /* ==========================================================================
+     9. BENCHMARK ANALYTICS COMPONENT
+     Performance metrics and algorithmic comparison graphs.
+     ========================================================================== */
+  --benchmark-card-bg: #FFFFFF;           /* Analytics card background */
+  --benchmark-border: #D6B895;            /* Hero banner border */
+  --benchmark-accent: #8F5325;            /* Metrics accent */
+  --benchmark-badge-bg: #F8EFE6;          /* Badge background */
+  --benchmark-bar-fill: #D6B895;          /* Cache hit rate progress fill */
+
+  /* ==========================================================================
+     10. JSON IMPORT / EXPORT COMPONENT
+     Data transfer panels for bulk JSON ingestion and disk backup.
+     ========================================================================== */
+  --import-card-bg: #FFFFFF;              /* Card background */
+  --import-textarea-bg: #F8FAFC;          /* Textarea background */
+  --import-textarea-border: #E2E8F0;      /* Textarea border */
+  --import-focus-border: #D6B895;         /* Textarea focus border */
+}
+
+/* ==========================================================================
+   COMPONENT CSS CLASSES (NO INLINE TAILWIND COLORS NEEDED)
+   ========================================================================== */
+
+/* --- 1. Sidepane Component Classes --- */
+.sidepane-root {
+  background-color: var(--sidepane-bg);
+  color: var(--sidepane-text);
+  border-color: var(--sidepane-border);
+}
+
+.sidepane-header {
+  background-color: var(--sidepane-header-bg);
+  border-color: var(--sidepane-border);
+}
+
+.sidepane-section {
+  background-color: var(--sidepane-bg);
+  border-color: var(--sidepane-border);
+}
+
+.sidepane-subbar {
+  background-color: var(--sidepane-header-bg);
+  border-color: var(--sidepane-border);
+}
+
+.sidepane-input {
+  background-color: var(--sidepane-input-bg);
+  color: var(--sidepane-text);
+  border-color: var(--sidepane-border);
+}
+.sidepane-input::placeholder {
+  color: var(--sidepane-text-muted);
+}
+.sidepane-input:focus {
+  border-color: var(--sidepane-active-item-bg);
+  outline: none;
+}
+
+.sidepane-item {
+  color: var(--sidepane-text);
+  transition: all 0.15s ease-in-out;
+}
+.sidepane-item:hover {
+  background-color: var(--sidepane-hover-bg);
+}
+
+.sidepane-item-active {
+  background-color: var(--sidepane-active-item-bg);
+  color: var(--sidepane-active-item-text);
+  font-weight: 800;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.sidepane-badge {
+  background-color: var(--sidepane-header-bg);
+  color: var(--sidepane-text);
+}
+
+.sidepane-badge-active {
+  background-color: var(--sidepane-bg);
+  color: var(--sidepane-text);
+  font-weight: 700;
+}
+
+.sidepane-subtree-container {
+  background-color: var(--sidepane-subtree-bg);
+  border-left: 2px solid var(--sidepane-subtree-border);
+}
+
+.sidepane-status-card {
+  background-color: var(--sidepane-status-bg);
+  border: 1px solid var(--sidepane-status-border);
+  color: var(--sidepane-status-text);
+}
+
+/* --- 2. Global Button Primary Classes --- */
+.btn-primary {
+  background-color: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  font-weight: 800;
+  transition: background-color 0.15s ease-in-out, transform 0.1s ease;
+}
+.btn-primary:hover {
+  background-color: var(--btn-primary-hover);
+}
+
+.btn-chip {
+  background-color: var(--modal-chip-bg);
+  border: 1px solid var(--modal-chip-border);
+  color: var(--modal-chip-text);
+}
+.btn-chip:hover {
+  background-color: #F2DFC9;
+  color: #4A2E1B;
+}
+
+/* --- 3. SQL Console Classes --- */
+.sql-terminal-editor {
+  background-color: var(--sql-editor-bg);
+  border: 1px solid var(--sql-editor-border);
+  color: var(--sql-editor-text);
+}
+.sql-terminal-editor:focus {
+  border-color: var(--sql-editor-focus-border);
+  outline: none;
+}
+
+.sql-shortcut-badge {
+  background-color: var(--sql-shortcut-badge-bg);
+  color: var(--sql-shortcut-badge-text);
+  border: 1px solid var(--sidepane-border);
+}
+
+/* --- 4. B+ Tree Visualizer Classes --- */
+.tree-node-internal {
+  background-color: var(--tree-internal-bg);
+  border: 2px solid var(--tree-border);
+  color: var(--tree-internal-text);
+}
+
+.tree-node-leaf {
+  background-color: var(--tree-leaf-bg);
+  border: 2px solid var(--tree-border);
+  color: var(--tree-leaf-text);
+}
+
+.tree-key-badge-leaf {
+  background-color: var(--tree-key-badge-bg);
+  color: var(--tree-key-badge-text);
+}
+
+.tree-key-badge-internal {
+  background-color: #FFFFFF;
+  color: var(--sidepane-text);
+}
+
+.tree-connector-line {
+  background-color: var(--tree-connector);
+}
+
+.tree-connector-border {
+  border-color: var(--tree-connector);
+}
+
+/* --- 5. Records Table Classes --- */
+.table-pk-badge {
+  background-color: var(--table-pk-badge-bg);
+  border: 1px solid var(--table-pk-badge-border);
+  color: var(--table-pk-badge-text);
+}
+
+.table-accent-text {
+  color: var(--table-accent);
+}
+
+.table-row-hover:hover {
+  background-color: var(--table-row-hover);
+}
+
+/* --- 6. Form Inputs Focus --- */
+.input-theme-focus:focus {
+  border-color: var(--btn-primary-bg);
+  outline: none;
+}

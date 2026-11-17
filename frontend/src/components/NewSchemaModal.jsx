@@ -26,21 +26,21 @@ export default function NewSchemaModal({
                 if (e.target === e.currentTarget) onClose();
             }}
         >
-            <div className="bg-white border border-[#E2E8F0] rounded-2xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-4">
-                <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+            <div className="bg-white border border-modal-border rounded-2xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-4">
+                <div className="flex items-center justify-between border-b border-modal-border pb-3">
                     <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-[#F8EFE6] text-[#8F5325] border border-[#E2C8B0] flex items-center justify-center font-bold text-base shadow-2xs">
-                            <i className="fa-solid fa-database"></i>
+                        <div className="w-9 h-9 rounded-xl btn-chip flex items-center justify-center font-bold text-base shadow-2xs">
+                            <i className="fa-solid fa-database table-accent-text"></i>
                         </div>
                         <div>
-                            <h3 className="font-extrabold text-base text-[#1E293B]">Create New Database / Schema</h3>
-                            <p className="text-xs text-[#64748B]">Equivalent to MySQL <code className="font-mono text-[#8F5325] font-bold">CREATE SCHEMA</code></p>
+                            <h3 className="font-extrabold text-base text-table-text">Create New Database / Schema</h3>
+                            <p className="text-xs text-[#64748B]">Equivalent to MySQL <code className="font-mono table-accent-text font-bold">CREATE SCHEMA</code></p>
                         </div>
                     </div>
                     <button 
                         type="button"
                         onClick={onClose} 
-                        className="text-[#64748B] hover:text-[#1E293B] transition p-1 cursor-pointer"
+                        className="text-[#64748B] hover:text-table-text transition p-1 cursor-pointer"
                     >
                         <i className="fa-solid fa-xmark text-lg"></i>
                     </button>
@@ -48,7 +48,7 @@ export default function NewSchemaModal({
 
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     <div className="flex flex-col gap-1.5">
-                        <label className="text-xs text-[#1E293B] font-bold">
+                        <label className="text-xs text-table-text font-bold">
                             Schema / Database Name:
                         </label>
                         <input 
@@ -58,10 +58,10 @@ export default function NewSchemaModal({
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="e.g. ecommerce, healthcare, library"
-                            className="bg-white border border-[#E2E8F0] focus:border-[#D4A373] focus:ring-2 focus:ring-[#D4A373]/30 rounded-lg px-3.5 py-2 text-sm text-[#1E293B] outline-none font-mono"
+                            className="bg-white border border-modal-input-border input-theme-focus rounded-lg px-3.5 py-2 text-sm text-table-text outline-none font-mono"
                         />
                         <span className="text-[11px] text-[#64748B]">
-                            Will create an isolated storage directory in <code className="font-mono text-[#8F5325] font-bold">data/{name || '<name>'}/</code>
+                            Will create an isolated storage directory in <code className="font-mono table-accent-text font-bold">data/{name || '<name>'}/</code>
                         </span>
                     </div>
 
@@ -72,14 +72,14 @@ export default function NewSchemaModal({
                                 key={s}
                                 type="button"
                                 onClick={() => setName(s)}
-                                className="text-[11px] font-mono bg-[#F8EFE6] hover:bg-[#F2DFC9] text-[#6E472A] hover:text-[#4A2E1B] px-2.5 py-1 rounded-md border border-[#E2C8B0] transition font-bold cursor-pointer"
+                                className="text-[11px] font-mono btn-chip px-2.5 py-1 rounded-md transition font-bold cursor-pointer"
                             >
                                 {s}
                             </button>
                         ))}
                     </div>
 
-                    <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E2E8F0]">
+                    <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-modal-border">
                         <button 
                             type="button" 
                             onClick={onClose}
@@ -89,7 +89,7 @@ export default function NewSchemaModal({
                         </button>
                         <button 
                             type="submit"
-                            className="px-5 py-2 bg-[#D4A373] hover:bg-[#C59260] text-[#2E180E] text-xs font-extrabold rounded-lg transition shadow-sm uppercase tracking-wider cursor-pointer"
+                            className="px-5 py-2 btn-primary text-xs font-extrabold rounded-lg transition shadow-sm uppercase tracking-wider cursor-pointer"
                         >
                             Create Database
                         </button>

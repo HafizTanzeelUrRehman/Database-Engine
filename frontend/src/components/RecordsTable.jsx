@@ -7,12 +7,12 @@ export default function RecordsTable({
     handleDelete
 }) {
     return (
-        <div className="bg-white border border-[#E2E8F0] rounded-xl shadow-sm overflow-hidden flex flex-col">
-            <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+        <div className="bg-white border border-table-border rounded-xl shadow-sm overflow-hidden flex flex-col">
+            <div className="px-6 py-4 border-b border-table-border flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                    <i className="fa-solid fa-table text-[#8F5325]"></i>
-                    <h3 className="font-extrabold text-sm text-[#1E293B]">
-                        Records in <span className="text-[#8F5325]">{selectedTable || 'None'}</span>
+                    <i className="fa-solid fa-table table-accent-text"></i>
+                    <h3 className="font-extrabold text-sm text-table-text">
+                        Records in <span className="table-accent-text">{selectedTable || 'None'}</span>
                     </h3>
                 </div>
                 <span className="text-xs font-semibold text-[#64748B]">
@@ -29,33 +29,33 @@ export default function RecordsTable({
                     </div>
                 ) : (
                     <table className="w-full text-left text-sm border-collapse">
-                        <thead className="bg-[#F8FAFC] text-[#64748B] uppercase text-xs tracking-wider border-b border-[#E2E8F0] font-mono">
+                        <thead className="bg-table-header text-[#64748B] uppercase text-xs tracking-wider border-b border-table-border font-mono">
                             <tr>
                                 {schema?.columns?.map(col => (
                                     <th key={col.name} className="px-6 py-3.5 font-bold">
                                         <div className="flex items-center gap-1.5">
-                                            <span className="text-[#1E293B]">{col.name}</span>
+                                            <span className="text-table-text">{col.name}</span>
                                             {col.is_primary_key && (
-                                                <span className="text-[10px] bg-[#F8EFE6] text-[#6E472A] border border-[#E2C8B0] px-1.5 py-0.5 rounded font-extrabold">PK</span>
+                                                <span className="text-[10px] table-pk-badge px-1.5 py-0.5 rounded font-extrabold">PK</span>
                                             )}
                                             <span className="text-[10px] text-[#64748B] font-semibold">({col.type})</span>
                                         </div>
                                     </th>
                                 ))}
-                                <th className="px-6 py-3.5 text-right font-bold text-[#1E293B]">Action</th>
+                                <th className="px-6 py-3.5 text-right font-bold text-table-text">Action</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E2E8F0] font-mono text-xs">
+                        <tbody className="divide-y divide-table-border font-mono text-xs">
                             {records.map((r, rIdx) => {
                                 const pkCol = schema?.columns?.find(c => c.is_primary_key)?.name || "id";
                                 const pkVal = r[pkCol];
                                 return (
-                                    <tr key={rIdx} className="hover:bg-[#F8EFE6]/40 transition">
+                                    <tr key={rIdx} className="table-row-hover transition">
                                         {schema?.columns?.map(col => (
-                                            <td key={col.name} className="px-6 py-3.5 text-[#1E293B]">
+                                             <td key={col.name} className="px-6 py-3.5 text-table-text">
                                                 {r[col.name] !== undefined && r[col.name] !== null ? (
                                                     col.is_primary_key ? (
-                                                        <span className="font-bold text-[#8F5325]">{String(r[col.name])}</span>
+                                                        <span className="font-bold table-accent-text">{String(r[col.name])}</span>
                                                     ) : (
                                                         String(r[col.name])
                                                     )

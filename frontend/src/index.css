@@ -1,11 +1,13 @@
+@import './theme.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 body {
   font-family: 'Plus Jakarta Sans', sans-serif;
-  background-color: #F8FAFC;
-  color: #1E293B;
+  background-color: var(--navbar-bg, #F8FAFC);
+  color: var(--table-text, #1E293B);
 }
 
 .font-mono {
@@ -13,8 +15,8 @@ body {
 }
 
 ::selection {
-  background-color: #D4A373;
-  color: #2E180E;
+  background-color: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -25,9 +27,9 @@ body {
   background: transparent;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #D4A373;
+  background: var(--btn-primary-bg);
   border-radius: 4px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #C59260;
+  background: var(--btn-primary-hover);
 }
