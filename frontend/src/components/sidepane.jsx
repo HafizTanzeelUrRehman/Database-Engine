@@ -85,7 +85,7 @@ export default function Sidepane({
     });
 
     return (
-        <aside className="w-80 sidepane-root flex flex-col shrink-0 min-h-screen border-r shadow-2xl select-none">
+        <aside className="w-80 sidepane-root flex flex-col shrink-0 min-h-screen border-r border-sidepane-border shadow-xs select-none">
             {/* 1. Brand Header */}
             <div className="p-4 border-b sidepane-header flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -95,9 +95,9 @@ export default function Sidepane({
                     <div>
                         <h1 className="font-extrabold text-sm tracking-tight leading-tight flex items-center gap-1.5">
                             <span>Relational Engine</span>
-                            <span className="text-[9px] sidepane-item-active font-mono px-1.5 py-0.5 rounded font-bold border border-sidepane-border">v2.0</span>
+                            <span className="text-[9px] bg-slate-100 text-slate-700 font-mono px-1.5 py-0.5 rounded font-bold border border-sidepane-border">v2.0</span>
                         </h1>
-                        <span className="text-[10px] font-mono font-semibold opacity-80">
+                        <span className="text-[10px] font-mono font-semibold text-slate-500">
                             Multi-Schema • Slotted Pages
                         </span>
                     </div>
@@ -171,7 +171,7 @@ export default function Sidepane({
                             {schemas.map(s => {
                                 const sName = typeof s === 'string' ? s : s.schema_name;
                                 return (
-                                    <option key={sName} value={sName} className="sidepane-root font-semibold">
+                                    <option key={sName} value={sName} className="bg-white text-slate-800 font-semibold">
                                         {sName} {sName === activeSchema ? '★ (active)' : ''}
                                     </option>
                                 );
@@ -185,7 +185,7 @@ export default function Sidepane({
                         <button
                             onClick={() => onDropSchema(activeSchema)}
                             title={`Drop schema '${activeSchema}'`}
-                            className="bg-rose-600/20 hover:bg-rose-600 text-rose-900 hover:text-white p-2 rounded-lg text-xs font-bold transition border border-rose-600/30 cursor-pointer"
+                            className="bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white p-2 rounded-lg text-xs font-bold transition border border-rose-200 cursor-pointer"
                         >
                             <i className="fa-solid fa-trash-can"></i>
                         </button>
@@ -198,14 +198,14 @@ export default function Sidepane({
                 {/* Tables Header & Quick Filter */}
                 <div className="p-3 border-b border-sidepane-border sidepane-subbar space-y-2">
                     <div className="flex items-center justify-between text-xs">
-                        <span className="font-extrabold uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+                        <span className="font-extrabold uppercase tracking-wider text-[10px] flex items-center gap-1.5 text-slate-700">
                             <i className="fa-solid fa-folder-tree opacity-80"></i>
                             <span>Tables in <strong>{activeSchema}</strong> ({tables.length})</span>
                         </span>
                         <button
                             onClick={() => setShowNewTableModal(true)}
                             title="Create New Table in this Schema"
-                            className="sidepane-badge hover:bg-sidepane-active hover:text-sidepane-active-text px-2 py-0.5 rounded text-[10px] font-bold transition border border-sidepane-border cursor-pointer"
+                            className="bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-900 px-2 py-0.5 rounded text-[10px] font-bold transition border border-sidepane-border cursor-pointer"
                         >
                             <i className="fa-solid fa-plus mr-1"></i>Table
                         </button>
@@ -263,9 +263,9 @@ export default function Sidepane({
                                         onClick={() => handleSelectTable(tbl.table_name)}
                                         className={`px-2.5 py-2 rounded-lg cursor-pointer flex items-center justify-between group transition ${
                                             isSelected 
-                                                ? "sidepane-item-active" 
-                                                : "sidepane-item"
-                                        }`}
+                                            ? "sidepane-item-active"
+                                            : "sidepane-item"
+                                            }`}
                                     >
                                         <div className="flex items-center gap-2 min-w-0">
                                             {/* Expand/Collapse Caret */}
@@ -282,9 +282,8 @@ export default function Sidepane({
                                         </div>
 
                                         <div className="flex items-center gap-1.5 shrink-0">
-                                            <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono font-medium ${
-                                                isSelected ? "sidepane-badge-active" : "sidepane-badge"
-                                            }`}>
+                                            <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono font-medium ${isSelected ? "sidepane-badge-active" : "sidepane-badge"
+                                                }`}>
                                                 {tbl.record_count !== undefined ? `${tbl.record_count} r` : `${tbl.columns?.length || 0} cols`}
                                             </span>
 
@@ -334,23 +333,23 @@ export default function Sidepane({
                                                             >
                                                                 <div className="flex items-center gap-1.5 truncate">
                                                                     {col.is_primary_key ? (
-                                                                        <i className="fa-solid fa-key text-[10px] text-amber-800" title="Primary Key"></i>
+                                                                        <i className="fa-solid fa-key text-[10px] text-amber-700" title="Primary Key"></i>
                                                                     ) : (
                                                                         <i className="fa-regular fa-file-lines text-[10px] opacity-60"></i>
                                                                     )}
-                                                                    <span className={col.is_primary_key ? "text-[#7A3600] font-black truncate" : "font-medium truncate"}>
+                                                                    <span className={col.is_primary_key ? "text-[#8F5325] font-black truncate" : "font-medium truncate"}>
                                                                         {col.name}
                                                                     </span>
                                                                 </div>
 
                                                                 <div className="flex items-center gap-1 text-[10px] shrink-0 font-mono">
                                                                     {col.is_primary_key && (
-                                                                        <span className="bg-amber-300 text-amber-950 border border-amber-500/50 px-1 rounded text-[9px] font-bold">PK</span>
+                                                                        <span className="bg-amber-100 text-amber-800 border border-amber-300 px-1 rounded text-[9px] font-bold">PK</span>
                                                                     )}
                                                                     <span className={`px-1 rounded text-[9px] font-bold ${
-                                                                        col.type === 'INT' ? 'sidepane-item-active' :
-                                                                        col.type === 'DOUBLE' ? 'bg-purple-200 text-purple-900' :
-                                                                        col.type === 'BOOL' ? 'bg-emerald-200 text-emerald-900' : 'sidepane-badge'
+                                                                        col.type === 'INT' ? 'bg-sky-100 text-sky-800 border border-sky-200' :
+                                                                        col.type === 'DOUBLE' ? 'bg-purple-100 text-purple-800 border border-purple-200' :
+                                                                        col.type === 'BOOL' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-700 border border-slate-200'
                                                                     }`}>
                                                                         {col.type}
                                                                     </span>
@@ -386,8 +385,8 @@ export default function Sidepane({
                                                     <div className="pl-5 space-y-1 pt-0.5 pb-1 text-[11px]">
                                                         {pkCol ? (
                                                             <div className="flex items-center justify-between text-[11px] py-0.5">
-                                                                <div className="flex items-center gap-1.5 truncate text-[#7A3600] font-semibold">
-                                                                    <i className="fa-solid fa-bolt-lightning text-amber-800 text-[10px]"></i>
+                                                                <div className="flex items-center gap-1.5 truncate text-[#8F5325] font-semibold">
+                                                                    <i className="fa-solid fa-bolt-lightning text-amber-700 text-[10px]"></i>
                                                                     <span>PRIMARY</span>
                                                                 </div>
                                                                 <span className="text-[9px] font-mono font-bold opacity-80">
@@ -438,11 +437,10 @@ export default function Sidepane({
             <nav className="p-3 border-b border-sidepane-border flex flex-col gap-1 text-xs font-semibold sidepane-header opacity-95">
                 <button
                     onClick={() => setActiveTab("records")}
-                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${
-                        activeTab === "records"
-                            ? "sidepane-item-active"
-                            : "sidepane-item"
-                    }`}
+                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${activeTab === "records"
+                        ? "sidepane-item-active"
+                        : "sidepane-item"
+                        }`}
                 >
                     <i className="fa-solid fa-table-cells w-4 text-center"></i>
                     <span>Records Table</span>
@@ -450,26 +448,26 @@ export default function Sidepane({
 
                 <button
                     onClick={() => setActiveTab("sql")}
-                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${
-                        activeTab === "sql"
-                            ? "sidepane-item-active"
-                            : "sidepane-item"
-                    }`}
+                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${activeTab === "sql"
+                        ? "sidepane-item-active"
+                        : "sidepane-item"
+                        }`}
                 >
                     <i className="fa-solid fa-terminal w-4 text-center text-emerald-800"></i>
                     <div className="flex items-center justify-between flex-1">
                         <span>SQL Console</span>
-                        <span className="text-[9px] bg-emerald-200 text-emerald-900 px-1.5 py-0.5 rounded font-bold uppercase">SQL</span>
+                        <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${
+                            activeTab === "sql" ? "bg-white/30 text-white" : "bg-emerald-100 text-emerald-800"
+                        }`}>SQL</span>
                     </div>
                 </button>
 
                 <button
                     onClick={() => setActiveTab("tree")}
-                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${
-                        activeTab === "tree"
-                            ? "sidepane-item-active"
-                            : "sidepane-item"
-                    }`}
+                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${activeTab === "tree"
+                        ? "sidepane-item-active"
+                        : "sidepane-item"
+                        }`}
                 >
                     <i className="fa-solid fa-diagram-project w-4 text-center"></i>
                     <span>B+ Tree Visualizer</span>
@@ -477,11 +475,10 @@ export default function Sidepane({
 
                 <button
                     onClick={() => setActiveTab("crud")}
-                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${
-                        activeTab === "crud"
-                            ? "sidepane-item-active"
-                            : "sidepane-item"
-                    }`}
+                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${activeTab === "crud"
+                        ? "sidepane-item-active"
+                        : "sidepane-item"
+                        }`}
                 >
                     <i className="fa-solid fa-bolt w-4 text-center text-amber-800"></i>
                     <span>Operations & Queries</span>
@@ -489,11 +486,10 @@ export default function Sidepane({
 
                 <button
                     onClick={() => setActiveTab("import_export")}
-                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${
-                        activeTab === "import_export"
-                            ? "sidepane-item-active"
-                            : "sidepane-item"
-                    }`}
+                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${activeTab === "import_export"
+                        ? "sidepane-item-active"
+                        : "sidepane-item"
+                        }`}
                 >
                     <i className="fa-solid fa-file-import w-4 text-center text-cyan-800"></i>
                     <span>JSON Import / Export</span>
@@ -504,11 +500,10 @@ export default function Sidepane({
                         setActiveTab("benchmark");
                         if (!benchmarkData) runBenchmark();
                     }}
-                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${
-                        activeTab === "benchmark"
-                            ? "sidepane-item-active"
-                            : "sidepane-item"
-                    }`}
+                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${activeTab === "benchmark"
+                        ? "sidepane-item-active"
+                        : "sidepane-item"
+                        }`}
                 >
                     <i className="fa-solid fa-gauge-high w-4 text-center text-rose-800"></i>
                     <span>Benchmark & Analytics</span>
@@ -517,13 +512,13 @@ export default function Sidepane({
 
             {/* 5. Active Schema Status Indicator */}
             <div className="p-3.5 sidepane-header border-t border-sidepane-border text-xs font-mono">
-                <div className="sidepane-status-card rounded-xl p-3 flex flex-col gap-2 shadow-inner">
+                <div className="sidepane-status-card rounded-xl p-3 flex flex-col gap-2 shadow-xs">
                     <div className="flex items-center justify-between text-[11px]">
                         <span className="font-sans font-bold flex items-center gap-1.5 uppercase tracking-wider text-[10px]">
-                            <i className="fa-solid fa-circle-dot text-emerald-400 animate-pulse text-[8px]"></i>
+                            <i className="fa-solid fa-circle-dot text-emerald-500 animate-pulse text-[8px]"></i>
                             <span>Active Schema</span>
                         </span>
-                        <span className="bg-emerald-600 text-white px-1.5 py-0.5 rounded text-[10px] font-bold">
+                        <span className="bg-emerald-100 text-emerald-700 border border-emerald-300 px-1.5 py-0.5 rounded text-[10px] font-bold">
                             ONLINE
                         </span>
                     </div>
@@ -533,18 +528,18 @@ export default function Sidepane({
                             <i className="fa-solid fa-database"></i>
                         </div>
                         <div className="truncate">
-                            <div className="font-black text-sm truncate font-sans">
+                            <div className="font-black text-sm truncate font-sans text-slate-800">
                                 {activeSchema || 'None'}
                             </div>
-                            <div className="text-[10px] font-mono truncate opacity-90">
+                            <div className="text-[10px] font-mono truncate text-slate-500">
                                 data/{activeSchema}/
                             </div>
                         </div>
                     </div>
 
-                    <div className="pt-2 border-t border-sidepane-status-border flex items-center justify-between text-[10px] opacity-90">
+                    <div className="pt-2 border-t border-sidepane-status-border flex items-center justify-between text-[10px] text-slate-600">
                         <span>{tables.length} table(s) registered</span>
-                        <span className="font-bold">Port 8080</span>
+                        <span className="font-bold text-[#8F5325]">Port 8080</span>
                     </div>
                 </div>
             </div>

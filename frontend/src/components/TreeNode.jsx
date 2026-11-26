@@ -13,11 +13,10 @@ export default function TreeNode({ node, depth = 0 }) {
         <div className="flex flex-col items-center my-3 transition-all duration-300">
             {/* Node Box */}
             <div
-                className={`px-4 py-2.5 rounded-xl text-center transition-all transform hover:scale-105 shadow-md ${
-                    isLeaf
-                        ? "tree-node-leaf"
-                        : "tree-node-internal"
-                }`}
+                className={`px-4 py-2.5 rounded-xl text-center transition-all transform hover:scale-105 shadow-md ${isLeaf
+                    ? "tree-node-leaf"
+                    : "tree-node-internal"
+                    }`}
             >
                 <div className="text-[11px] font-bold uppercase tracking-wider mb-1.5 flex items-center justify-center gap-1.5">
                     <i className={`fa-solid ${isLeaf ? 'fa-leaf text-emerald-600' : 'fa-sitemap'}`}></i>
@@ -31,11 +30,10 @@ export default function TreeNode({ node, depth = 0 }) {
                     {keys.map((k, idx) => (
                         <span
                             key={idx}
-                            className={`px-2.5 py-1 rounded-md font-extrabold shadow-sm ${
-                                isLeaf
-                                    ? "tree-key-badge-leaf"
-                                    : "tree-key-badge-internal"
-                            }`}
+                            className={`px-2.5 py-1 rounded-md font-extrabold shadow-sm ${isLeaf
+                                ? "tree-key-badge-leaf"
+                                : "tree-key-badge-internal"
+                                }`}
                         >
                             {k}
                         </span>

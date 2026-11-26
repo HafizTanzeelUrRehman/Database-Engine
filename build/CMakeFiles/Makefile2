@@ -84,6 +84,7 @@ backend/all: backend/CMakeFiles/test_catalog.dir/all
 backend/all: backend/CMakeFiles/test_buffer_pool.dir/all
 backend/all: backend/CMakeFiles/test_benchmark.dir/all
 backend/all: backend/CMakeFiles/test_query_parser.dir/all
+backend/all: backend/CMakeFiles/test_auth.dir/all
 .PHONY : backend/all
 
 # Recursive "preinstall" directory target.
@@ -98,6 +99,7 @@ backend/clean: backend/CMakeFiles/test_catalog.dir/clean
 backend/clean: backend/CMakeFiles/test_buffer_pool.dir/clean
 backend/clean: backend/CMakeFiles/test_benchmark.dir/clean
 backend/clean: backend/CMakeFiles/test_query_parser.dir/clean
+backend/clean: backend/CMakeFiles/test_auth.dir/clean
 .PHONY : backend/clean
 
 #=============================================================================
@@ -107,12 +109,12 @@ backend/clean: backend/CMakeFiles/test_query_parser.dir/clean
 backend/CMakeFiles/dbengine_core.dir/all:
 	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\dbengine_core.dir\build.make backend/CMakeFiles/dbengine_core.dir/depend
 	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\dbengine_core.dir\build.make backend/CMakeFiles/dbengine_core.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=1,2,3,4,5,6,7,8,9,10,11,12 "Built target dbengine_core"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=1,2,3,4,5,6,7,8,9,10,11,12,13,14 "Built target dbengine_core"
 .PHONY : backend/CMakeFiles/dbengine_core.dir/all
 
 # Build rule for subdir invocation for target.
 backend/CMakeFiles/dbengine_core.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 12
+	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 14
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\Makefile2 backend/CMakeFiles/dbengine_core.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 0
 .PHONY : backend/CMakeFiles/dbengine_core.dir/rule
@@ -133,12 +135,12 @@ backend/CMakeFiles/dbengine_core.dir/clean:
 backend/CMakeFiles/server.dir/all: backend/CMakeFiles/dbengine_core.dir/all
 	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\server.dir\build.make backend/CMakeFiles/server.dir/depend
 	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\server.dir\build.make backend/CMakeFiles/server.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=13,14,15 "Built target server"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=15,16,17 "Built target server"
 .PHONY : backend/CMakeFiles/server.dir/all
 
 # Build rule for subdir invocation for target.
 backend/CMakeFiles/server.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 15
+	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 17
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\Makefile2 backend/CMakeFiles/server.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 0
 .PHONY : backend/CMakeFiles/server.dir/rule
@@ -159,7 +161,7 @@ backend/CMakeFiles/server.dir/clean:
 backend/CMakeFiles/test_bplustree.dir/all:
 	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_bplustree.dir\build.make backend/CMakeFiles/test_bplustree.dir/depend
 	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_bplustree.dir\build.make backend/CMakeFiles/test_bplustree.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=29,30,31 "Built target test_bplustree"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=48,49,50 "Built target test_bplustree"
 .PHONY : backend/CMakeFiles/test_bplustree.dir/all
 
 # Build rule for subdir invocation for target.
@@ -185,12 +187,12 @@ backend/CMakeFiles/test_bplustree.dir/clean:
 backend/CMakeFiles/test_catalog.dir/all:
 	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_catalog.dir\build.make backend/CMakeFiles/test_catalog.dir/depend
 	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_catalog.dir\build.make backend/CMakeFiles/test_catalog.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=45,46,47,48,49,50,51,52,53,54,55,56,57 "Built target test_catalog"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=66,67,68,69,70,71,72,73,74,75,76,77,78,79,80 "Built target test_catalog"
 .PHONY : backend/CMakeFiles/test_catalog.dir/all
 
 # Build rule for subdir invocation for target.
 backend/CMakeFiles/test_catalog.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 13
+	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 15
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\Makefile2 backend/CMakeFiles/test_catalog.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 0
 .PHONY : backend/CMakeFiles/test_catalog.dir/rule
@@ -211,12 +213,12 @@ backend/CMakeFiles/test_catalog.dir/clean:
 backend/CMakeFiles/test_buffer_pool.dir/all:
 	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/depend
 	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=32,33,34,35,36,37,38,39,40,41,42,43,44 "Built target test_buffer_pool"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=51,52,53,54,55,56,57,58,59,60,61,62,63,64,65 "Built target test_buffer_pool"
 .PHONY : backend/CMakeFiles/test_buffer_pool.dir/all
 
 # Build rule for subdir invocation for target.
 backend/CMakeFiles/test_buffer_pool.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 13
+	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 15
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\Makefile2 backend/CMakeFiles/test_buffer_pool.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 0
 .PHONY : backend/CMakeFiles/test_buffer_pool.dir/rule
@@ -237,12 +239,12 @@ backend/CMakeFiles/test_buffer_pool.dir/clean:
 backend/CMakeFiles/test_benchmark.dir/all:
 	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/depend
 	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=16,17,18,19,20,21,22,23,24,25,26,27,28 "Built target test_benchmark"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=33,34,35,36,37,38,39,40,41,42,43,44,45,46,47 "Built target test_benchmark"
 .PHONY : backend/CMakeFiles/test_benchmark.dir/all
 
 # Build rule for subdir invocation for target.
 backend/CMakeFiles/test_benchmark.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 13
+	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 15
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\Makefile2 backend/CMakeFiles/test_benchmark.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 0
 .PHONY : backend/CMakeFiles/test_benchmark.dir/rule
@@ -263,12 +265,12 @@ backend/CMakeFiles/test_benchmark.dir/clean:
 backend/CMakeFiles/test_query_parser.dir/all:
 	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/depend
 	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=58,59,60,61,62,63,64,65,66,67,68,69,70 "Built target test_query_parser"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=81,82,83,84,85,86,87,88,89,90,91,92,93,94,95 "Built target test_query_parser"
 .PHONY : backend/CMakeFiles/test_query_parser.dir/all
 
 # Build rule for subdir invocation for target.
 backend/CMakeFiles/test_query_parser.dir/rule: cmake_check_build_system
-	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 13
+	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 15
 	$(MAKE) $(MAKESILENT) -f CMakeFiles\Makefile2 backend/CMakeFiles/test_query_parser.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 0
 .PHONY : backend/CMakeFiles/test_query_parser.dir/rule
@@ -281,6 +283,32 @@ test_query_parser: backend/CMakeFiles/test_query_parser.dir/rule
 backend/CMakeFiles/test_query_parser.dir/clean:
 	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/clean
 .PHONY : backend/CMakeFiles/test_query_parser.dir/clean
+
+#=============================================================================
+# Target rules for target backend/CMakeFiles/test_auth.dir
+
+# All Build rule for target.
+backend/CMakeFiles/test_auth.dir/all:
+	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/depend
+	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=18,19,20,21,22,23,24,25,26,27,28,29,30,31,32 "Built target test_auth"
+.PHONY : backend/CMakeFiles/test_auth.dir/all
+
+# Build rule for subdir invocation for target.
+backend/CMakeFiles/test_auth.dir/rule: cmake_check_build_system
+	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 15
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\Makefile2 backend/CMakeFiles/test_auth.dir/all
+	$(CMAKE_COMMAND) -E cmake_progress_start C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles 0
+.PHONY : backend/CMakeFiles/test_auth.dir/rule
+
+# Convenience name for target.
+test_auth: backend/CMakeFiles/test_auth.dir/rule
+.PHONY : test_auth
+
+# clean rule for target.
+backend/CMakeFiles/test_auth.dir/clean:
+	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/clean
+.PHONY : backend/CMakeFiles/test_auth.dir/clean
 
 #=============================================================================
 # Special targets to cleanup operation of make.

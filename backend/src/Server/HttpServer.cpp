@@ -36,8 +36,8 @@ static string url_decode(const string& in) {
     return out;
 }
 
-HttpServer::HttpServer(int p, DatabaseManager* db_mgr, string static_folder)
-    : port(p), db_manager(db_mgr), static_dir(std::move(static_folder)) {
+HttpServer::HttpServer(int p, DatabaseManager* db_mgr, string static_folder, Auth::AuthManager* auth_mgr)
+    : port(p), db_manager(db_mgr), auth_manager(auth_mgr), static_dir(std::move(static_folder)) {
     catalog = db_manager ? db_manager->get_active_catalog() : nullptr;
     query_parser = new QueryParser(catalog, db_manager);
 #ifdef _WIN32
@@ -46,8 +46,8 @@ HttpServer::HttpServer(int p, DatabaseManager* db_mgr, string static_folder)
 #endif
 }
 
-HttpServer::HttpServer(int p, Catalog* cat, string static_folder)
-    : port(p), catalog(cat), static_dir(std::move(static_folder)) {
+HttpServer::HttpServer(int p, Catalog* cat, string static_folder, Auth::AuthManager* auth_mgr)
+    : port(p), catalog(cat), auth_manager(auth_mgr), static_dir(std::move(static_folder)) {
     query_parser = new QueryParser(catalog, nullptr);
 #ifdef _WIN32
     WSADATA wsaData;
@@ -145,6 +145,34 @@ HttpRequest HttpServer::parse_request(const string& raw_request) {
     return req;
 }
 
+string HttpServer::extract_token(const HttpRequest& req) {
+    auto it = req.headers.find("authorization");
+    if (it != req.headers.end()) {
+        string auth_header = it->second;
+        if (auth_header.rfind("Bearer ", 0) == 0) {
+            return auth_header.substr(7);
+        }
+        return auth_header;
+    }
+    auto it2 = req.headers.find("x-session-token");
+    if (it2 != req.headers.end()) {
+        return it2->second;
+    }
+    auto it3 = req.query_params.find("token");
+    if (it3 != req.query_params.end()) {
+        return it3->second;
+    }
+    return "";
+}
+
+bool HttpServer::check_auth(const HttpRequest& req, Auth::SessionRecord& out_sess) {
+    if (!auth_manager) return true; // Auth disabled
+    if (auth_manager->is_setup_required()) return false; // Must complete setup
+
+    string token = extract_token(req);
+    return auth_manager->validate_session(token, out_sess);
+}
+
 HttpResponse HttpServer::route_request(const HttpRequest& req) {
     HttpResponse res;
 
@@ -160,6 +188,52 @@ HttpResponse HttpServer::route_request(const HttpRequest& req) {
     if (db_manager) {
         catalog = db_manager->get_active_catalog();
         if (query_parser) query_parser->set_catalog(catalog);
+    }
+
+    // Authentication Routes
+    if (req.method == "GET" && req.path == "/api/auth/status") {
+        return handle_auth_status(req);
+    }
+    if (req.method == "POST" && req.path == "/api/auth/setup") {
+        return handle_auth_setup(req);
+    }
+    if (req.method == "POST" && req.path == "/api/auth/login") {
+        return handle_auth_login(req);
+    }
+    if (req.method == "POST" && req.path == "/api/auth/logout") {
+        return handle_auth_logout(req);
+    }
+    if (req.method == "GET" && req.path == "/api/auth/me") {
+        return handle_auth_me(req);
+    }
+    if (req.method == "GET" && req.path == "/api/auth/users") {
+        return handle_auth_list_users(req);
+    }
+    if (req.method == "POST" && req.path == "/api/auth/users") {
+        return handle_auth_create_user(req);
+    }
+    if (req.method == "DELETE" && req.path.rfind("/api/auth/users/", 0) == 0) {
+        string target_user = req.path.substr(16);
+        return handle_auth_delete_user(target_user, req);
+    }
+
+    // Authentication Gate for all database /api/ endpoints
+    if (req.path.rfind("/api/", 0) == 0) {
+        if (auth_manager) {
+            if (auth_manager->is_setup_required()) {
+                res.status_code = 401;
+                res.status_text = "Unauthorized";
+                res.body = "{\"error\": \"Database setup required. Please configure the root administrator first.\", \"setup_required\": true}";
+                return res;
+            }
+            Auth::SessionRecord sess;
+            if (!check_auth(req, sess)) {
+                res.status_code = 401;
+                res.status_text = "Unauthorized";
+                res.body = "{\"error\": \"Unauthorized. Please log in to access the database.\", \"authenticated\": false}";
+                return res;
+            }
+        }
     }
 
     // API Routes:
@@ -280,6 +354,259 @@ HttpResponse HttpServer::route_request(const HttpRequest& req) {
     res.status_code = 404;
     res.status_text = "Not Found";
     res.body = "{\"error\":\"Endpoint not found\"}";
+    return res;
+}
+
+static string extract_json_field(const string& json, const string& key) {
+    string search = "\"" + key + "\"";
+    size_t kpos = json.find(search);
+    if (kpos == string::npos) return "";
+    size_t colon = json.find(':', kpos + search.size());
+    if (colon == string::npos) return "";
+    size_t val_start = json.find('"', colon);
+    if (val_start == string::npos) return "";
+    size_t val_end = json.find('"', val_start + 1);
+    if (val_end == string::npos) return "";
+    return json.substr(val_start + 1, val_end - val_start - 1);
+}
+
+HttpResponse HttpServer::handle_auth_status(const HttpRequest& req) {
+    HttpResponse res;
+    bool setup_req = auth_manager ? auth_manager->is_setup_required() : false;
+    Auth::SessionRecord sess;
+    bool authenticated = check_auth(req, sess);
+
+    ostringstream oss;
+    oss << "{\n";
+    oss << "  \"setup_required\": " << (setup_req ? "true" : "false") << ",\n";
+    oss << "  \"authenticated\": " << (authenticated ? "true" : "false");
+    if (authenticated) {
+        oss << ",\n  \"user\": {\n";
+        oss << "    \"username\": \"" << sess.username << "\",\n";
+        oss << "    \"role\": \"" << sess.role << "\"\n";
+        oss << "  }\n";
+    } else {
+        oss << "\n";
+    }
+    oss << "}";
+    res.body = oss.str();
+    return res;
+}
+
+HttpResponse HttpServer::handle_auth_setup(const HttpRequest& req) {
+    HttpResponse res;
+    if (!auth_manager) {
+        res.status_code = 500;
+        res.body = "{\"error\": \"AuthManager is not configured on this server.\"}";
+        return res;
+    }
+    if (!auth_manager->is_setup_required()) {
+        res.status_code = 400;
+        res.body = "{\"error\": \"First-time setup is already completed. Please log in.\"}";
+        return res;
+    }
+
+    string username = extract_json_field(req.body, "username");
+    string password = extract_json_field(req.body, "password");
+    if (username.empty()) username = "root";
+    if (password.empty() || password.size() < 4) {
+        res.status_code = 400;
+        res.body = "{\"error\": \"Password must be at least 4 characters long.\"}";
+        return res;
+    }
+
+    bool ok = auth_manager->setup_initial_root(username, password);
+    if (!ok) {
+        res.status_code = 500;
+        res.body = "{\"error\": \"Failed to configure root administrator account.\"}";
+        return res;
+    }
+
+    // Automatically authenticate the new root user
+    Auth::SessionRecord sess;
+    auth_manager->authenticate(username, password, sess);
+
+    ostringstream oss;
+    oss << "{\n";
+    oss << "  \"success\": true,\n";
+    oss << "  \"message\": \"Root administrator configured successfully with SHA-256 hash!\",\n";
+    oss << "  \"token\": \"" << sess.token << "\",\n";
+    oss << "  \"user\": {\n";
+    oss << "    \"username\": \"" << sess.username << "\",\n";
+    oss << "    \"role\": \"" << sess.role << "\"\n";
+    oss << "  }\n";
+    oss << "}";
+    res.body = oss.str();
+    return res;
+}
+
+HttpResponse HttpServer::handle_auth_login(const HttpRequest& req) {
+    HttpResponse res;
+    if (!auth_manager) {
+        res.status_code = 500;
+        res.body = "{\"error\": \"AuthManager not initialized\"}";
+        return res;
+    }
+    if (auth_manager->is_setup_required()) {
+        res.status_code = 400;
+        res.body = "{\"error\": \"Initial setup required. Please create the root administrator first.\", \"setup_required\": true}";
+        return res;
+    }
+
+    string username = extract_json_field(req.body, "username");
+    string password = extract_json_field(req.body, "password");
+
+    if (username.empty() || password.empty()) {
+        res.status_code = 400;
+        res.body = "{\"error\": \"Username and password are required.\"}";
+        return res;
+    }
+
+    Auth::SessionRecord sess;
+    if (!auth_manager->authenticate(username, password, sess)) {
+        res.status_code = 401;
+        res.body = "{\"error\": \"Invalid username or password.\"}";
+        return res;
+    }
+
+    ostringstream oss;
+    oss << "{\n";
+    oss << "  \"success\": true,\n";
+    oss << "  \"token\": \"" << sess.token << "\",\n";
+    oss << "  \"user\": {\n";
+    oss << "    \"username\": \"" << sess.username << "\",\n";
+    oss << "    \"role\": \"" << sess.role << "\"\n";
+    oss << "  }\n";
+    oss << "}";
+    res.body = oss.str();
+    return res;
+}
+
+HttpResponse HttpServer::handle_auth_logout(const HttpRequest& req) {
+    HttpResponse res;
+    if (auth_manager) {
+        string token = extract_token(req);
+        auth_manager->invalidate_session(token);
+    }
+    res.body = "{\"success\": true, \"message\": \"Logged out successfully.\"}";
+    return res;
+}
+
+HttpResponse HttpServer::handle_auth_me(const HttpRequest& req) {
+    HttpResponse res;
+    Auth::SessionRecord sess;
+    if (!check_auth(req, sess)) {
+        res.status_code = 401;
+        res.body = "{\"authenticated\": false, \"error\": \"Not authenticated or session expired.\"}";
+        return res;
+    }
+
+    ostringstream oss;
+    oss << "{\n";
+    oss << "  \"authenticated\": true,\n";
+    oss << "  \"user\": {\n";
+    oss << "    \"username\": \"" << sess.username << "\",\n";
+    oss << "    \"role\": \"" << sess.role << "\"\n";
+    oss << "  }\n";
+    oss << "}";
+    res.body = oss.str();
+    return res;
+}
+
+HttpResponse HttpServer::handle_auth_list_users(const HttpRequest& req) {
+    HttpResponse res;
+    Auth::SessionRecord sess;
+    if (!check_auth(req, sess)) {
+        res.status_code = 401;
+        res.body = "{\"error\": \"Unauthorized\"}";
+        return res;
+    }
+    if (sess.role != "admin") {
+        res.status_code = 403;
+        res.body = "{\"error\": \"Forbidden: Admin privileges required to manage users.\"}";
+        return res;
+    }
+
+    auto user_list = auth_manager->list_users();
+    ostringstream oss;
+    oss << "{\n  \"users\": [\n";
+    bool first = true;
+    for (const auto& u : user_list) {
+        if (!first) oss << ",\n";
+        first = false;
+        oss << "    {\n";
+        oss << "      \"username\": \"" << u.username << "\",\n";
+        oss << "      \"role\": \"" << u.role << "\",\n";
+        oss << "      \"created_at\": \"" << u.created_at << "\"\n";
+        oss << "    }";
+    }
+    oss << "\n  ]\n}";
+    res.body = oss.str();
+    return res;
+}
+
+HttpResponse HttpServer::handle_auth_create_user(const HttpRequest& req) {
+    HttpResponse res;
+    Auth::SessionRecord sess;
+    if (!check_auth(req, sess)) {
+        res.status_code = 401;
+        res.body = "{\"error\": \"Unauthorized\"}";
+        return res;
+    }
+    if (sess.role != "admin") {
+        res.status_code = 403;
+        res.body = "{\"error\": \"Forbidden: Admin privileges required to create users.\"}";
+        return res;
+    }
+
+    string username = extract_json_field(req.body, "username");
+    string password = extract_json_field(req.body, "password");
+    string role = extract_json_field(req.body, "role");
+    if (role.empty()) role = "read_write";
+
+    if (username.empty() || password.empty()) {
+        res.status_code = 400;
+        res.body = "{\"error\": \"Username and password are required.\"}";
+        return res;
+    }
+
+    if (!auth_manager->create_user(username, password, role)) {
+        res.status_code = 400;
+        res.body = "{\"error\": \"User already exists or creation failed.\"}";
+        return res;
+    }
+
+    res.body = "{\"success\": true, \"message\": \"User created successfully with SHA-256 hash!\"}";
+    return res;
+}
+
+HttpResponse HttpServer::handle_auth_delete_user(const string& username, const HttpRequest& req) {
+    HttpResponse res;
+    Auth::SessionRecord sess;
+    if (!check_auth(req, sess)) {
+        res.status_code = 401;
+        res.body = "{\"error\": \"Unauthorized\"}";
+        return res;
+    }
+    if (sess.role != "admin") {
+        res.status_code = 403;
+        res.body = "{\"error\": \"Forbidden: Admin privileges required to delete users.\"}";
+        return res;
+    }
+
+    if (username == "root") {
+        res.status_code = 400;
+        res.body = "{\"error\": \"Cannot delete root administrator.\"}";
+        return res;
+    }
+
+    if (!auth_manager->delete_user(username)) {
+        res.status_code = 400;
+        res.body = "{\"error\": \"Failed to delete user or user not found.\"}";
+        return res;
+    }
+
+    res.body = "{\"success\": true, \"message\": \"User deleted successfully.\"}";
     return res;
 }
 
@@ -930,7 +1257,7 @@ void HttpServer::send_response(SOCKET client_socket, const HttpResponse& res) {
     oss << "Content-Length: " << res.body.size() << "\r\n";
     oss << "Access-Control-Allow-Origin: *\r\n";
     oss << "Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS\r\n";
-    oss << "Access-Control-Allow-Headers: Content-Type, Authorization\r\n";
+    oss << "Access-Control-Allow-Headers: Content-Type, Authorization, X-Session-Token\r\n";
     oss << "Connection: close\r\n\r\n";
     oss << res.body;
 

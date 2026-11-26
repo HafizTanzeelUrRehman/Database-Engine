@@ -1,4 +1,8 @@
 file(REMOVE_RECURSE
+  "CMakeFiles/test_buffer_pool.dir/src/Auth/AuthManager.cpp.obj"
+  "CMakeFiles/test_buffer_pool.dir/src/Auth/AuthManager.cpp.obj.d"
+  "CMakeFiles/test_buffer_pool.dir/src/Auth/SHA256.cpp.obj"
+  "CMakeFiles/test_buffer_pool.dir/src/Auth/SHA256.cpp.obj.d"
   "CMakeFiles/test_buffer_pool.dir/src/Catalog/Catalog.cpp.obj"
   "CMakeFiles/test_buffer_pool.dir/src/Catalog/Catalog.cpp.obj.d"
   "CMakeFiles/test_buffer_pool.dir/src/Catalog/DatabaseManager.cpp.obj"

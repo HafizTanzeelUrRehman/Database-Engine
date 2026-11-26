@@ -10,6 +10,8 @@ import BenchmarkAnalytics from './components/BenchmarkAnalytics.jsx';
 import ActivityLog from './components/ActivityLog.jsx';
 import NewTableModal from './components/NewTableModal.jsx';
 import NewSchemaModal from './components/NewSchemaModal.jsx';
+import LoginPage from './components/LoginPage.jsx';
+import UsersModal from './components/UsersModal.jsx';
 
 const API_BASE = import.meta.env?.VITE_API_BASE || 
     (typeof window !== 'undefined' && window.location.port === "8080"
@@ -32,6 +34,19 @@ async function safeParseJson(res) {
 }
 
 export default function App() {
+    // Authentication & Multi-user state
+    const [sessionToken, setSessionToken] = useState(() => sessionStorage.getItem('db_session_token') || '');
+    const [currentUser, setCurrentUser] = useState(() => {
+        try {
+            return JSON.parse(sessionStorage.getItem('db_current_user') || 'null');
+        } catch {
+            return null;
+        }
+    });
+    const [authLoading, setAuthLoading] = useState(true);
+    const [setupRequired, setSetupRequired] = useState(false);
+    const [showUsersModal, setShowUsersModal] = useState(false);
+
     // Multi-schema state
     const [schemas, setSchemas] = useState([]);
     const [activeSchema, setActiveSchema] = useState('');
@@ -82,10 +97,90 @@ export default function App() {
         setLogs(prev => [{ time, msg, type }, ...prev.slice(0, 49)]);
     };
 
+    // Authenticated API Fetch helper with token injection & 401 handling
+    const authFetch = async (url, options = {}) => {
+        const headers = {
+            ...(options.headers || {})
+        };
+        const token = sessionToken || sessionStorage.getItem('db_session_token');
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+            headers['X-Session-Token'] = token;
+        }
+
+        const res = await fetch(url, { ...options, headers });
+        if (res.status === 401) {
+            try {
+                const clone = res.clone();
+                const body = await clone.json();
+                if (body && body.setup_required) {
+                    setSetupRequired(true);
+                }
+            } catch {}
+            setCurrentUser(null);
+            setSessionToken('');
+            sessionStorage.removeItem('db_session_token');
+            sessionStorage.removeItem('db_current_user');
+        }
+        return res;
+    };
+
+    const checkAuthStatus = async () => {
+        setAuthLoading(true);
+        try {
+            const token = sessionStorage.getItem('db_session_token') || sessionToken;
+            const res = await fetch(`${API_BASE}/auth/status`, {
+                headers: token ? { 'Authorization': `Bearer ${token}`, 'X-Session-Token': token } : {}
+            });
+            const data = await safeParseJson(res);
+            if (data) {
+                setSetupRequired(!!data.setup_required);
+                if (data.authenticated && data.user) {
+                    setCurrentUser(data.user);
+                    setSessionToken(token);
+                    sessionStorage.setItem('db_current_user', JSON.stringify(data.user));
+                } else {
+                    setCurrentUser(null);
+                    setSessionToken('');
+                    sessionStorage.removeItem('db_session_token');
+                    sessionStorage.removeItem('db_current_user');
+                }
+            }
+        } catch (err) {
+            console.error("Auth status error:", err);
+        } finally {
+            setAuthLoading(false);
+        }
+    };
+
+    const handleLoginSuccess = (token, user) => {
+        setSessionToken(token);
+        setCurrentUser(user);
+        setSetupRequired(false);
+        sessionStorage.setItem('db_session_token', token);
+        sessionStorage.setItem('db_current_user', JSON.stringify(user));
+        addLog(`Authenticated as '${user.username}' (${user.role}) with SHA-256`, "success");
+    };
+
+    const handleLogout = async () => {
+        try {
+            await authFetch(`${API_BASE}/auth/logout`, { method: 'POST' });
+        } catch {}
+        setCurrentUser(null);
+        setSessionToken('');
+        sessionStorage.removeItem('db_session_token');
+        sessionStorage.removeItem('db_current_user');
+        addLog("Logged out from database engine", "info");
+    };
+
+    useEffect(() => {
+        checkAuthStatus();
+    }, []);
+
     // 1. Fetch schemas list
     const fetchSchemas = async () => {
         try {
-            const res = await fetch(`${API_BASE}/schemas`);
+            const res = await authFetch(`${API_BASE}/schemas`);
             const data = await safeParseJson(res);
             if (data && data.schemas) {
                 setSchemas(data.schemas);
@@ -104,7 +199,7 @@ export default function App() {
     // 2. Switch active schema
     const handleSwitchSchema = async (schemaName) => {
         try {
-            const res = await fetch(`${API_BASE}/schemas/use`, {
+            const res = await authFetch(`${API_BASE}/schemas/use`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ name: schemaName })
@@ -164,7 +259,7 @@ export default function App() {
 
             // Attempt 1: Direct API endpoint POST /api/schemas
             try {
-                const res = await fetch(`${API_BASE}/schemas`, {
+                const res = await authFetch(`${API_BASE}/schemas`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ name: cleanName })
@@ -185,7 +280,7 @@ export default function App() {
             // Attempt 2: SQL engine fallback via /api/query
             if (!success) {
                 try {
-                    const sqlRes = await fetch(`${API_BASE}/query`, {
+                    const sqlRes = await authFetch(`${API_BASE}/query`, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({ sql: `CREATE DATABASE ${cleanName};` })
@@ -193,7 +288,7 @@ export default function App() {
                     const sqlData = await safeParseJson(sqlRes);
                     if (sqlRes.ok && sqlData && sqlData.success) {
                         success = true;
-                        await fetch(`${API_BASE}/query`, {
+                        await authFetch(`${API_BASE}/query`, {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify({ sql: `USE ${cleanName};` })
@@ -224,7 +319,7 @@ export default function App() {
     const handleDropSchema = async (schemaName) => {
         if (!confirm(`Are you sure you want to drop schema '${schemaName}' and all its tables?`)) return;
         try {
-            const res = await fetch(`${API_BASE}/schemas/${schemaName}`, {
+            const res = await authFetch(`${API_BASE}/schemas/${schemaName}`, {
                 method: "DELETE"
             });
             const data = await safeParseJson(res);
@@ -252,7 +347,7 @@ export default function App() {
             const url = schemaName 
                 ? `${API_BASE}/tables?schema=${encodeURIComponent(schemaName)}`
                 : `${API_BASE}/tables`;
-            const res = await fetch(url);
+            const res = await authFetch(url);
             const data = await safeParseJson(res);
             if (data && data.tables) {
                 setTables(data.tables);
@@ -287,14 +382,14 @@ export default function App() {
         setLoading(true);
         try {
             // Records
-            const recRes = await fetch(`${API_BASE}/tables/${tbl}/records`);
+            const recRes = await authFetch(`${API_BASE}/tables/${tbl}/records`);
             const recData = await recRes.json();
             if (recData && recData.records) {
                 setRecords(recData.records);
             }
 
             // Tree
-            const treeRes = await fetch(`${API_BASE}/tables/${tbl}/tree`);
+            const treeRes = await authFetch(`${API_BASE}/tables/${tbl}/tree`);
             const treeJson = await treeRes.json();
             if (treeJson && treeJson.tree) {
                 setTreeData(treeJson.tree);
@@ -313,14 +408,16 @@ export default function App() {
     };
 
     useEffect(() => {
-        const init = async () => {
-            const cur = await fetchSchemas();
-            if (cur) {
-                await fetchTablesForSchema(cur);
-            }
-        };
-        init();
-    }, []);
+        if (currentUser) {
+            const init = async () => {
+                const cur = await fetchSchemas();
+                if (cur) {
+                    await fetchTablesForSchema(cur);
+                }
+            };
+            init();
+        }
+    }, [currentUser]);
 
     useEffect(() => {
         if (selectedTable) {
@@ -338,7 +435,7 @@ export default function App() {
         if (!q) return;
         setSqlExecuting(true);
         try {
-            const res = await fetch(`${API_BASE}/query`, {
+            const res = await authFetch(`${API_BASE}/query`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ sql: q })
@@ -382,7 +479,7 @@ export default function App() {
     const handleInsert = async (e) => {
         e.preventDefault();
         try {
-            const res = await fetch(`${API_BASE}/tables/${selectedTable}/records`, {
+            const res = await authFetch(`${API_BASE}/tables/${selectedTable}/records`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(insertForm)
@@ -405,7 +502,7 @@ export default function App() {
         e.preventDefault();
         if (!searchKey) return;
         try {
-            const res = await fetch(`${API_BASE}/tables/${selectedTable}/records/${searchKey}`);
+            const res = await authFetch(`${API_BASE}/tables/${selectedTable}/records/${searchKey}`);
             const data = await res.json();
             if (res.ok) {
                 setSearchResult(data.record);
@@ -426,7 +523,7 @@ export default function App() {
             const q = new URLSearchParams();
             if (rangeLow) q.append("low", rangeLow);
             if (rangeHigh) q.append("high", rangeHigh);
-            const res = await fetch(`${API_BASE}/tables/${selectedTable}/range?${q.toString()}`);
+            const res = await authFetch(`${API_BASE}/tables/${selectedTable}/range?${q.toString()}`);
             const data = await res.json();
             if (res.ok) {
                 setRangeResults(data.records || []);
@@ -441,7 +538,7 @@ export default function App() {
     const handleDelete = async (key) => {
         if (!confirm(`Delete record with Key ${key}?`)) return;
         try {
-            const res = await fetch(`${API_BASE}/tables/${selectedTable}/records/${key}`, {
+            const res = await authFetch(`${API_BASE}/tables/${selectedTable}/records/${key}`, {
                 method: "DELETE"
             });
             const data = await res.json();
@@ -460,7 +557,7 @@ export default function App() {
     const handleImport = async () => {
         if (!importText) return;
         try {
-            const res = await fetch(`${API_BASE}/tables/${selectedTable}/import`, {
+            const res = await authFetch(`${API_BASE}/tables/${selectedTable}/import`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: importText
@@ -481,7 +578,7 @@ export default function App() {
     // Handle Export JSON
     const handleExport = async () => {
         try {
-            const res = await fetch(`${API_BASE}/tables/${selectedTable}/export`);
+            const res = await authFetch(`${API_BASE}/tables/${selectedTable}/export`);
             const data = await res.text();
             const blob = new Blob([data], { type: "application/json" });
             const url = URL.createObjectURL(blob);
@@ -500,7 +597,7 @@ export default function App() {
         e.preventDefault();
         if (!newTableName) return;
         try {
-            const res = await fetch(`${API_BASE}/tables`, {
+            const res = await authFetch(`${API_BASE}/tables`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ name: newTableName, columns: newColumns })
@@ -526,7 +623,7 @@ export default function App() {
         setBenchmarkLoading(true);
         addLog(`Running benchmark on table '${selectedTable}'...`, "info");
         try {
-            const res = await fetch(`${API_BASE}/tables/${selectedTable}/benchmark`);
+            const res = await authFetch(`${API_BASE}/tables/${selectedTable}/benchmark`);
             const data = await res.json();
             if (res.ok) {
                 setBenchmarkData(data);
@@ -570,7 +667,7 @@ export default function App() {
                 newRecords.push(row);
             }
 
-            const res = await fetch(`${API_BASE}/tables/${selectedTable}/import`, {
+            const res = await authFetch(`${API_BASE}/tables/${selectedTable}/import`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(newRecords)
@@ -588,6 +685,33 @@ export default function App() {
             setBenchmarkLoading(false);
         }
     };
+
+    // 1. Loading Screen
+    if (authLoading) {
+        return (
+            <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center selection:bg-[#C19A6B] selection:text-white">
+                <div className="w-14 h-14 rounded-2xl btn-primary flex items-center justify-center text-2xl font-black shadow-lg shadow-black/10 animate-bounce mb-3.5">
+                    <i className="fa-solid fa-database"></i>
+                </div>
+                <div className="text-xs font-bold text-[#1E293B] flex items-center gap-2 font-mono">
+                    <i className="fa-solid fa-spinner fa-spin text-[#C19A6B]"></i>
+                    <span>Connecting to Relational Database Engine...</span>
+                </div>
+                <p className="text-[10px] text-[#64748B] mt-1 font-mono">Verifying SHA-256 Authentication & Security Gate</p>
+            </div>
+        );
+    }
+
+    // 2. Unauthenticated or Initial Setup Screen
+    if (!currentUser || setupRequired) {
+        return (
+            <LoginPage
+                setupRequired={setupRequired}
+                onLoginSuccess={handleLoginSuccess}
+                apiBase={API_BASE}
+            />
+        );
+    }
 
     return (
         <div className="min-h-screen flex bg-navbar-bg">
@@ -619,6 +743,9 @@ export default function App() {
                     selectedTable={selectedTable}
                     fetchTableData={fetchTableData}
                     handleExport={handleExport}
+                    currentUser={currentUser}
+                    onLogout={handleLogout}
+                    onOpenUsersModal={() => setShowUsersModal(true)}
                 />
 
                 {/* Page Body */}
@@ -723,6 +850,16 @@ export default function App() {
                 show={showNewSchemaModal}
                 onClose={() => setShowNewSchemaModal(false)}
                 onCreateSchema={handleCreateSchema}
+            />
+
+            {/* Database User Management Modal (Admin) */}
+            <UsersModal
+                isOpen={showUsersModal}
+                onClose={() => setShowUsersModal(false)}
+                apiBase={API_BASE}
+                sessionToken={sessionToken}
+                currentUser={currentUser}
+                onLog={addLog}
             />
         </div>
     );

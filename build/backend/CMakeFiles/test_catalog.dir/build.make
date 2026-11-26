@@ -233,11 +233,41 @@ backend/CMakeFiles/test_catalog.dir/src/Query/QueryParser.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/test_catalog.dir/src/Query/QueryParser.cpp.s"
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Query\QueryParser.cpp -o CMakeFiles\test_catalog.dir\src\Query\QueryParser.cpp.s
 
+backend/CMakeFiles/test_catalog.dir/src/Auth/SHA256.cpp.obj: backend/CMakeFiles/test_catalog.dir/flags.make
+backend/CMakeFiles/test_catalog.dir/src/Auth/SHA256.cpp.obj: backend/CMakeFiles/test_catalog.dir/includes_CXX.rsp
+backend/CMakeFiles/test_catalog.dir/src/Auth/SHA256.cpp.obj: C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Auth/SHA256.cpp
+backend/CMakeFiles/test_catalog.dir/src/Auth/SHA256.cpp.obj: backend/CMakeFiles/test_catalog.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object backend/CMakeFiles/test_catalog.dir/src/Auth/SHA256.cpp.obj"
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT backend/CMakeFiles/test_catalog.dir/src/Auth/SHA256.cpp.obj -MF CMakeFiles\test_catalog.dir\src\Auth\SHA256.cpp.obj.d -o CMakeFiles\test_catalog.dir\src\Auth\SHA256.cpp.obj -c C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Auth\SHA256.cpp
+
+backend/CMakeFiles/test_catalog.dir/src/Auth/SHA256.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/test_catalog.dir/src/Auth/SHA256.cpp.i"
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Auth\SHA256.cpp > CMakeFiles\test_catalog.dir\src\Auth\SHA256.cpp.i
+
+backend/CMakeFiles/test_catalog.dir/src/Auth/SHA256.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/test_catalog.dir/src/Auth/SHA256.cpp.s"
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Auth\SHA256.cpp -o CMakeFiles\test_catalog.dir\src\Auth\SHA256.cpp.s
+
+backend/CMakeFiles/test_catalog.dir/src/Auth/AuthManager.cpp.obj: backend/CMakeFiles/test_catalog.dir/flags.make
+backend/CMakeFiles/test_catalog.dir/src/Auth/AuthManager.cpp.obj: backend/CMakeFiles/test_catalog.dir/includes_CXX.rsp
+backend/CMakeFiles/test_catalog.dir/src/Auth/AuthManager.cpp.obj: C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Auth/AuthManager.cpp
+backend/CMakeFiles/test_catalog.dir/src/Auth/AuthManager.cpp.obj: backend/CMakeFiles/test_catalog.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CXX object backend/CMakeFiles/test_catalog.dir/src/Auth/AuthManager.cpp.obj"
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT backend/CMakeFiles/test_catalog.dir/src/Auth/AuthManager.cpp.obj -MF CMakeFiles\test_catalog.dir\src\Auth\AuthManager.cpp.obj.d -o CMakeFiles\test_catalog.dir\src\Auth\AuthManager.cpp.obj -c C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Auth\AuthManager.cpp
+
+backend/CMakeFiles/test_catalog.dir/src/Auth/AuthManager.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/test_catalog.dir/src/Auth/AuthManager.cpp.i"
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Auth\AuthManager.cpp > CMakeFiles\test_catalog.dir\src\Auth\AuthManager.cpp.i
+
+backend/CMakeFiles/test_catalog.dir/src/Auth/AuthManager.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/test_catalog.dir/src/Auth/AuthManager.cpp.s"
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Auth\AuthManager.cpp -o CMakeFiles\test_catalog.dir\src\Auth\AuthManager.cpp.s
+
 backend/CMakeFiles/test_catalog.dir/tests/test_catalog.cpp.obj: backend/CMakeFiles/test_catalog.dir/flags.make
 backend/CMakeFiles/test_catalog.dir/tests/test_catalog.cpp.obj: backend/CMakeFiles/test_catalog.dir/includes_CXX.rsp
 backend/CMakeFiles/test_catalog.dir/tests/test_catalog.cpp.obj: C:/Users/muham/Documents/Projects/Database-Engine/backend/tests/test_catalog.cpp
 backend/CMakeFiles/test_catalog.dir/tests/test_catalog.cpp.obj: backend/CMakeFiles/test_catalog.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object backend/CMakeFiles/test_catalog.dir/tests/test_catalog.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building CXX object backend/CMakeFiles/test_catalog.dir/tests/test_catalog.cpp.obj"
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT backend/CMakeFiles/test_catalog.dir/tests/test_catalog.cpp.obj -MF CMakeFiles\test_catalog.dir\tests\test_catalog.cpp.obj.d -o CMakeFiles\test_catalog.dir\tests\test_catalog.cpp.obj -c C:\Users\muham\Documents\Projects\Database-Engine\backend\tests\test_catalog.cpp
 
 backend/CMakeFiles/test_catalog.dir/tests/test_catalog.cpp.i: cmake_force
@@ -261,6 +291,8 @@ test_catalog_OBJECTS = \
 "CMakeFiles/test_catalog.dir/src/Catalog/Catalog.cpp.obj" \
 "CMakeFiles/test_catalog.dir/src/Catalog/DatabaseManager.cpp.obj" \
 "CMakeFiles/test_catalog.dir/src/Query/QueryParser.cpp.obj" \
+"CMakeFiles/test_catalog.dir/src/Auth/SHA256.cpp.obj" \
+"CMakeFiles/test_catalog.dir/src/Auth/AuthManager.cpp.obj" \
 "CMakeFiles/test_catalog.dir/tests/test_catalog.cpp.obj"
 
 # External object files for target test_catalog
@@ -277,12 +309,14 @@ backend/test_catalog.exe: backend/CMakeFiles/test_catalog.dir/src/Catalog/Table.
 backend/test_catalog.exe: backend/CMakeFiles/test_catalog.dir/src/Catalog/Catalog.cpp.obj
 backend/test_catalog.exe: backend/CMakeFiles/test_catalog.dir/src/Catalog/DatabaseManager.cpp.obj
 backend/test_catalog.exe: backend/CMakeFiles/test_catalog.dir/src/Query/QueryParser.cpp.obj
+backend/test_catalog.exe: backend/CMakeFiles/test_catalog.dir/src/Auth/SHA256.cpp.obj
+backend/test_catalog.exe: backend/CMakeFiles/test_catalog.dir/src/Auth/AuthManager.cpp.obj
 backend/test_catalog.exe: backend/CMakeFiles/test_catalog.dir/tests/test_catalog.cpp.obj
 backend/test_catalog.exe: backend/CMakeFiles/test_catalog.dir/build.make
 backend/test_catalog.exe: backend/CMakeFiles/test_catalog.dir/linkLibs.rsp
 backend/test_catalog.exe: backend/CMakeFiles/test_catalog.dir/objects1.rsp
 backend/test_catalog.exe: backend/CMakeFiles/test_catalog.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Linking CXX executable test_catalog.exe"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Linking CXX executable test_catalog.exe"
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && $(CMAKE_COMMAND) -E cmake_link_script CMakeFiles\test_catalog.dir\link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.

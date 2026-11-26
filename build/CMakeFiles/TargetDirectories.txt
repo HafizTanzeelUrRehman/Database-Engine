@@ -7,5 +7,6 @@ C:/Users/muham/Documents/Projects/Database-Engine/build/backend/CMakeFiles/test_
 C:/Users/muham/Documents/Projects/Database-Engine/build/backend/CMakeFiles/test_buffer_pool.dir
 C:/Users/muham/Documents/Projects/Database-Engine/build/backend/CMakeFiles/test_benchmark.dir
 C:/Users/muham/Documents/Projects/Database-Engine/build/backend/CMakeFiles/test_query_parser.dir
+C:/Users/muham/Documents/Projects/Database-Engine/build/backend/CMakeFiles/test_auth.dir
 C:/Users/muham/Documents/Projects/Database-Engine/build/backend/CMakeFiles/edit_cache.dir
 C:/Users/muham/Documents/Projects/Database-Engine/build/backend/CMakeFiles/rebuild_cache.dir

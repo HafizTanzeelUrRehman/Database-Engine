@@ -20,6 +20,8 @@ set(CORE_SOURCES
     src/Catalog/Catalog.cpp
     src/Catalog/DatabaseManager.cpp
     src/Query/QueryParser.cpp
+    src/Auth/SHA256.cpp
+    src/Auth/AuthManager.cpp
 )
 
 # Core library
@@ -27,7 +29,7 @@ add_library(dbengine_core STATIC ${CORE_SOURCES})
 
 # Platform socket libraries
 if(WIN32)
-    set(EXTRA_LIBS ws2_32)
+    set(EXTRA_LIBS ws2_32 advapi32)
 else()
     set(EXTRA_LIBS "")
 endif()
@@ -53,3 +55,7 @@ add_test(NAME TestBenchmark COMMAND test_benchmark)
 
 add_executable(test_query_parser ${CORE_SOURCES} tests/test_query_parser.cpp)
 add_test(NAME TestQueryParser COMMAND test_query_parser)
+
+add_executable(test_auth ${CORE_SOURCES} tests/test_auth.cpp)
+target_link_libraries(test_auth PRIVATE ${EXTRA_LIBS})
+add_test(NAME TestAuth COMMAND test_auth)

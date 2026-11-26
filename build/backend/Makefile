@@ -213,6 +213,98 @@ test_query_parser/fast:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/build
 .PHONY : test_query_parser/fast
 
+# Convenience name for target.
+backend/CMakeFiles/test_auth.dir/rule:
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f CMakeFiles\Makefile2 backend/CMakeFiles/test_auth.dir/rule
+.PHONY : backend/CMakeFiles/test_auth.dir/rule
+
+# Convenience name for target.
+test_auth: backend/CMakeFiles/test_auth.dir/rule
+.PHONY : test_auth
+
+# fast build rule for target.
+test_auth/fast:
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/build
+.PHONY : test_auth/fast
+
+src/Auth/AuthManager.obj: src/Auth/AuthManager.cpp.obj
+.PHONY : src/Auth/AuthManager.obj
+
+# target to build an object file
+src/Auth/AuthManager.cpp.obj:
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\dbengine_core.dir\build.make backend/CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_catalog.dir\build.make backend/CMakeFiles/test_catalog.dir/src/Auth/AuthManager.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Auth/AuthManager.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Auth/AuthManager.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Auth/AuthManager.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Auth/AuthManager.cpp.obj
+.PHONY : src/Auth/AuthManager.cpp.obj
+
+src/Auth/AuthManager.i: src/Auth/AuthManager.cpp.i
+.PHONY : src/Auth/AuthManager.i
+
+# target to preprocess a source file
+src/Auth/AuthManager.cpp.i:
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\dbengine_core.dir\build.make backend/CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_catalog.dir\build.make backend/CMakeFiles/test_catalog.dir/src/Auth/AuthManager.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Auth/AuthManager.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Auth/AuthManager.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Auth/AuthManager.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Auth/AuthManager.cpp.i
+.PHONY : src/Auth/AuthManager.cpp.i
+
+src/Auth/AuthManager.s: src/Auth/AuthManager.cpp.s
+.PHONY : src/Auth/AuthManager.s
+
+# target to generate assembly for a file
+src/Auth/AuthManager.cpp.s:
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\dbengine_core.dir\build.make backend/CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_catalog.dir\build.make backend/CMakeFiles/test_catalog.dir/src/Auth/AuthManager.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Auth/AuthManager.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Auth/AuthManager.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Auth/AuthManager.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Auth/AuthManager.cpp.s
+.PHONY : src/Auth/AuthManager.cpp.s
+
+src/Auth/SHA256.obj: src/Auth/SHA256.cpp.obj
+.PHONY : src/Auth/SHA256.obj
+
+# target to build an object file
+src/Auth/SHA256.cpp.obj:
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\dbengine_core.dir\build.make backend/CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_catalog.dir\build.make backend/CMakeFiles/test_catalog.dir/src/Auth/SHA256.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Auth/SHA256.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Auth/SHA256.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Auth/SHA256.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Auth/SHA256.cpp.obj
+.PHONY : src/Auth/SHA256.cpp.obj
+
+src/Auth/SHA256.i: src/Auth/SHA256.cpp.i
+.PHONY : src/Auth/SHA256.i
+
+# target to preprocess a source file
+src/Auth/SHA256.cpp.i:
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\dbengine_core.dir\build.make backend/CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_catalog.dir\build.make backend/CMakeFiles/test_catalog.dir/src/Auth/SHA256.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Auth/SHA256.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Auth/SHA256.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Auth/SHA256.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Auth/SHA256.cpp.i
+.PHONY : src/Auth/SHA256.cpp.i
+
+src/Auth/SHA256.s: src/Auth/SHA256.cpp.s
+.PHONY : src/Auth/SHA256.s
+
+# target to generate assembly for a file
+src/Auth/SHA256.cpp.s:
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\dbengine_core.dir\build.make backend/CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_catalog.dir\build.make backend/CMakeFiles/test_catalog.dir/src/Auth/SHA256.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Auth/SHA256.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Auth/SHA256.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Auth/SHA256.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Auth/SHA256.cpp.s
+.PHONY : src/Auth/SHA256.cpp.s
+
 src/Catalog/Catalog.obj: src/Catalog/Catalog.cpp.obj
 .PHONY : src/Catalog/Catalog.obj
 
@@ -223,6 +315,7 @@ src/Catalog/Catalog.cpp.obj:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Catalog/Catalog.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Catalog/Catalog.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Catalog/Catalog.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Catalog/Catalog.cpp.obj
 .PHONY : src/Catalog/Catalog.cpp.obj
 
 src/Catalog/Catalog.i: src/Catalog/Catalog.cpp.i
@@ -235,6 +328,7 @@ src/Catalog/Catalog.cpp.i:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Catalog/Catalog.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Catalog/Catalog.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Catalog/Catalog.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Catalog/Catalog.cpp.i
 .PHONY : src/Catalog/Catalog.cpp.i
 
 src/Catalog/Catalog.s: src/Catalog/Catalog.cpp.s
@@ -247,6 +341,7 @@ src/Catalog/Catalog.cpp.s:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Catalog/Catalog.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Catalog/Catalog.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Catalog/Catalog.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Catalog/Catalog.cpp.s
 .PHONY : src/Catalog/Catalog.cpp.s
 
 src/Catalog/DatabaseManager.obj: src/Catalog/DatabaseManager.cpp.obj
@@ -259,6 +354,7 @@ src/Catalog/DatabaseManager.cpp.obj:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Catalog/DatabaseManager.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Catalog/DatabaseManager.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Catalog/DatabaseManager.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Catalog/DatabaseManager.cpp.obj
 .PHONY : src/Catalog/DatabaseManager.cpp.obj
 
 src/Catalog/DatabaseManager.i: src/Catalog/DatabaseManager.cpp.i
@@ -271,6 +367,7 @@ src/Catalog/DatabaseManager.cpp.i:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Catalog/DatabaseManager.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Catalog/DatabaseManager.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Catalog/DatabaseManager.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Catalog/DatabaseManager.cpp.i
 .PHONY : src/Catalog/DatabaseManager.cpp.i
 
 src/Catalog/DatabaseManager.s: src/Catalog/DatabaseManager.cpp.s
@@ -283,6 +380,7 @@ src/Catalog/DatabaseManager.cpp.s:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Catalog/DatabaseManager.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Catalog/DatabaseManager.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Catalog/DatabaseManager.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Catalog/DatabaseManager.cpp.s
 .PHONY : src/Catalog/DatabaseManager.cpp.s
 
 src/Catalog/Schema.obj: src/Catalog/Schema.cpp.obj
@@ -295,6 +393,7 @@ src/Catalog/Schema.cpp.obj:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Catalog/Schema.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Catalog/Schema.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Catalog/Schema.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Catalog/Schema.cpp.obj
 .PHONY : src/Catalog/Schema.cpp.obj
 
 src/Catalog/Schema.i: src/Catalog/Schema.cpp.i
@@ -307,6 +406,7 @@ src/Catalog/Schema.cpp.i:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Catalog/Schema.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Catalog/Schema.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Catalog/Schema.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Catalog/Schema.cpp.i
 .PHONY : src/Catalog/Schema.cpp.i
 
 src/Catalog/Schema.s: src/Catalog/Schema.cpp.s
@@ -319,6 +419,7 @@ src/Catalog/Schema.cpp.s:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Catalog/Schema.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Catalog/Schema.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Catalog/Schema.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Catalog/Schema.cpp.s
 .PHONY : src/Catalog/Schema.cpp.s
 
 src/Catalog/Table.obj: src/Catalog/Table.cpp.obj
@@ -331,6 +432,7 @@ src/Catalog/Table.cpp.obj:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Catalog/Table.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Catalog/Table.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Catalog/Table.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Catalog/Table.cpp.obj
 .PHONY : src/Catalog/Table.cpp.obj
 
 src/Catalog/Table.i: src/Catalog/Table.cpp.i
@@ -343,6 +445,7 @@ src/Catalog/Table.cpp.i:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Catalog/Table.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Catalog/Table.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Catalog/Table.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Catalog/Table.cpp.i
 .PHONY : src/Catalog/Table.cpp.i
 
 src/Catalog/Table.s: src/Catalog/Table.cpp.s
@@ -355,6 +458,7 @@ src/Catalog/Table.cpp.s:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Catalog/Table.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Catalog/Table.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Catalog/Table.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Catalog/Table.cpp.s
 .PHONY : src/Catalog/Table.cpp.s
 
 src/Index/BPlusTree.obj: src/Index/BPlusTree.cpp.obj
@@ -368,6 +472,7 @@ src/Index/BPlusTree.cpp.obj:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Index/BPlusTree.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Index/BPlusTree.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Index/BPlusTree.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Index/BPlusTree.cpp.obj
 .PHONY : src/Index/BPlusTree.cpp.obj
 
 src/Index/BPlusTree.i: src/Index/BPlusTree.cpp.i
@@ -381,6 +486,7 @@ src/Index/BPlusTree.cpp.i:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Index/BPlusTree.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Index/BPlusTree.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Index/BPlusTree.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Index/BPlusTree.cpp.i
 .PHONY : src/Index/BPlusTree.cpp.i
 
 src/Index/BPlusTree.s: src/Index/BPlusTree.cpp.s
@@ -394,6 +500,7 @@ src/Index/BPlusTree.cpp.s:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Index/BPlusTree.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Index/BPlusTree.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Index/BPlusTree.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Index/BPlusTree.cpp.s
 .PHONY : src/Index/BPlusTree.cpp.s
 
 src/Query/QueryParser.obj: src/Query/QueryParser.cpp.obj
@@ -406,6 +513,7 @@ src/Query/QueryParser.cpp.obj:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Query/QueryParser.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Query/QueryParser.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Query/QueryParser.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Query/QueryParser.cpp.obj
 .PHONY : src/Query/QueryParser.cpp.obj
 
 src/Query/QueryParser.i: src/Query/QueryParser.cpp.i
@@ -418,6 +526,7 @@ src/Query/QueryParser.cpp.i:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Query/QueryParser.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Query/QueryParser.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Query/QueryParser.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Query/QueryParser.cpp.i
 .PHONY : src/Query/QueryParser.cpp.i
 
 src/Query/QueryParser.s: src/Query/QueryParser.cpp.s
@@ -430,6 +539,7 @@ src/Query/QueryParser.cpp.s:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Query/QueryParser.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Query/QueryParser.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Query/QueryParser.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Query/QueryParser.cpp.s
 .PHONY : src/Query/QueryParser.cpp.s
 
 src/Server/HttpServer.obj: src/Server/HttpServer.cpp.obj
@@ -466,6 +576,7 @@ src/Storage/Buffer/BufferPoolManager.cpp.obj:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Storage/Buffer/BufferPoolManager.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Storage/Buffer/BufferPoolManager.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Storage/Buffer/BufferPoolManager.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Storage/Buffer/BufferPoolManager.cpp.obj
 .PHONY : src/Storage/Buffer/BufferPoolManager.cpp.obj
 
 src/Storage/Buffer/BufferPoolManager.i: src/Storage/Buffer/BufferPoolManager.cpp.i
@@ -478,6 +589,7 @@ src/Storage/Buffer/BufferPoolManager.cpp.i:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Storage/Buffer/BufferPoolManager.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Storage/Buffer/BufferPoolManager.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Storage/Buffer/BufferPoolManager.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Storage/Buffer/BufferPoolManager.cpp.i
 .PHONY : src/Storage/Buffer/BufferPoolManager.cpp.i
 
 src/Storage/Buffer/BufferPoolManager.s: src/Storage/Buffer/BufferPoolManager.cpp.s
@@ -490,6 +602,7 @@ src/Storage/Buffer/BufferPoolManager.cpp.s:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Storage/Buffer/BufferPoolManager.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Storage/Buffer/BufferPoolManager.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Storage/Buffer/BufferPoolManager.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Storage/Buffer/BufferPoolManager.cpp.s
 .PHONY : src/Storage/Buffer/BufferPoolManager.cpp.s
 
 src/Storage/Disk/disk_manager.obj: src/Storage/Disk/disk_manager.cpp.obj
@@ -502,6 +615,7 @@ src/Storage/Disk/disk_manager.cpp.obj:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Storage/Disk/disk_manager.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Storage/Disk/disk_manager.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Storage/Disk/disk_manager.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Storage/Disk/disk_manager.cpp.obj
 .PHONY : src/Storage/Disk/disk_manager.cpp.obj
 
 src/Storage/Disk/disk_manager.i: src/Storage/Disk/disk_manager.cpp.i
@@ -514,6 +628,7 @@ src/Storage/Disk/disk_manager.cpp.i:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Storage/Disk/disk_manager.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Storage/Disk/disk_manager.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Storage/Disk/disk_manager.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Storage/Disk/disk_manager.cpp.i
 .PHONY : src/Storage/Disk/disk_manager.cpp.i
 
 src/Storage/Disk/disk_manager.s: src/Storage/Disk/disk_manager.cpp.s
@@ -526,6 +641,7 @@ src/Storage/Disk/disk_manager.cpp.s:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Storage/Disk/disk_manager.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Storage/Disk/disk_manager.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Storage/Disk/disk_manager.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Storage/Disk/disk_manager.cpp.s
 .PHONY : src/Storage/Disk/disk_manager.cpp.s
 
 src/Storage/Page/Field.obj: src/Storage/Page/Field.cpp.obj
@@ -538,6 +654,7 @@ src/Storage/Page/Field.cpp.obj:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Storage/Page/Field.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Storage/Page/Field.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Storage/Page/Field.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Storage/Page/Field.cpp.obj
 .PHONY : src/Storage/Page/Field.cpp.obj
 
 src/Storage/Page/Field.i: src/Storage/Page/Field.cpp.i
@@ -550,6 +667,7 @@ src/Storage/Page/Field.cpp.i:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Storage/Page/Field.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Storage/Page/Field.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Storage/Page/Field.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Storage/Page/Field.cpp.i
 .PHONY : src/Storage/Page/Field.cpp.i
 
 src/Storage/Page/Field.s: src/Storage/Page/Field.cpp.s
@@ -562,6 +680,7 @@ src/Storage/Page/Field.cpp.s:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Storage/Page/Field.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Storage/Page/Field.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Storage/Page/Field.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Storage/Page/Field.cpp.s
 .PHONY : src/Storage/Page/Field.cpp.s
 
 src/Storage/Page/Page.obj: src/Storage/Page/Page.cpp.obj
@@ -574,6 +693,7 @@ src/Storage/Page/Page.cpp.obj:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Storage/Page/Page.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Storage/Page/Page.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Storage/Page/Page.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Storage/Page/Page.cpp.obj
 .PHONY : src/Storage/Page/Page.cpp.obj
 
 src/Storage/Page/Page.i: src/Storage/Page/Page.cpp.i
@@ -586,6 +706,7 @@ src/Storage/Page/Page.cpp.i:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Storage/Page/Page.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Storage/Page/Page.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Storage/Page/Page.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Storage/Page/Page.cpp.i
 .PHONY : src/Storage/Page/Page.cpp.i
 
 src/Storage/Page/Page.s: src/Storage/Page/Page.cpp.s
@@ -598,6 +719,7 @@ src/Storage/Page/Page.cpp.s:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Storage/Page/Page.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Storage/Page/Page.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Storage/Page/Page.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Storage/Page/Page.cpp.s
 .PHONY : src/Storage/Page/Page.cpp.s
 
 src/Storage/Page/tuple.obj: src/Storage/Page/tuple.cpp.obj
@@ -610,6 +732,7 @@ src/Storage/Page/tuple.cpp.obj:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Storage/Page/tuple.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Storage/Page/tuple.cpp.obj
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Storage/Page/tuple.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Storage/Page/tuple.cpp.obj
 .PHONY : src/Storage/Page/tuple.cpp.obj
 
 src/Storage/Page/tuple.i: src/Storage/Page/tuple.cpp.i
@@ -622,6 +745,7 @@ src/Storage/Page/tuple.cpp.i:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Storage/Page/tuple.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Storage/Page/tuple.cpp.i
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Storage/Page/tuple.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Storage/Page/tuple.cpp.i
 .PHONY : src/Storage/Page/tuple.cpp.i
 
 src/Storage/Page/tuple.s: src/Storage/Page/tuple.cpp.s
@@ -634,6 +758,7 @@ src/Storage/Page/tuple.cpp.s:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Storage/Page/tuple.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Storage/Page/tuple.cpp.s
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Storage/Page/tuple.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Storage/Page/tuple.cpp.s
 .PHONY : src/Storage/Page/tuple.cpp.s
 
 src/main.obj: src/main.cpp.obj
@@ -659,6 +784,30 @@ src/main.s: src/main.cpp.s
 src/main.cpp.s:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\server.dir\build.make backend/CMakeFiles/server.dir/src/main.cpp.s
 .PHONY : src/main.cpp.s
+
+tests/test_auth.obj: tests/test_auth.cpp.obj
+.PHONY : tests/test_auth.obj
+
+# target to build an object file
+tests/test_auth.cpp.obj:
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/tests/test_auth.cpp.obj
+.PHONY : tests/test_auth.cpp.obj
+
+tests/test_auth.i: tests/test_auth.cpp.i
+.PHONY : tests/test_auth.i
+
+# target to preprocess a source file
+tests/test_auth.cpp.i:
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/tests/test_auth.cpp.i
+.PHONY : tests/test_auth.cpp.i
+
+tests/test_auth.s: tests/test_auth.cpp.s
+.PHONY : tests/test_auth.s
+
+# target to generate assembly for a file
+tests/test_auth.cpp.s:
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/tests/test_auth.cpp.s
+.PHONY : tests/test_auth.cpp.s
 
 tests/test_benchmark.obj: tests/test_benchmark.cpp.obj
 .PHONY : tests/test_benchmark.obj
@@ -790,11 +939,18 @@ help:
 	@echo ... rebuild_cache
 	@echo ... dbengine_core
 	@echo ... server
+	@echo ... test_auth
 	@echo ... test_benchmark
 	@echo ... test_bplustree
 	@echo ... test_buffer_pool
 	@echo ... test_catalog
 	@echo ... test_query_parser
+	@echo ... src/Auth/AuthManager.obj
+	@echo ... src/Auth/AuthManager.i
+	@echo ... src/Auth/AuthManager.s
+	@echo ... src/Auth/SHA256.obj
+	@echo ... src/Auth/SHA256.i
+	@echo ... src/Auth/SHA256.s
 	@echo ... src/Catalog/Catalog.obj
 	@echo ... src/Catalog/Catalog.i
 	@echo ... src/Catalog/Catalog.s
@@ -834,6 +990,9 @@ help:
 	@echo ... src/main.obj
 	@echo ... src/main.i
 	@echo ... src/main.s
+	@echo ... tests/test_auth.obj
+	@echo ... tests/test_auth.i
+	@echo ... tests/test_auth.s
 	@echo ... tests/test_benchmark.obj
 	@echo ... tests/test_benchmark.i
 	@echo ... tests/test_benchmark.s

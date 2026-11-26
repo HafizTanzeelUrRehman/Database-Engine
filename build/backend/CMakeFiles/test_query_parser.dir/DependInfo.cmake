@@ -8,6 +8,8 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
+  "C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Auth/AuthManager.cpp" "backend/CMakeFiles/test_query_parser.dir/src/Auth/AuthManager.cpp.obj" "gcc" "backend/CMakeFiles/test_query_parser.dir/src/Auth/AuthManager.cpp.obj.d"
+  "C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Auth/SHA256.cpp" "backend/CMakeFiles/test_query_parser.dir/src/Auth/SHA256.cpp.obj" "gcc" "backend/CMakeFiles/test_query_parser.dir/src/Auth/SHA256.cpp.obj.d"
   "C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Catalog/Catalog.cpp" "backend/CMakeFiles/test_query_parser.dir/src/Catalog/Catalog.cpp.obj" "gcc" "backend/CMakeFiles/test_query_parser.dir/src/Catalog/Catalog.cpp.obj.d"
   "C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Catalog/DatabaseManager.cpp" "backend/CMakeFiles/test_query_parser.dir/src/Catalog/DatabaseManager.cpp.obj" "gcc" "backend/CMakeFiles/test_query_parser.dir/src/Catalog/DatabaseManager.cpp.obj.d"
   "C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Catalog/Schema.cpp" "backend/CMakeFiles/test_query_parser.dir/src/Catalog/Schema.cpp.obj" "gcc" "backend/CMakeFiles/test_query_parser.dir/src/Catalog/Schema.cpp.obj.d"

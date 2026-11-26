@@ -21,6 +21,7 @@ typedef int SOCKET;
 #include "Catalog/Catalog.h"
 #include "Catalog/DatabaseManager.h"
 #include "Query/QueryParser.h"
+#include "Auth/AuthManager.h"
 #include <string>
 #include <functional>
 #include <unordered_map>
@@ -47,6 +48,7 @@ private:
     Catalog* catalog{nullptr};
     DatabaseManager* db_manager{nullptr};
     QueryParser* query_parser{nullptr};
+    Auth::AuthManager* auth_manager{nullptr};
     std::string static_dir{"public"};
     bool is_running{false};
     SOCKET server_socket{INVALID_SOCKET};
@@ -54,6 +56,18 @@ private:
     void handle_client(SOCKET client_socket);
     HttpRequest parse_request(const std::string& raw_request);
     HttpResponse route_request(const HttpRequest& req);
+
+    // Auth Utilities & Handlers
+    std::string extract_token(const HttpRequest& req);
+    bool check_auth(const HttpRequest& req, Auth::SessionRecord& out_sess);
+    HttpResponse handle_auth_status(const HttpRequest& req);
+    HttpResponse handle_auth_setup(const HttpRequest& req);
+    HttpResponse handle_auth_login(const HttpRequest& req);
+    HttpResponse handle_auth_logout(const HttpRequest& req);
+    HttpResponse handle_auth_me(const HttpRequest& req);
+    HttpResponse handle_auth_list_users(const HttpRequest& req);
+    HttpResponse handle_auth_create_user(const HttpRequest& req);
+    HttpResponse handle_auth_delete_user(const std::string& username, const HttpRequest& req);
 
     // Schema / Database Handlers
     HttpResponse handle_get_schemas(const HttpRequest& req);
@@ -81,8 +95,8 @@ private:
     void send_response(SOCKET client_socket, const HttpResponse& res);
 
 public:
-    HttpServer(int port, DatabaseManager* db_mgr, std::string static_folder = "public");
-    HttpServer(int port, Catalog* cat, std::string static_folder = "public");
+    HttpServer(int port, DatabaseManager* db_mgr, std::string static_folder = "public", Auth::AuthManager* auth_mgr = nullptr);
+    HttpServer(int port, Catalog* cat, std::string static_folder = "public", Auth::AuthManager* auth_mgr = nullptr);
     ~HttpServer();
 
     void start();

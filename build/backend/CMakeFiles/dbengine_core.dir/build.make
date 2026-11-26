@@ -233,6 +233,36 @@ backend/CMakeFiles/dbengine_core.dir/src/Query/QueryParser.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/dbengine_core.dir/src/Query/QueryParser.cpp.s"
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Query\QueryParser.cpp -o CMakeFiles\dbengine_core.dir\src\Query\QueryParser.cpp.s
 
+backend/CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.obj: backend/CMakeFiles/dbengine_core.dir/flags.make
+backend/CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.obj: backend/CMakeFiles/dbengine_core.dir/includes_CXX.rsp
+backend/CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.obj: C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Auth/SHA256.cpp
+backend/CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.obj: backend/CMakeFiles/dbengine_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object backend/CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.obj"
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT backend/CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.obj -MF CMakeFiles\dbengine_core.dir\src\Auth\SHA256.cpp.obj.d -o CMakeFiles\dbengine_core.dir\src\Auth\SHA256.cpp.obj -c C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Auth\SHA256.cpp
+
+backend/CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.i"
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Auth\SHA256.cpp > CMakeFiles\dbengine_core.dir\src\Auth\SHA256.cpp.i
+
+backend/CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.s"
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Auth\SHA256.cpp -o CMakeFiles\dbengine_core.dir\src\Auth\SHA256.cpp.s
+
+backend/CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.obj: backend/CMakeFiles/dbengine_core.dir/flags.make
+backend/CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.obj: backend/CMakeFiles/dbengine_core.dir/includes_CXX.rsp
+backend/CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.obj: C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Auth/AuthManager.cpp
+backend/CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.obj: backend/CMakeFiles/dbengine_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CXX object backend/CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.obj"
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT backend/CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.obj -MF CMakeFiles\dbengine_core.dir\src\Auth\AuthManager.cpp.obj.d -o CMakeFiles\dbengine_core.dir\src\Auth\AuthManager.cpp.obj -c C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Auth\AuthManager.cpp
+
+backend/CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.i"
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Auth\AuthManager.cpp > CMakeFiles\dbengine_core.dir\src\Auth\AuthManager.cpp.i
+
+backend/CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.s"
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Auth\AuthManager.cpp -o CMakeFiles\dbengine_core.dir\src\Auth\AuthManager.cpp.s
+
 # Object files for target dbengine_core
 dbengine_core_OBJECTS = \
 "CMakeFiles/dbengine_core.dir/src/Storage/Page/Field.cpp.obj" \
@@ -245,7 +275,9 @@ dbengine_core_OBJECTS = \
 "CMakeFiles/dbengine_core.dir/src/Catalog/Table.cpp.obj" \
 "CMakeFiles/dbengine_core.dir/src/Catalog/Catalog.cpp.obj" \
 "CMakeFiles/dbengine_core.dir/src/Catalog/DatabaseManager.cpp.obj" \
-"CMakeFiles/dbengine_core.dir/src/Query/QueryParser.cpp.obj"
+"CMakeFiles/dbengine_core.dir/src/Query/QueryParser.cpp.obj" \
+"CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.obj" \
+"CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.obj"
 
 # External object files for target dbengine_core
 dbengine_core_EXTERNAL_OBJECTS =
@@ -261,9 +293,11 @@ backend/libdbengine_core.a: backend/CMakeFiles/dbengine_core.dir/src/Catalog/Tab
 backend/libdbengine_core.a: backend/CMakeFiles/dbengine_core.dir/src/Catalog/Catalog.cpp.obj
 backend/libdbengine_core.a: backend/CMakeFiles/dbengine_core.dir/src/Catalog/DatabaseManager.cpp.obj
 backend/libdbengine_core.a: backend/CMakeFiles/dbengine_core.dir/src/Query/QueryParser.cpp.obj
+backend/libdbengine_core.a: backend/CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.obj
+backend/libdbengine_core.a: backend/CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.obj
 backend/libdbengine_core.a: backend/CMakeFiles/dbengine_core.dir/build.make
 backend/libdbengine_core.a: backend/CMakeFiles/dbengine_core.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Linking CXX static library libdbengine_core.a"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Linking CXX static library libdbengine_core.a"
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && $(CMAKE_COMMAND) -P CMakeFiles\dbengine_core.dir\cmake_clean_target.cmake
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && $(CMAKE_COMMAND) -E cmake_link_script CMakeFiles\dbengine_core.dir\link.txt --verbose=$(VERBOSE)
 

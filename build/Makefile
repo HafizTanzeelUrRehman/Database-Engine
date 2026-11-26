@@ -206,6 +206,19 @@ test_query_parser/fast:
 	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/build
 .PHONY : test_query_parser/fast
 
+#=============================================================================
+# Target rules for targets named test_auth
+
+# Build rule for target.
+test_auth: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles\Makefile2 test_auth
+.PHONY : test_auth
+
+# fast build rule for target.
+test_auth/fast:
+	$(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/build
+.PHONY : test_auth/fast
+
 # Help Target
 help:
 	@echo The following are some of the valid targets for this Makefile:
@@ -216,6 +229,7 @@ help:
 	@echo ... rebuild_cache
 	@echo ... dbengine_core
 	@echo ... server
+	@echo ... test_auth
 	@echo ... test_benchmark
 	@echo ... test_bplustree
 	@echo ... test_buffer_pool

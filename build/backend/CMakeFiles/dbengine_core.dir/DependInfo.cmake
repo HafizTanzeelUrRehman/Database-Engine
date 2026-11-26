@@ -8,6 +8,8 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
+  "C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Auth/AuthManager.cpp" "backend/CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.obj" "gcc" "backend/CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.obj.d"
+  "C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Auth/SHA256.cpp" "backend/CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.obj" "gcc" "backend/CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.obj.d"
   "C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Catalog/Catalog.cpp" "backend/CMakeFiles/dbengine_core.dir/src/Catalog/Catalog.cpp.obj" "gcc" "backend/CMakeFiles/dbengine_core.dir/src/Catalog/Catalog.cpp.obj.d"
   "C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Catalog/DatabaseManager.cpp" "backend/CMakeFiles/dbengine_core.dir/src/Catalog/DatabaseManager.cpp.obj" "gcc" "backend/CMakeFiles/dbengine_core.dir/src/Catalog/DatabaseManager.cpp.obj.d"
   "C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Catalog/Schema.cpp" "backend/CMakeFiles/dbengine_core.dir/src/Catalog/Schema.cpp.obj" "gcc" "backend/CMakeFiles/dbengine_core.dir/src/Catalog/Schema.cpp.obj.d"

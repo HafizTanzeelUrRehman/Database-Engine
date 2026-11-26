@@ -1,6 +1,7 @@
 #include "Catalog/Catalog.h"
 #include "Catalog/DatabaseManager.h"
 #include "Server/HttpServer.h"
+#include "Auth/AuthManager.h"
 #include <iostream>
 #include <filesystem>
 
@@ -48,7 +49,14 @@ int main(int argc, char* argv[]) {
     cout << "[Engine] Initialized multi-schema engine with active schema: '" 
          << db_manager.get_active_schema() << "'." << endl;
 
-    HttpServer server(port, &db_manager, static_dir);
+    Auth::AuthManager auth_manager(data_dir + "/auth.json");
+    if (auth_manager.is_setup_required()) {
+        cout << "[Engine Auth] First-time setup required: No users found. Root setup endpoint ready." << endl;
+    } else {
+        cout << "[Engine Auth] Authentication system active (" << auth_manager.user_count() << " registered user(s))." << endl;
+    }
+
+    HttpServer server(port, &db_manager, static_dir, &auth_manager);
     server.start();
 
     return 0;

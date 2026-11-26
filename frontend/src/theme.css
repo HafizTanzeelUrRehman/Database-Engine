@@ -7,30 +7,30 @@
 :root {
   /* ==========================================================================
      1. SIDEBAR (SIDEPANE) COMPONENT
-     Edit these variables to customize the entire left sidebar navigation tree.
+     Sidebar styled in clean White / Off-White with Camel accents for selected items.
      ========================================================================== */
-  --sidepane-bg: #C19A6B;                 /* Side pane main background (Camel) */
-  --sidepane-header-bg: #AF8656;          /* Header, sub-bar & filter background (Rich Camel) */
-  --sidepane-border: #A07746;             /* Dividing borders between sidebar sections */
-  --sidepane-text: #2C1810;               /* Primary sidebar text & table names (Dark Chocolate) */
-  --sidepane-text-muted: #4D2D1B;         /* Secondary text, subtitle & icons */
-  --sidepane-input-bg: #AF8656;           /* Filter / search input field background */
-  --sidepane-hover-bg: #B38C5E;           /* Hover row highlight on unselected tables & tabs */
-  --sidepane-active-item-bg: #D6B895;     /* Highlight for selected table & active tab (Light Camel) */
-  --sidepane-active-item-text: #2C1810;   /* Text color on the active item */
-  --sidepane-subtree-bg: rgba(175, 134, 86, 0.5); /* Columns, Indexes, FK subtree container */
-  --sidepane-subtree-border: #8C6030;     /* Left vertical accent line of expanded subtree */
-  --sidepane-status-bg: #8C6030;          /* Bottom active schema card background */
-  --sidepane-status-border: #754D22;      /* Bottom active schema card border */
-  --sidepane-status-text: #F5EBE0;        /* Text inside bottom active schema card */
+  --sidepane-bg: #FFFFFF;                 /* Side pane main background (Clean White) */
+  --sidepane-header-bg: #F8FAFC;          /* Header, sub-bar & section background (Soft Slate-50) */
+  --sidepane-border: #E2E8F0;             /* Dividing borders between sidebar sections (Slate-200) */
+  --sidepane-text: #1E293B;               /* Primary sidebar text & table names (Slate-800) */
+  --sidepane-text-muted: #64748B;         /* Secondary text, subtitle & icons (Slate-500) */
+  --sidepane-input-bg: #F1F5F9;           /* Filter / search input field background (Slate-100) */
+  --sidepane-hover-bg: #F1F5F9;           /* Hover row highlight on unselected tables & tabs */
+  --sidepane-active-item-bg: #C19A6B;     /* Highlight for selected table & active tab (Camel) */
+  --sidepane-active-item-text: #FFFFFF;   /* Text color on the active item (Crisp White) */
+  --sidepane-subtree-bg: #F8FAFC;         /* Columns, Indexes, FK subtree container */
+  --sidepane-subtree-border: #C19A6B;     /* Left vertical accent line of expanded subtree (Camel) */
+  --sidepane-status-bg: #F8FAFC;          /* Bottom active schema card background */
+  --sidepane-status-border: #E2E8F0;      /* Bottom active schema card border */
+  --sidepane-status-text: #1E293B;        /* Text inside bottom active schema card */
 
   /* ==========================================================================
      2. GLOBAL PRIMARY BUTTONS & CALLS TO ACTION
      Used for "Export JSON", "Insert Record", "Search", "Execute Query", "New Table", "Create Schema".
      ========================================================================== */
-  --btn-primary-bg: #D6B895;              /* Primary button background (Light Camel) */
-  --btn-primary-hover: #C19A6B;           /* Primary button hover background (Camel) */
-  --btn-primary-text: #2C1810;            /* Primary button text color */
+  --btn-primary-bg: #C19A6B;              /* Primary button background (Camel) */
+  --btn-primary-hover: #AF8656;           /* Primary button hover background (Deep Camel) */
+  --btn-primary-text: #FFFFFF;            /* Primary button text color (Crisp White) */
 
   /* ==========================================================================
      3. NAVBAR COMPONENT
@@ -178,17 +178,21 @@
   background-color: var(--sidepane-active-item-bg);
   color: var(--sidepane-active-item-text);
   font-weight: 800;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 1px 4px rgba(193, 154, 107, 0.35);
+}
+.sidepane-item-active i {
+  color: #FFFFFF !important;
 }
 
 .sidepane-badge {
-  background-color: var(--sidepane-header-bg);
-  color: var(--sidepane-text);
+  background-color: #F1F5F9;
+  color: var(--sidepane-text-muted);
+  border: 1px solid var(--sidepane-border);
 }
 
 .sidepane-badge-active {
-  background-color: var(--sidepane-bg);
-  color: var(--sidepane-text);
+  background-color: rgba(255, 255, 255, 0.25);
+  color: #FFFFFF;
   font-weight: 700;
 }
 

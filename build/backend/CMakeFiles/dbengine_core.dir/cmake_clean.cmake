@@ -1,4 +1,8 @@
 file(REMOVE_RECURSE
+  "CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.obj"
+  "CMakeFiles/dbengine_core.dir/src/Auth/AuthManager.cpp.obj.d"
+  "CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.obj"
+  "CMakeFiles/dbengine_core.dir/src/Auth/SHA256.cpp.obj.d"
   "CMakeFiles/dbengine_core.dir/src/Catalog/Catalog.cpp.obj"
   "CMakeFiles/dbengine_core.dir/src/Catalog/Catalog.cpp.obj.d"
   "CMakeFiles/dbengine_core.dir/src/Catalog/DatabaseManager.cpp.obj"
