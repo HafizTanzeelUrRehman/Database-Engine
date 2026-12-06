@@ -1,5 +1,19 @@
+#ifdef _WIN32
+#ifndef _HAS_STD_BYTE
+#define _HAS_STD_BYTE 0
+#endif
+#endif
+
 #include"Storage/Disk/disk_manager.h"
 #include<filesystem>
+
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#else
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 
 
 DiskManager::DiskManager(const string& file_name){
@@ -146,4 +160,33 @@ vector<int> DiskManager::get_all_pages_ids(){
     }
 
     return res;
+}
+
+bool DiskManager::sync() {
+    DB_file.flush();
+    if (!DB_file.good()) return false;
+#ifdef _WIN32
+    int file = _open(file_name.c_str(), _O_RDWR | _O_BINARY);
+    if (file < 0) return false;
+    bool ok = _commit(file) == 0;
+    _close(file);
+    return ok;
+#else
+    int file = open(file_name.c_str(), O_RDWR);
+    if (file < 0) return false;
+    bool ok = fsync(file) == 0;
+    close(file);
+    return ok;
+#endif
+}
+
+bool DiskManager::reset() {
+    DB_file.close();
+    pages_dir.clear();
+    std::ofstream fresh(file_name, std::ios::binary | std::ios::trunc);
+    if (!fresh) return false;
+    fresh.close();
+    std::filesystem::resize_file(file_name, static_cast<uintmax_t>(capacity) * PAGE_SIZE);
+    DB_file.open(file_name, ios::in | ios::out | ios::binary);
+    return DB_file.is_open();
 }

@@ -31,14 +31,17 @@ struct QueryResult {
     std::string message;
     std::string json_data;   // JSON result for SELECTs
     int rows_affected{0};
+    int rows_scanned{-1};
 };
 
 class DatabaseManager;
+class TransactionManager;
 
 class QueryParser {
 private:
     Catalog* catalog{nullptr};
     DatabaseManager* db_manager{nullptr};
+    TransactionManager* transaction_manager{nullptr};
 
     // Utility
     static std::string trim(const std::string& s);
@@ -51,6 +54,7 @@ private:
     QueryResult exec_drop_table(const std::string& sql);
     QueryResult exec_insert(const std::string& sql);
     QueryResult exec_select(const std::string& sql);
+    QueryResult exec_explain(const std::string& sql);
     QueryResult exec_update(const std::string& sql);
     QueryResult exec_delete(const std::string& sql);
     QueryResult exec_show_tables();
@@ -65,12 +69,14 @@ private:
     WhereClause parse_where(const std::string& clause_str);
 
 public:
-    explicit QueryParser(Catalog* cat, DatabaseManager* db_mgr = nullptr)
-        : catalog(cat), db_manager(db_mgr) {}
+    explicit QueryParser(Catalog* cat, DatabaseManager* db_mgr = nullptr,
+                         TransactionManager* transaction_mgr = nullptr)
+        : catalog(cat), db_manager(db_mgr), transaction_manager(transaction_mgr) {}
 
     void set_catalog(Catalog* cat) { catalog = cat; }
     void set_database_manager(DatabaseManager* db_mgr) { db_manager = db_mgr; }
+    void set_transaction_manager(TransactionManager* manager) { transaction_manager = manager; }
 
-    QueryResult execute(const std::string& sql);
+    QueryResult execute(const std::string& sql, const std::string& client_id = "default");
     std::string result_to_json(const QueryResult& res);
 };

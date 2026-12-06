@@ -25,6 +25,8 @@ file(REMOVE_RECURSE
   "CMakeFiles/test_buffer_pool.dir/src/Storage/Page/Page.cpp.obj.d"
   "CMakeFiles/test_buffer_pool.dir/src/Storage/Page/tuple.cpp.obj"
   "CMakeFiles/test_buffer_pool.dir/src/Storage/Page/tuple.cpp.obj.d"
+  "CMakeFiles/test_buffer_pool.dir/src/Transaction/TransactionManager.cpp.obj"
+  "CMakeFiles/test_buffer_pool.dir/src/Transaction/TransactionManager.cpp.obj.d"
   "CMakeFiles/test_buffer_pool.dir/tests/test_buffer_pool.cpp.obj"
   "CMakeFiles/test_buffer_pool.dir/tests/test_buffer_pool.cpp.obj.d"
   "libtest_buffer_pool.dll.a"

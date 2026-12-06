@@ -16,20 +16,23 @@ export default function ImportExport({
                     Import JSON Records
                 </h3>
                 <p className="text-xs text-[#64748B] mb-4">
-                    Paste a JSON array of record objects. The engine validates types, writes tuples into 4096-byte slotted pages, and inserts primary keys into the B+ Tree.
+                    Paste a JSON array of record objects. The engine validates column types and indexes each primary key.
                 </p>
+                {!selectedTable && <p className="text-xs text-[#64748B] mb-3">Select a table to import records.</p>}
                 <textarea 
                     rows="10"
                     value={importText}
                     onChange={(e) => setImportText(e.target.value)}
-                    placeholder={`[\n  {"id": 90, "name": "Bruce Wayne", "dept": "Forensics", "score": 3.95},\n  {"id": 95, "name": "Clark Kent", "dept": "Journalism", "score": 3.85}\n]`}
+                    disabled={!selectedTable}
+                    placeholder="Paste a JSON array of records matching this table’s columns."
                     className="w-full bg-[#F8FAFC] border border-table-border input-theme-focus rounded-lg p-3 font-mono text-xs text-table-text outline-none resize-none flex-1"
                 ></textarea>
                 <button 
                     onClick={handleImport}
-                    className="mt-4 btn-primary py-2.5 rounded-lg transition shadow-sm text-xs uppercase tracking-wider cursor-pointer"
+                    disabled={!selectedTable || !importText.trim()}
+                    className="mt-4 btn-primary py-2.5 rounded-lg transition shadow-sm text-xs uppercase tracking-wider cursor-pointer disabled:opacity-50"
                 >
-                    Import to {selectedTable || 'Table'}
+                    Import to {selectedTable || 'selected table'}
                 </button>
             </div>
 
@@ -45,14 +48,14 @@ export default function ImportExport({
                     <div className="p-4 bg-[#F8FAFC] border border-table-border rounded-lg font-mono text-xs space-y-2">
                         <div><strong className="text-[#64748B]">Active Table:</strong> <span className="text-table-text font-bold">{selectedTable || 'None'}</span></div>
                         <div><strong className="text-[#64748B]">Total Rows:</strong> <span className="table-accent-text font-bold">{records.length}</span></div>
-                        <div><strong className="text-[#64748B]">Disk File:</strong> <span className="text-stone-700">data/{selectedTable || '<table_name>'}.db</span></div>
                     </div>
                 </div>
                 <button 
                     onClick={handleExport}
-                    className="mt-6 bg-stone-600 hover:bg-stone-700 text-white font-bold py-2.5 rounded-lg transition shadow-sm text-xs flex items-center justify-center gap-2 uppercase tracking-wider cursor-pointer"
+                    disabled={!selectedTable}
+                    className="mt-6 bg-stone-600 hover:bg-stone-700 text-white font-bold py-2.5 rounded-lg transition shadow-sm text-xs flex items-center justify-center gap-2 uppercase tracking-wider cursor-pointer disabled:opacity-50"
                 >
-                    <i className="fa-solid fa-download"></i> Download {selectedTable || 'data'}_records.json
+                    <i className="fa-solid fa-download"></i> Download records
                 </button>
             </div>
         </div>

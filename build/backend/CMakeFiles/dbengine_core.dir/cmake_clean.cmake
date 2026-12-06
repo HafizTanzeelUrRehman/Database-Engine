@@ -25,6 +25,8 @@ file(REMOVE_RECURSE
   "CMakeFiles/dbengine_core.dir/src/Storage/Page/Page.cpp.obj.d"
   "CMakeFiles/dbengine_core.dir/src/Storage/Page/tuple.cpp.obj"
   "CMakeFiles/dbengine_core.dir/src/Storage/Page/tuple.cpp.obj.d"
+  "CMakeFiles/dbengine_core.dir/src/Transaction/TransactionManager.cpp.obj"
+  "CMakeFiles/dbengine_core.dir/src/Transaction/TransactionManager.cpp.obj.d"
   "libdbengine_core.a"
   "libdbengine_core.pdb"
 )

@@ -34,5 +34,7 @@ public:
 
     int get_number_of_pages();
     vector<int> get_all_pages_ids();
+    bool sync();
+    bool reset();
     
 };

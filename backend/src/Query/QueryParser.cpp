@@ -1,10 +1,79 @@
 #include "Query/QueryParser.h"
 #include "Catalog/DatabaseManager.h"
+#include "Transaction/TransactionManager.h"
 #include <iostream>
 #include <regex>
 #include <cctype>
+#include <future>
+#include <limits>
+#include <thread>
+#include <mutex>
+#include <unordered_map>
 
 using namespace std;
+
+namespace {
+struct OptimizerPlan {
+    bool use_primary_index{false};
+    double estimated_rows{0};
+};
+
+mutex plan_cache_mutex;
+unordered_map<string, OptimizerPlan> query_plan_cache;
+
+OptimizerPlan choose_access_plan(Table* table, const WhereClause& where, int where_column_index) {
+    const TableStatistics& stats = table->get_statistics();
+    OptimizerPlan plan;
+    plan.estimated_rows = static_cast<double>(stats.row_count);
+    int primary_key_index = table->get_schema().get_primary_key_index();
+    vector<ColumnDef> columns = table->get_schema().get_columns();
+    if (!where.has_where || primary_key_index < 0 ||
+        primary_key_index >= static_cast<int>(columns.size()) ||
+        where_column_index != primary_key_index ||
+        columns[primary_key_index].type != FieldType::TYPE_INT) return plan;
+
+    const ColumnStatistics& key_stats = stats.columns[primary_key_index];
+    string cache_key = table->get_schema().get_table_name() + "|" +
+        to_string(stats.row_count) + "|" + where.column + "|" + where.op + "|" +
+        where.value + "|" + where.value2 + "|" + to_string(key_stats.distinct_values) + "|" +
+        to_string(key_stats.minimum) + "|" + to_string(key_stats.maximum);
+    {
+        lock_guard<mutex> lock(plan_cache_mutex);
+        auto cached = query_plan_cache.find(cache_key);
+        if (cached != query_plan_cache.end()) return cached->second;
+    }
+
+    if (where.op == "=" && key_stats.distinct_values > 0) {
+        plan.estimated_rows = static_cast<double>(stats.row_count) / key_stats.distinct_values;
+        plan.use_primary_index = true;
+    } else if (key_stats.has_numeric_values &&
+               (where.op == "BETWEEN" || where.op == "<" || where.op == "<=" ||
+                where.op == ">" || where.op == ">=")) {
+        double low = key_stats.minimum;
+        double high = key_stats.maximum;
+        double first = stod(where.value);
+        if (where.op == "BETWEEN") {
+            low = max(low, first);
+            high = min(high, stod(where.value2));
+        } else if (where.op == "<") high = min(high, first - 1);
+        else if (where.op == "<=") high = min(high, first);
+        else if (where.op == ">") low = max(low, first + 1);
+        else if (where.op == ">=") low = max(low, first);
+        double span = key_stats.maximum - key_stats.minimum + 1.0;
+        plan.estimated_rows = high < low || span <= 0
+            ? 0.0 : stats.row_count * min(1.0, (high - low + 1.0) / span);
+        plan.use_primary_index = true;
+    }
+    plan.use_primary_index = plan.use_primary_index && plan.estimated_rows <= stats.row_count * 0.6;
+
+    {
+        lock_guard<mutex> lock(plan_cache_mutex);
+        if (query_plan_cache.size() >= 512) query_plan_cache.clear();
+        query_plan_cache[cache_key] = plan;
+    }
+    return plan;
+}
+}
 
 // ==================== Utilities ====================
 
@@ -77,7 +146,7 @@ vector<string> QueryParser::split_tokens(const string& sql) {
 
 // ==================== Main Execute ====================
 
-QueryResult QueryParser::execute(const string& sql) {
+QueryResult QueryParser::execute(const string& sql, const string& client_id) {
     string trimmed = trim(sql);
     if (trimmed.empty()) {
         return {false, "Empty query", "", 0};
@@ -89,34 +158,128 @@ QueryResult QueryParser::execute(const string& sql) {
 
     string upper = to_upper(trimmed);
 
-    if (upper.rfind("CREATE DATABASE", 0) == 0 || upper.rfind("CREATE  DATABASE", 0) == 0 ||
-        upper.rfind("CREATE SCHEMA", 0) == 0 || upper.rfind("CREATE  SCHEMA", 0) == 0) {
-        return exec_create_database(trimmed);
-    } else if (upper.rfind("DROP DATABASE", 0) == 0 || upper.rfind("DROP SCHEMA", 0) == 0) {
-        return exec_drop_database(trimmed);
-    } else if (upper == "SHOW DATABASES" || upper == "SHOW SCHEMAS" || upper == "SHOW  DATABASES" || upper == "SHOW  SCHEMAS") {
-        return exec_show_databases();
-    } else if (upper.rfind("USE ", 0) == 0) {
-        return exec_use_database(trimmed);
-    } else if (upper.rfind("CREATE TABLE", 0) == 0 || upper.rfind("CREATE  TABLE", 0) == 0) {
-        return exec_create_table(trimmed);
-    } else if (upper.rfind("DROP TABLE", 0) == 0) {
-        return exec_drop_table(trimmed);
-    } else if (upper.rfind("INSERT INTO", 0) == 0 || upper.rfind("INSERT  INTO", 0) == 0) {
-        return exec_insert(trimmed);
-    } else if (upper.rfind("SELECT", 0) == 0) {
-        return exec_select(trimmed);
-    } else if (upper.rfind("UPDATE", 0) == 0) {
-        return exec_update(trimmed);
-    } else if (upper.rfind("DELETE FROM", 0) == 0 || upper.rfind("DELETE  FROM", 0) == 0) {
-        return exec_delete(trimmed);
-    } else if (upper == "SHOW TABLES" || upper == "SHOW  TABLES") {
-        return exec_show_tables();
-    } else if (upper.rfind("DESCRIBE", 0) == 0 || upper.rfind("DESC ", 0) == 0) {
-        return exec_describe(trimmed);
+    if (upper == "BEGIN" || upper == "BEGIN TRANSACTION" || upper == "START TRANSACTION") {
+        if (!transaction_manager) return {false, "Transaction support is not available", "", 0};
+        string error;
+        bool ok = transaction_manager->begin(client_id, false, error);
+        return {ok, ok ? "Transaction started" : error, "", 0};
+    }
+    if (upper == "COMMIT") {
+        if (!transaction_manager) return {false, "Transaction support is not available", "", 0};
+        string error;
+        bool ok = transaction_manager->commit(client_id, error);
+        return {ok, ok ? "Transaction committed" : error, "", 0};
+    }
+    if (upper == "ROLLBACK") {
+        if (!transaction_manager) return {false, "Transaction support is not available", "", 0};
+        string error;
+        bool ok = transaction_manager->rollback(client_id, error);
+        return {ok, ok ? "Transaction rolled back" : error, "", 0};
+    }
+    if (upper.rfind("SET TRANSACTION ISOLATION LEVEL ", 0) == 0) {
+        if (!transaction_manager) return {false, "Transaction support is not available", "", 0};
+        string level = trim(trimmed.substr(upper.find("LEVEL") + 5));
+        IsolationLevel isolation;
+        if (level == "READ COMMITTED" || to_upper(level) == "READ COMMITTED") {
+            isolation = IsolationLevel::READ_COMMITTED;
+        } else if (to_upper(level) == "REPEATABLE READ") {
+            isolation = IsolationLevel::REPEATABLE_READ;
+        } else if (to_upper(level) == "SERIALIZABLE") {
+            isolation = IsolationLevel::SERIALIZABLE;
+        } else {
+            return {false, "Isolation level must be READ COMMITTED, REPEATABLE READ, or SERIALIZABLE", "", 0};
+        }
+        if (!transaction_manager->set_default_isolation(client_id, isolation)) {
+            return {false, "Set the isolation level before starting a transaction", "", 0};
+        }
+        return {true, "Default transaction isolation level updated", "", 0};
     }
 
-    return {false, "Unknown SQL command. Supported: CREATE DATABASE, DROP DATABASE, SHOW DATABASES, USE, CREATE TABLE, DROP TABLE, INSERT INTO, SELECT, UPDATE, DELETE FROM, SHOW TABLES, DESCRIBE", "", 0};
+    bool is_write = upper.rfind("INSERT INTO", 0) == 0 || upper.rfind("INSERT  INTO", 0) == 0 ||
+                    upper.rfind("UPDATE ", 0) == 0 || upper.rfind("DELETE FROM", 0) == 0 ||
+                    upper.rfind("DELETE  FROM", 0) == 0;
+    bool is_explain = upper.rfind("EXPLAIN ", 0) == 0;
+    bool is_read = upper.rfind("SELECT", 0) == 0 || is_explain;
+    string transaction_table;
+    vector<string> statement_tokens = split_tokens(trimmed);
+    if (is_write) {
+        size_t table_index = upper.rfind("INSERT INTO", 0) == 0 || upper.rfind("INSERT  INTO", 0) == 0 ? 2 :
+                             upper.rfind("DELETE FROM", 0) == 0 || upper.rfind("DELETE  FROM", 0) == 0 ? 2 : 1;
+        if (statement_tokens.size() > table_index) transaction_table = statement_tokens[table_index];
+    } else if (is_read) {
+        for (size_t index = 0; index + 1 < statement_tokens.size(); ++index) {
+            if (to_upper(statement_tokens[index]) == "FROM") {
+                transaction_table = statement_tokens[index + 1];
+                break;
+            }
+        }
+    }
+
+    bool owns_transaction = false;
+    if (transaction_manager && (is_write || is_read) && !transaction_table.empty()) {
+        Table* table = catalog ? catalog->get_table(transaction_table) : nullptr;
+        string error;
+        string schema_name = db_manager ? db_manager->get_active_schema() : "default";
+        if (!transaction_manager->begin_statement(client_id, schema_name, transaction_table,
+                                                  table, is_write, owns_transaction, error)) {
+            if (transaction_manager->is_active(client_id)) {
+                string rollback_error;
+                transaction_manager->finish_statement(client_id, false, false, rollback_error);
+            }
+            return {false, error, "", 0};
+        }
+    }
+
+    QueryResult result;
+
+    try {
+    if (upper.rfind("CREATE DATABASE", 0) == 0 || upper.rfind("CREATE  DATABASE", 0) == 0 ||
+        upper.rfind("CREATE SCHEMA", 0) == 0 || upper.rfind("CREATE  SCHEMA", 0) == 0) {
+        result = exec_create_database(trimmed);
+    } else if (upper.rfind("DROP DATABASE", 0) == 0 || upper.rfind("DROP SCHEMA", 0) == 0) {
+        result = exec_drop_database(trimmed);
+    } else if (upper == "SHOW DATABASES" || upper == "SHOW SCHEMAS" || upper == "SHOW  DATABASES" || upper == "SHOW  SCHEMAS") {
+        result = exec_show_databases();
+    } else if (upper.rfind("USE ", 0) == 0) {
+        result = exec_use_database(trimmed);
+    } else if (upper.rfind("CREATE TABLE", 0) == 0 || upper.rfind("CREATE  TABLE", 0) == 0) {
+        result = exec_create_table(trimmed);
+    } else if (upper.rfind("DROP TABLE", 0) == 0) {
+        result = exec_drop_table(trimmed);
+    } else if (upper.rfind("INSERT INTO", 0) == 0 || upper.rfind("INSERT  INTO", 0) == 0) {
+        result = exec_insert(trimmed);
+    } else if (is_explain) {
+        result = exec_explain(trimmed);
+    } else if (upper.rfind("SELECT", 0) == 0) {
+        result = exec_select(trimmed);
+    } else if (upper.rfind("UPDATE", 0) == 0) {
+        result = exec_update(trimmed);
+    } else if (upper.rfind("DELETE FROM", 0) == 0 || upper.rfind("DELETE  FROM", 0) == 0) {
+        result = exec_delete(trimmed);
+    } else if (upper == "SHOW TABLES" || upper == "SHOW  TABLES") {
+        result = exec_show_tables();
+    } else if (upper.rfind("DESCRIBE", 0) == 0 || upper.rfind("DESC ", 0) == 0) {
+        result = exec_describe(trimmed);
+    } else {
+        result = {false, "Unknown SQL command. Supported: BEGIN, COMMIT, ROLLBACK, SET TRANSACTION ISOLATION LEVEL, CREATE DATABASE, DROP DATABASE, SHOW DATABASES, USE, CREATE TABLE, DROP TABLE, INSERT INTO, SELECT, UPDATE, DELETE FROM, SHOW TABLES, DESCRIBE", "", 0};
+    }
+    } catch (const std::exception& error) {
+        result = {false, string("Statement failed: ") + error.what(), "", 0};
+    }
+
+    if (transaction_manager && (is_write || is_read) && !transaction_table.empty()) {
+        string finish_error;
+        if (!transaction_manager->finish_statement(client_id, owns_transaction, result.success,
+                                                   finish_error)) {
+            if (result.success || !finish_error.empty()) {
+                result.success = false;
+                result.message = finish_error.empty() ? "Transaction rolled back after a failed statement" : finish_error;
+                result.json_data.clear();
+                result.rows_affected = 0;
+            }
+        }
+    }
+    return result;
 }
 
 // ==================== CREATE TABLE ====================
@@ -232,6 +395,13 @@ QueryResult QueryParser::exec_drop_table(const string& sql) {
     string table_name = trim(rest);
     if (table_name.empty()) {
         return {false, "Syntax error: Missing table name after DROP TABLE", "", 0};
+    }
+    if (!catalog->get_table(table_name)) {
+        return {false, "Table '" + table_name + "' not found.", "", 0};
+    }
+    if (transaction_manager && db_manager &&
+        !transaction_manager->record_table_drop(db_manager->get_active_schema(), table_name)) {
+        return {false, "Could not record the table drop in the write ahead log", "", 0};
     }
     if (catalog->drop_table(table_name)) {
         return {true, "Table '" + table_name + "' dropped successfully.", "", 0};
@@ -509,6 +679,56 @@ bool QueryParser::evaluate_where(const WhereClause& wc, Field& field, FieldType 
     return false;
 }
 
+QueryResult QueryParser::exec_explain(const string& sql) {
+    string query = trim(sql.substr(7));
+    if (to_upper(query).rfind("SELECT", 0) != 0) {
+        return {false, "EXPLAIN currently supports SELECT statements", "", 0};
+    }
+
+    string upper = to_upper(query);
+    size_t from_pos = upper.find(" FROM ");
+    if (from_pos == string::npos) {
+        return {false, "Syntax error: Expected FROM clause", "", 0};
+    }
+
+    string after_from = trim(query.substr(from_pos + 6));
+    size_t table_end = after_from.find_first_of(" \t\r\n");
+    string table_name = table_end == string::npos ? after_from : after_from.substr(0, table_end);
+    Table* table = catalog ? catalog->get_table(table_name) : nullptr;
+    if (!table) return {false, "Table '" + table_name + "' not found", "", 0};
+
+    WhereClause where;
+    string upper_after = to_upper(after_from);
+    size_t where_pos = upper_after.find("WHERE ");
+    if (where_pos != string::npos) {
+        string condition = trim(after_from.substr(where_pos + 6));
+        size_t bound = to_upper(condition).find(" ORDER ");
+        size_t limit = to_upper(condition).find(" LIMIT ");
+        if (limit != string::npos && (bound == string::npos || limit < bound)) bound = limit;
+        if (bound != string::npos) condition = trim(condition.substr(0, bound));
+        where = parse_where(condition);
+    }
+
+    vector<ColumnDef> columns = table->get_schema().get_columns();
+    int where_column_index = -1;
+    for (size_t index = 0; index < columns.size(); ++index) {
+        if (to_upper(columns[index].name) == to_upper(where.column)) {
+            where_column_index = static_cast<int>(index);
+            break;
+        }
+    }
+    OptimizerPlan plan = choose_access_plan(table, where, where_column_index);
+    size_t table_rows = table->get_statistics().row_count;
+
+    string access = plan.use_primary_index ? "B+ tree range scan" : "table scan";
+    ostringstream json;
+    json << "[{\"plan\":\"" << access << "\",\"table\":\"" << table_name
+         << "\",\"estimated_rows\":" << static_cast<size_t>(plan.estimated_rows)
+         << ",\"table_rows\":" << table_rows
+         << ",\"cost_model\":\"estimated rows visited\"}]";
+    return {true, access + " on " + table_name, json.str(), 0};
+}
+
 // ==================== SELECT ====================
 // SELECT * FROM employees
 // SELECT * FROM employees WHERE salary > 50000
@@ -618,7 +838,7 @@ QueryResult QueryParser::exec_select(const string& sql) {
 
     // Execute: scan all records and filter
     vector<ColumnDef> cols = tbl->get_schema().get_columns();
-    vector<Tuple> all_tuples = tbl->scan_all();
+    vector<Tuple> all_tuples;
 
     // Find WHERE column index
     int wc_col_idx = -1;
@@ -636,14 +856,77 @@ QueryResult QueryParser::exec_select(const string& sql) {
         }
     }
 
-    // Filter
+    int primary_key_index = tbl->get_schema().get_primary_key_index();
+    OptimizerPlan plan = choose_access_plan(tbl, wc, wc_col_idx);
+    bool use_primary_index = plan.use_primary_index;
+    int low_key = numeric_limits<int>::min();
+    int high_key = numeric_limits<int>::max();
+    if (use_primary_index && wc.op == "=") {
+        low_key = stoi(wc.value);
+        high_key = low_key;
+    } else if (use_primary_index && primary_key_index >= 0) {
+        const ColumnStatistics& key_stats = tbl->get_statistics().columns[primary_key_index];
+        low_key = static_cast<int>(max<double>(numeric_limits<int>::min(), key_stats.minimum));
+        high_key = static_cast<int>(min<double>(numeric_limits<int>::max(), key_stats.maximum));
+        int first = stoi(wc.value);
+        if (wc.op == "BETWEEN") {
+            low_key = max(low_key, first);
+            high_key = min(high_key, stoi(wc.value2));
+        } else if (wc.op == "<") {
+            if (first == numeric_limits<int>::min()) high_key = first;
+            else high_key = min(high_key, first - 1);
+        } else if (wc.op == "<=") high_key = min(high_key, first);
+        else if (wc.op == ">") {
+            if (first == numeric_limits<int>::max()) low_key = first;
+            else low_key = max(low_key, first + 1);
+        } else if (wc.op == ">=") low_key = max(low_key, first);
+    }
+
+    if (use_primary_index && wc.op == "=") {
+        Tuple match({});
+        if (tbl->search_by_key(low_key, match)) all_tuples.push_back(match);
+    } else if (use_primary_index) {
+        all_tuples = tbl->range_search(low_key, high_key);
+    } else {
+        all_tuples = tbl->scan_all();
+    }
+    int rows_scanned = static_cast<int>(all_tuples.size());
+
+    // Split large scans into chunks so independent row checks can run at once
     vector<Tuple> filtered;
-    for (auto& t : all_tuples) {
-        if (wc.has_where) {
-            Field f = t.get_field(wc_col_idx);
-            if (!evaluate_where(wc, f, wc_col_type)) continue;
+    if (all_tuples.size() >= 2048) {
+        size_t worker_count = min<size_t>(4, max<size_t>(2, thread::hardware_concurrency()));
+        size_t chunk_size = (all_tuples.size() + worker_count - 1) / worker_count;
+        vector<future<vector<Tuple>>> workers;
+        for (size_t worker = 0; worker < worker_count; ++worker) {
+            size_t begin = worker * chunk_size;
+            size_t end = min(all_tuples.size(), begin + chunk_size);
+            if (begin >= end) break;
+            workers.push_back(async(launch::async, [this, &all_tuples, wc, wc_col_idx,
+                                                    wc_col_type, begin, end]() {
+                vector<Tuple> matches;
+                for (size_t row = begin; row < end; ++row) {
+                    if (wc.has_where) {
+                        Field field = all_tuples[row].get_field(wc_col_idx);
+                        if (!evaluate_where(wc, field, wc_col_type)) continue;
+                    }
+                    matches.push_back(all_tuples[row]);
+                }
+                return matches;
+            }));
         }
-        filtered.push_back(t);
+        for (auto& worker : workers) {
+            vector<Tuple> matches = worker.get();
+            filtered.insert(filtered.end(), matches.begin(), matches.end());
+        }
+    } else {
+        for (auto& tuple : all_tuples) {
+            if (wc.has_where) {
+                Field field = tuple.get_field(wc_col_idx);
+                if (!evaluate_where(wc, field, wc_col_type)) continue;
+            }
+            filtered.push_back(tuple);
+        }
     }
 
     // ORDER BY
@@ -679,7 +962,8 @@ QueryResult QueryParser::exec_select(const string& sql) {
     if (is_count) {
         ostringstream oss;
         oss << "[{\"COUNT(*)\":" << filtered.size() << "}]";
-        return {true, "COUNT = " + to_string(filtered.size()), oss.str(), (int)filtered.size()};
+        return {true, "COUNT = " + to_string(filtered.size()), oss.str(),
+                static_cast<int>(filtered.size()), rows_scanned};
     }
 
     // Determine output columns
@@ -745,7 +1029,8 @@ QueryResult QueryParser::exec_select(const string& sql) {
     }
     oss << "]";
 
-    return {true, to_string(filtered.size()) + " row(s) returned.", oss.str(), (int)filtered.size()};
+    return {true, to_string(filtered.size()) + " row(s) returned.", oss.str(),
+            static_cast<int>(filtered.size()), rows_scanned};
 }
 
 // ==================== UPDATE ====================
@@ -1047,6 +1332,9 @@ string QueryParser::result_to_json(const QueryResult& res) {
     }
     oss << "\",";
     oss << "\"rows_affected\":" << res.rows_affected;
+    if (res.rows_scanned >= 0) {
+        oss << ",\"rows_scanned\":" << res.rows_scanned;
+    }
     if (!res.json_data.empty()) {
         oss << ",\"data\":" << res.json_data;
     }

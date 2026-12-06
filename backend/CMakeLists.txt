@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.15)
 project(RelationalDatabaseEngine VERSION 1.0.0 LANGUAGES CXX)
 
+find_package(Threads REQUIRED)
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -19,6 +21,7 @@ set(CORE_SOURCES
     src/Catalog/Table.cpp
     src/Catalog/Catalog.cpp
     src/Catalog/DatabaseManager.cpp
+    src/Transaction/TransactionManager.cpp
     src/Query/QueryParser.cpp
     src/Auth/SHA256.cpp
     src/Auth/AuthManager.cpp
@@ -36,7 +39,7 @@ endif()
 
 # Main HTTP REST Server Executable
 add_executable(server src/Server/HttpServer.cpp src/main.cpp)
-target_link_libraries(server PRIVATE dbengine_core ${EXTRA_LIBS})
+target_link_libraries(server PRIVATE dbengine_core ${EXTRA_LIBS} Threads::Threads)
 
 # Unit Tests
 enable_testing()

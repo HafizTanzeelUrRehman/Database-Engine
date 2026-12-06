@@ -2,6 +2,7 @@
 #include <iostream>
 #include <queue>
 #include <sstream>
+#include <limits>
 using namespace std;
 
 // ============================================================
@@ -72,17 +73,21 @@ bool BPlusTree::search(int key, RID& result) {
 // ============================================================
 
 vector<RID> BPlusTree::range_search(int low, int high) {
-    vector<RID> results;
-    BPlusTreeNode* leaf = find_leaf(low);
-    if (!leaf) return results;
+    size_t total_count = 0;
+    return range_search(low, high, 0, total_count);
+}
 
-    // Position within the first leaf
-    bool started = false;
+vector<RID> BPlusTree::range_search(int low, int high, size_t limit, size_t& total_count) {
+    vector<RID> results;
+    total_count = 0;
+    BPlusTreeNode* leaf = find_leaf(low);
+    if (!leaf || low > high) return results;
+
     while (leaf) {
         for (int i = 0; i < leaf->num_keys; i++) {
             if (leaf->keys[i] >= low && leaf->keys[i] <= high) {
-                results.push_back(leaf->values[i]);
-                started = true;
+                ++total_count;
+                if (limit == 0 || results.size() < limit) results.push_back(leaf->values[i]);
             } else if (leaf->keys[i] > high) {
                 return results;
             }
@@ -566,7 +571,8 @@ void BPlusTree::clear() {
     root = nullptr;
 }
 
-static void node_to_json_stream(BPlusTreeNode* node, ostream& os) {
+static void node_to_json_shallow(BPlusTreeNode* node, ostream& os, bool include_range_marker = false,
+                                 bool range_path = false) {
     if (!node) {
         os << "null";
         return;
@@ -587,10 +593,142 @@ static void node_to_json_stream(BPlusTreeNode* node, ostream& os) {
         }
         os << "]";
     } else {
+        os << ",\"has_more\":true";
+    }
+    if (include_range_marker) {
+        os << ",\"range_match\":false,\"range_path\":" << (range_path ? "true" : "false");
+    }
+    os << "}";
+}
+
+static bool child_intersects_key_range(BPlusTreeNode* node, int child_index, int low, int high) {
+    const bool above_lower_bound = child_index == 0 || high >= node->keys[child_index - 1];
+    const bool below_upper_bound = child_index == node->num_keys || low < node->keys[child_index];
+    return above_lower_bound && below_upper_bound;
+}
+
+static bool node_contains_key_range(BPlusTreeNode* node, int low, int high) {
+    if (!node) return false;
+    if (node->is_leaf) {
+        for (int i = 0; i < node->num_keys; ++i) {
+            if (node->keys[i] >= low && node->keys[i] <= high) return true;
+        }
+        return false;
+    }
+    for (int i = 0; i <= node->num_keys; ++i) {
+        if (child_intersects_key_range(node, i, low, high) &&
+            node_contains_key_range(node->children[i], low, high)) return true;
+    }
+    return false;
+}
+
+static void node_to_json_range(BPlusTreeNode* node, ostream& os, int low, int high, bool on_search_path) {
+    if (!node) {
+        os << "null";
+        return;
+    }
+    if (node->is_leaf) {
+        const bool matches = node_contains_key_range(node, low, high);
+        if (!matches) {
+            node_to_json_shallow(node, os, true, on_search_path);
+            return;
+        }
+        os << "{\"is_leaf\":true,\"keys\":[";
+        for (int i = 0; i < node->num_keys; ++i) {
+            if (i) os << ",";
+            os << node->keys[i];
+        }
+        os << "],\"values\":[";
+        for (int i = 0; i < node->num_keys; ++i) {
+            if (i) os << ",";
+            os << "{\"page_id\":" << node->values[i].page_id << ",\"slot_num\":" << node->values[i].slot_num << "}";
+        }
+        os << "],\"range_match\":true,\"range_path\":" << (on_search_path ? "true" : "false") << "}";
+        return;
+    }
+
+    os << "{\"is_leaf\":false,\"keys\":[";
+    for (int i = 0; i < node->num_keys; ++i) {
+        if (i) os << ",";
+        os << node->keys[i];
+    }
+    os << "],\"children\":[";
+    bool matches = false;
+    int search_child = 0;
+    while (search_child < node->num_keys && low >= node->keys[search_child]) ++search_child;
+    for (int i = 0; i <= node->num_keys; ++i) {
+        if (i) os << ",";
+        BPlusTreeNode* child = node->children[i];
+        const bool child_matches = child_intersects_key_range(node, i, low, high) && node_contains_key_range(child, low, high);
+        const bool child_on_path = on_search_path && i == search_child;
+        if (child_matches || child_on_path) {
+            matches = matches || child_matches;
+            node_to_json_range(child, os, low, high, child_on_path);
+        } else {
+            node_to_json_shallow(child, os, true);
+        }
+    }
+    os << "],\"range_match\":" << (matches ? "true" : "false")
+       << ",\"range_path\":" << (on_search_path ? "true" : "false") << "}";
+}
+
+static void node_to_json_stream(BPlusTreeNode* node, ostream& os, int depth, int max_depth) {
+    if (!node) {
+        os << "null";
+        return;
+    }
+    os << "{\"is_leaf\":" << (node->is_leaf ? "true" : "false") << ",\"keys\":[";
+    for (int i = 0; i < node->num_keys; ++i) {
+        if (i) os << ",";
+        os << node->keys[i];
+    }
+    os << "]";
+    if (node->is_leaf) {
+        os << ",\"values\":[";
+        for (int i = 0; i < node->num_keys; ++i) {
+            if (i) os << ",";
+            os << "{\"page_id\":" << node->values[i].page_id << ",\"slot_num\":" << node->values[i].slot_num << "}";
+        }
+        os << "]";
+    } else if (max_depth >= 0 && depth >= max_depth) {
+        os << ",\"has_more\":true";
+    } else {
         os << ",\"children\":[";
         for (int i = 0; i <= node->num_keys; i++) {
             if (i > 0) os << ",";
-            node_to_json_stream(node->children[i], os);
+            node_to_json_stream(node->children[i], os, depth + 1, max_depth);
+        }
+        os << "]";
+    }
+    os << "}";
+}
+
+static void node_to_json_search_path(BPlusTreeNode* node, ostream& os,
+                                     const vector<int>& child_path, size_t path_depth) {
+    if (!node) {
+        os << "null";
+        return;
+    }
+    os << "{\"is_leaf\":" << (node->is_leaf ? "true" : "false") << ",\"keys\":[";
+    for (int i = 0; i < node->num_keys; ++i) {
+        if (i) os << ",";
+        os << node->keys[i];
+    }
+    os << "]";
+    if (node->is_leaf) {
+        os << ",\"values\":[";
+        for (int i = 0; i < node->num_keys; ++i) {
+            if (i) os << ",";
+            os << "{\"page_id\":" << node->values[i].page_id << ",\"slot_num\":" << node->values[i].slot_num << "}";
+        }
+        os << "]";
+    } else {
+        os << ",\"children\":[";
+        const int selected_child = path_depth < child_path.size() ? child_path[path_depth] : -1;
+        for (int i = 0; i <= node->num_keys; ++i) {
+            if (i) os << ",";
+            if (i == selected_child) node_to_json_search_path(node->children[i], os, child_path, path_depth + 1);
+            else node_to_json_shallow(node->children[i], os);
         }
         os << "]";
     }
@@ -602,7 +740,54 @@ string BPlusTree::to_json() {
     oss << "{\"order\":" << BPLUS_TREE_ORDER << ",";
     oss << "\"height\":" << get_height() << ",";
     oss << "\"root\":";
-    node_to_json_stream(root, oss);
+    node_to_json_stream(root, oss, 0, -1);
+    oss << "}";
+    return oss.str();
+}
+
+string BPlusTree::to_json_limited(int max_depth) {
+    ostringstream oss;
+    oss << "{\"order\":" << BPLUS_TREE_ORDER << ",\"height\":" << get_height() << ",\"root\":";
+    node_to_json_stream(root, oss, 0, max(0, max_depth));
+    oss << "}";
+    return oss.str();
+}
+
+string BPlusTree::to_json_subtree(const vector<int>& path, int max_depth) {
+    BPlusTreeNode* node = root;
+    for (int child_index : path) {
+        if (!node || node->is_leaf || child_index < 0 || child_index > node->num_keys) return "null";
+        node = node->children[child_index];
+    }
+    ostringstream oss;
+    oss << "{\"order\":" << BPLUS_TREE_ORDER << ",\"height\":" << get_height() << ",\"root\":";
+    node_to_json_stream(node, oss, 0, max(0, max_depth));
+    oss << "}";
+    return oss.str();
+}
+
+string BPlusTree::to_json_path_for_key(int key) {
+    if (!root) return to_json_limited(2);
+    vector<int> path;
+    BPlusTreeNode* node = root;
+    while (node && !node->is_leaf) {
+        int child_index = 0;
+        while (child_index < node->num_keys && key >= node->keys[child_index]) ++child_index;
+        path.push_back(child_index);
+        node = node->children[child_index];
+    }
+    ostringstream oss;
+    oss << "{\"order\":" << BPLUS_TREE_ORDER << ",\"height\":" << get_height() << ",\"root\":";
+    node_to_json_search_path(root, oss, path, 0);
+    oss << "}";
+    return oss.str();
+}
+
+string BPlusTree::to_json_range(int low, int high) {
+    ostringstream oss;
+    oss << "{\"order\":" << BPLUS_TREE_ORDER << ",\"height\":" << get_height() << ",\"root\":";
+    if (low > high) node_to_json_stream(nullptr, oss, 0, 0);
+    else node_to_json_range(root, oss, low, high, true);
     oss << "}";
     return oss.str();
 }

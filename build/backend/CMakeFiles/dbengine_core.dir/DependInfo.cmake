@@ -21,6 +21,7 @@ set(CMAKE_DEPENDS_DEPENDENCY_FILES
   "C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Storage/Page/Field.cpp" "backend/CMakeFiles/dbengine_core.dir/src/Storage/Page/Field.cpp.obj" "gcc" "backend/CMakeFiles/dbengine_core.dir/src/Storage/Page/Field.cpp.obj.d"
   "C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Storage/Page/Page.cpp" "backend/CMakeFiles/dbengine_core.dir/src/Storage/Page/Page.cpp.obj" "gcc" "backend/CMakeFiles/dbengine_core.dir/src/Storage/Page/Page.cpp.obj.d"
   "C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Storage/Page/tuple.cpp" "backend/CMakeFiles/dbengine_core.dir/src/Storage/Page/tuple.cpp.obj" "gcc" "backend/CMakeFiles/dbengine_core.dir/src/Storage/Page/tuple.cpp.obj.d"
+  "C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Transaction/TransactionManager.cpp" "backend/CMakeFiles/dbengine_core.dir/src/Transaction/TransactionManager.cpp.obj" "gcc" "backend/CMakeFiles/dbengine_core.dir/src/Transaction/TransactionManager.cpp.obj.d"
   )
 
 # Targets to which this target links which contain Fortran sources.

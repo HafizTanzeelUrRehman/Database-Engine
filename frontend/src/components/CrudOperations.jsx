@@ -1,6 +1,7 @@
 import React from 'react';
 
 export default function CrudOperations({
+    selectedTable,
     schema,
     insertForm,
     setInsertForm,
@@ -16,6 +17,10 @@ export default function CrudOperations({
     handleRangeSearch,
     rangeResults
 }) {
+    if (!selectedTable) {
+        return <div className="bg-white border border-table-border rounded-xl p-8 text-center text-sm text-[#64748B]">Select a table to use record operations.</div>;
+    }
+
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Left: Insert Record */}
@@ -74,7 +79,7 @@ export default function CrudOperations({
                             type="number"
                             value={searchKey}
                             onChange={(e) => setSearchKey(e.target.value)}
-                            placeholder="Enter Primary Key (e.g. 10, 30)"
+                                placeholder="Enter primary key"
                             className="flex-1 bg-white border border-table-border input-theme-focus rounded-lg px-3.5 py-2 text-table-text outline-none"
                         />
                         <button 
@@ -106,14 +111,14 @@ export default function CrudOperations({
                             type="number"
                             value={rangeLow}
                             onChange={(e) => setRangeLow(e.target.value)}
-                            placeholder="Low Key (e.g. 10)"
+                            placeholder="Enter lower key"
                             className="bg-white border border-table-border input-theme-focus rounded-lg px-3 py-2 text-table-text outline-none"
                         />
                         <input 
                             type="number"
                             value={rangeHigh}
                             onChange={(e) => setRangeHigh(e.target.value)}
-                            placeholder="High Key (e.g. 50)"
+                            placeholder="Enter upper key"
                             className="bg-white border border-table-border input-theme-focus rounded-lg px-3 py-2 text-table-text outline-none"
                         />
                         <button 

@@ -201,4 +201,6 @@ backend/CMakeFiles/dbengine_core.dir/src/Storage/Disk/disk_manager.cpp.obj: \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/bits/allocated_ptr.h \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/bits/unique_ptr.h \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/bits/fs_dir.h \
- C:/Mingw_w64/mingw64/include/c++/13.2.0/bits/fs_ops.h
+ C:/Mingw_w64/mingw64/include/c++/13.2.0/bits/fs_ops.h \
+ C:/Mingw_w64/mingw64/x86_64-w64-mingw32/include/fcntl.h \
+ C:/Mingw_w64/mingw64/x86_64-w64-mingw32/include/io.h

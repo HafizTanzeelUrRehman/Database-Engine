@@ -6,6 +6,7 @@
 #include <queue>
 #include <algorithm>
 #include <cstring>
+#include <cstddef>
 
 // Configurable order. ORDER=4 means max 3 keys per node (MAX_KEYS = ORDER-1).
 #ifndef BPLUS_TREE_ORDER
@@ -80,10 +81,15 @@ public:
     bool search(int key, RID& result);
     bool remove(int key);
     std::vector<RID> range_search(int low, int high);
+    std::vector<RID> range_search(int low, int high, std::size_t limit, std::size_t& total_count);
     void print_tree();
     int get_height();
     BPlusTreeNode* get_root();
     std::string to_json();
+    std::string to_json_limited(int max_depth);
+    std::string to_json_subtree(const std::vector<int>& path, int max_depth);
+    std::string to_json_path_for_key(int key);
+    std::string to_json_range(int low, int high);
     void clear();
 };
 

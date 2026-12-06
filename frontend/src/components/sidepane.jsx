@@ -13,8 +13,6 @@ export default function Sidepane({
     setShowNewTableModal,
     activeTab,
     setActiveTab,
-    benchmarkData,
-    runBenchmark,
     onQuickQuery
 }) {
     // State for expanded tables in the object explorer tree
@@ -45,9 +43,7 @@ export default function Sidepane({
 
     const handleSelectTable = (tblName) => {
         setSelectedTable(tblName);
-        if (activeTab !== 'records' && activeTab !== 'tree' && activeTab !== 'crud') {
-            setActiveTab('records');
-        }
+        setActiveTab('records');
     };
 
     const handleAddSchemaClick = () => {
@@ -85,7 +81,7 @@ export default function Sidepane({
     });
 
     return (
-        <aside className="w-80 sidepane-root flex flex-col shrink-0 min-h-screen border-r border-sidepane-border shadow-xs select-none">
+        <aside className="w-80 h-screen sticky top-0 sidepane-root flex flex-col shrink-0 min-h-0 border-r border-sidepane-border shadow-xs select-none">
             {/* 1. Brand Header */}
             <div className="p-4 border-b sidepane-header flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -180,16 +176,6 @@ export default function Sidepane({
                         <i className="fa-solid fa-layer-group absolute left-2.5 top-2.5 text-xs pointer-events-none opacity-80"></i>
                         <i className="fa-solid fa-chevron-down absolute right-2.5 top-3 text-[10px] pointer-events-none opacity-80"></i>
                     </div>
-
-                    {schemas.length > 1 && (
-                        <button
-                            onClick={() => onDropSchema(activeSchema)}
-                            title={`Drop schema '${activeSchema}'`}
-                            className="bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white p-2 rounded-lg text-xs font-bold transition border border-rose-200 cursor-pointer"
-                        >
-                            <i className="fa-solid fa-trash-can"></i>
-                        </button>
-                    )}
                 </div>
             </div>
 
@@ -433,84 +419,7 @@ export default function Sidepane({
                 </div>
             </div>
 
-            {/* 4. Navigation Menu Links */}
-            <nav className="p-3 border-b border-sidepane-border flex flex-col gap-1 text-xs font-semibold sidepane-header opacity-95">
-                <button
-                    onClick={() => setActiveTab("records")}
-                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${activeTab === "records"
-                        ? "sidepane-item-active"
-                        : "sidepane-item"
-                        }`}
-                >
-                    <i className="fa-solid fa-table-cells w-4 text-center"></i>
-                    <span>Records Table</span>
-                </button>
-
-                <button
-                    onClick={() => setActiveTab("sql")}
-                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${activeTab === "sql"
-                        ? "sidepane-item-active"
-                        : "sidepane-item"
-                        }`}
-                >
-                    <i className="fa-solid fa-terminal w-4 text-center text-emerald-800"></i>
-                    <div className="flex items-center justify-between flex-1">
-                        <span>SQL Console</span>
-                        <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${
-                            activeTab === "sql" ? "bg-white/30 text-white" : "bg-emerald-100 text-emerald-800"
-                        }`}>SQL</span>
-                    </div>
-                </button>
-
-                <button
-                    onClick={() => setActiveTab("tree")}
-                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${activeTab === "tree"
-                        ? "sidepane-item-active"
-                        : "sidepane-item"
-                        }`}
-                >
-                    <i className="fa-solid fa-diagram-project w-4 text-center"></i>
-                    <span>B+ Tree Visualizer</span>
-                </button>
-
-                <button
-                    onClick={() => setActiveTab("crud")}
-                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${activeTab === "crud"
-                        ? "sidepane-item-active"
-                        : "sidepane-item"
-                        }`}
-                >
-                    <i className="fa-solid fa-bolt w-4 text-center text-amber-800"></i>
-                    <span>Operations & Queries</span>
-                </button>
-
-                <button
-                    onClick={() => setActiveTab("import_export")}
-                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${activeTab === "import_export"
-                        ? "sidepane-item-active"
-                        : "sidepane-item"
-                        }`}
-                >
-                    <i className="fa-solid fa-file-import w-4 text-center text-cyan-800"></i>
-                    <span>JSON Import / Export</span>
-                </button>
-
-                <button
-                    onClick={() => {
-                        setActiveTab("benchmark");
-                        if (!benchmarkData) runBenchmark();
-                    }}
-                    className={`w-full text-left px-3 py-2 rounded-lg transition flex items-center gap-2.5 cursor-pointer ${activeTab === "benchmark"
-                        ? "sidepane-item-active"
-                        : "sidepane-item"
-                        }`}
-                >
-                    <i className="fa-solid fa-gauge-high w-4 text-center text-rose-800"></i>
-                    <span>Benchmark & Analytics</span>
-                </button>
-            </nav>
-
-            {/* 5. Active Schema Status Indicator */}
+            {/* 4. Active Schema Status Indicator */}
             <div className="p-3.5 sidepane-header border-t border-sidepane-border text-xs font-mono">
                 <div className="sidepane-status-card rounded-xl p-3 flex flex-col gap-2 shadow-xs">
                     <div className="flex items-center justify-between text-[11px]">

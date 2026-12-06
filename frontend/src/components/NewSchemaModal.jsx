@@ -57,7 +57,7 @@ export default function NewSchemaModal({
                             autoFocus
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            placeholder="e.g. ecommerce, healthcare, library"
+                            placeholder="Enter database name"
                             className="bg-white border border-modal-input-border input-theme-focus rounded-lg px-3.5 py-2 text-sm text-table-text outline-none font-mono"
                         />
                         <span className="text-[11px] text-[#64748B]">

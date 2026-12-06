@@ -2,6 +2,8 @@ import React from 'react';
 
 export default function SqlConsole({
     selectedTable,
+    activeSchema,
+    schema,
     sqlQuery,
     setSqlQuery,
     sqlResult,
@@ -36,13 +38,13 @@ export default function SqlConsole({
                         >
                             SHOW DATABASES
                         </button>
-                        <button 
-                            type="button" 
-                            onClick={() => setSqlQuery(`USE university;`)}
+                        {activeSchema && <button
+                            type="button"
+                            onClick={() => setSqlQuery(`USE ${activeSchema};`)}
                             className="btn-chip px-2.5 py-1 rounded font-bold text-[11px] transition cursor-pointer"
                         >
-                            USE schema
-                        </button>
+                            USE active schema
+                        </button>}
                         <button 
                             type="button" 
                             onClick={() => setSqlQuery(`SHOW TABLES;`)}
@@ -50,55 +52,34 @@ export default function SqlConsole({
                         >
                             SHOW TABLES
                         </button>
-                        <button 
+                        {selectedTable && <button
                             type="button" 
-                            onClick={() => setSqlQuery(`SELECT * FROM ${selectedTable || 'students'};`)}
+                            onClick={() => setSqlQuery(`SELECT * FROM ${selectedTable};`)}
                             className="bg-stone-100 hover:bg-stone-200 text-table-text px-2.5 py-1 rounded font-semibold text-[11px] transition border border-table-border cursor-pointer"
                         >
                             SELECT *
-                        </button>
-                        <button 
+                        </button>}
+                        {selectedTable && schema?.columns?.some(c => c.is_primary_key) && <button
                             type="button" 
-                            onClick={() => setSqlQuery(`SELECT * FROM ${selectedTable || 'students'} WHERE id = 10;`)}
+                            onClick={() => setSqlQuery(`SELECT * FROM ${selectedTable} ORDER BY ${schema.columns.find(c => c.is_primary_key).name};`)}
                             className="bg-stone-100 hover:bg-stone-200 text-table-text px-2.5 py-1 rounded font-semibold text-[11px] transition border border-table-border cursor-pointer"
                         >
-                            WHERE
-                        </button>
-                        <button 
+                            ORDER BY primary key
+                        </button>}
+                        {selectedTable && <button
                             type="button" 
-                            onClick={() => setSqlQuery(`SELECT * FROM ${selectedTable || 'students'} ORDER BY id DESC LIMIT 5;`)}
-                            className="bg-stone-100 hover:bg-stone-200 text-table-text px-2.5 py-1 rounded font-semibold text-[11px] transition border border-table-border cursor-pointer"
-                        >
-                            ORDER BY
-                        </button>
-                        <button 
-                            type="button" 
-                            onClick={() => setSqlQuery(`SELECT COUNT(*) FROM ${selectedTable || 'students'};`)}
+                            onClick={() => setSqlQuery(`SELECT COUNT(*) FROM ${selectedTable};`)}
                             className="bg-stone-100 hover:bg-stone-200 text-table-text px-2.5 py-1 rounded font-semibold text-[11px] transition border border-table-border cursor-pointer"
                         >
                             COUNT(*)
-                        </button>
-                        <button 
+                        </button>}
+                        {selectedTable && <button
                             type="button" 
-                            onClick={() => setSqlQuery(`DESCRIBE ${selectedTable || 'students'};`)}
+                            onClick={() => setSqlQuery(`DESCRIBE ${selectedTable};`)}
                             className="bg-stone-100 hover:bg-stone-200 text-table-text px-2.5 py-1 rounded font-semibold text-[11px] transition border border-table-border cursor-pointer"
                         >
                             DESCRIBE
-                        </button>
-                        <button 
-                            type="button" 
-                            onClick={() => setSqlQuery(`CREATE TABLE courses (id INT PRIMARY KEY, title STRING, credits INT, active BOOL);`)}
-                            className="bg-stone-100 hover:bg-stone-200 text-table-text px-2.5 py-1 rounded font-semibold text-[11px] transition border border-table-border cursor-pointer"
-                        >
-                            CREATE TABLE
-                        </button>
-                        <button 
-                            type="button" 
-                            onClick={() => setSqlQuery(`CREATE DATABASE store;`)}
-                            className="btn-chip px-2.5 py-1 rounded font-bold text-[11px] transition cursor-pointer"
-                        >
-                            CREATE DATABASE
-                        </button>
+                        </button>}
                     </div>
                 </div>
 
@@ -114,7 +95,7 @@ export default function SqlConsole({
                                 executeSql();
                             }
                         }}
-                        placeholder="Enter SQL Query (e.g. SELECT * FROM students WHERE gpa > 3.7;)"
+                        placeholder="Enter SQL query..."
                         className="w-full sql-terminal-editor font-mono text-sm rounded-xl p-4 shadow-inner resize-y custom-scrollbar"
                         style={{ minHeight: "120px" }}
                     />
@@ -182,6 +163,11 @@ export default function SqlConsole({
                                 sqlResult.success ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
                             }`}>
                                 {sqlResult.rows_affected} row(s) affected
+                            </span>
+                        )}
+                        {sqlResult.rows_scanned !== undefined && (
+                            <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-800">
+                                {sqlResult.rows_scanned} row(s) scanned
                             </span>
                         )}
                     </div>

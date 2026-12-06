@@ -1,10 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Sidepane from './components/sidepane.jsx';
 import Navbar from './components/navbar.jsx';
 import RecordsTable from './components/RecordsTable.jsx';
-import SqlConsole from './components/SqlConsole.jsx';
 import BPlusTreeVisualizer from './components/BPlusTreeVisualizer.jsx';
-import CrudOperations from './components/CrudOperations.jsx';
 import ImportExport from './components/ImportExport.jsx';
 import BenchmarkAnalytics from './components/BenchmarkAnalytics.jsx';
 import ActivityLog from './components/ActivityLog.jsx';
@@ -13,12 +11,18 @@ import NewSchemaModal from './components/NewSchemaModal.jsx';
 import LoginPage from './components/LoginPage.jsx';
 import UsersModal from './components/UsersModal.jsx';
 
-const API_BASE = import.meta.env?.VITE_API_BASE || 
-    (typeof window !== 'undefined' && window.location.port === "8080"
-        ? "/api"
-        : (typeof window !== 'undefined' && window.location.port !== ""
-            ? "/api"
-            : "http://localhost:8080/api"));
+const getDefaultApiBase = () => {
+    const savedHost = sessionStorage.getItem('db_server_host');
+    if (savedHost) {
+        if (typeof window !== 'undefined' && savedHost === `${window.location.hostname}:${window.location.port}`) {
+            return '/api';
+        }
+        return `http://${savedHost}/api`;
+    }
+    if (import.meta.env?.VITE_API_BASE) return import.meta.env.VITE_API_BASE;
+    if (typeof window !== 'undefined' && window.location.port) return '/api';
+    return 'http://localhost:8080/api';
+};
 
 async function safeParseJson(res) {
     if (!res) return null;
@@ -33,8 +37,18 @@ async function safeParseJson(res) {
     }
 }
 
+function replaceTreeNode(node, path, replacement, depth = 0) {
+    if (depth === path.length) return replacement;
+    const childIndex = path[depth];
+    if (!node?.children?.[childIndex]) return node;
+    const children = node.children.slice();
+    children[childIndex] = replaceTreeNode(children[childIndex], path, replacement, depth + 1);
+    return { ...node, children };
+}
+
 export default function App() {
     // Authentication & Multi-user state
+    const [apiBase, setApiBase] = useState(getDefaultApiBase);
     const [sessionToken, setSessionToken] = useState(() => sessionStorage.getItem('db_session_token') || '');
     const [currentUser, setCurrentUser] = useState(() => {
         try {
@@ -46,6 +60,7 @@ export default function App() {
     const [authLoading, setAuthLoading] = useState(true);
     const [setupRequired, setSetupRequired] = useState(false);
     const [showUsersModal, setShowUsersModal] = useState(false);
+    const API_BASE = apiBase;
 
     // Multi-schema state
     const [schemas, setSchemas] = useState([]);
@@ -57,13 +72,20 @@ export default function App() {
     const [selectedTable, setSelectedTable] = useState("");
     const [schema, setSchema] = useState(null);
     const [records, setRecords] = useState([]);
+    const [recordCount, setRecordCount] = useState(0);
+    const [recordsPage, setRecordsPage] = useState(0);
+    const recordsPageSize = 200;
     const [treeData, setTreeData] = useState(null);
+    const [indexTable, setIndexTable] = useState("");
+    const indexTableRef = useRef(indexTable);
+    indexTableRef.current = indexTable;
+    const [treeQuery, setTreeQuery] = useState(null);
     const [activeTab, setActiveTab] = useState("records");
     const [loading, setLoading] = useState(false);
     const [logs, setLogs] = useState([]);
+    const [safeMode, setSafeMode] = useState(() => localStorage.getItem('db_safe_mode') !== 'false');
 
     // Form states
-    const [insertForm, setInsertForm] = useState({});
     const [searchKey, setSearchKey] = useState("");
     const [searchResult, setSearchResult] = useState(null);
     const [rangeLow, setRangeLow] = useState("");
@@ -72,25 +94,18 @@ export default function App() {
     const [importText, setImportText] = useState("");
     const [newTableName, setNewTableName] = useState("");
     const [newColumns, setNewColumns] = useState([
-        { name: "id", type: "INT", is_primary_key: true, is_nullable: false },
-        { name: "name", type: "STRING", is_primary_key: false, is_nullable: false },
-        { name: "dept", type: "STRING", is_primary_key: false, is_nullable: false },
-        { name: "score", type: "DOUBLE", is_primary_key: false, is_nullable: false }
+        { name: "id", type: "INT", is_primary_key: true, is_nullable: false }
     ]);
     const [showNewTableModal, setShowNewTableModal] = useState(false);
     const [benchmarkData, setBenchmarkData] = useState(null);
     const [benchmarkLoading, setBenchmarkLoading] = useState(false);
+    const [benchmarkMessage, setBenchmarkMessage] = useState("");
 
     // SQL Console states
-    const [sqlQuery, setSqlQuery] = useState("SELECT * FROM students WHERE gpa > 3.7;");
+    const [sqlQuery, setSqlQuery] = useState("");
     const [sqlResult, setSqlResult] = useState(null);
     const [sqlExecuting, setSqlExecuting] = useState(false);
-    const [sqlHistory, setSqlHistory] = useState([
-        "SHOW DATABASES;",
-        "SHOW TABLES;",
-        "SELECT * FROM students;",
-        "SELECT name, dept, gpa FROM students WHERE gpa > 3.8;"
-    ]);
+    const [sqlHistory, setSqlHistory] = useState([]);
 
     const addLog = (msg, type = "info") => {
         const time = new Date().toLocaleTimeString();
@@ -159,7 +174,7 @@ export default function App() {
         setSetupRequired(false);
         sessionStorage.setItem('db_session_token', token);
         sessionStorage.setItem('db_current_user', JSON.stringify(user));
-        addLog(`Authenticated as '${user.username}' (${user.role}) with SHA-256`, "success");
+        addLog(`Authenticated as '${user.username}' (${user.role})`, "success");
     };
 
     const handleLogout = async () => {
@@ -184,7 +199,7 @@ export default function App() {
             const data = await safeParseJson(res);
             if (data && data.schemas) {
                 setSchemas(data.schemas);
-                const cur = data.active_schema || (data.schemas.length > 0 ? (typeof data.schemas[0] === 'string' ? data.schemas[0] : data.schemas[0].schema_name) : 'test');
+                const cur = data.active_schema || (data.schemas.length > 0 ? (typeof data.schemas[0] === 'string' ? data.schemas[0] : data.schemas[0].schema_name) : '');
                 setActiveSchema(cur);
                 return cur;
             } else if (!data) {
@@ -193,7 +208,7 @@ export default function App() {
         } catch (err) {
             addLog("Failed to fetch schemas: " + err.message, "error");
         }
-        return 'test';
+        return '';
     };
 
     // 2. Switch active schema
@@ -325,7 +340,7 @@ export default function App() {
             const data = await safeParseJson(res);
             if (res.ok && data) {
                 addLog(`Database schema '${schemaName}' dropped.`, "warning");
-                const nextActive = data.active_schema || 'test';
+                const nextActive = data.active_schema || '';
                 setActiveSchema(nextActive);
                 setSelectedTable("");
                 setRecords([]);
@@ -376,23 +391,48 @@ export default function App() {
         await fetchTablesForSchema(activeSchema);
     };
 
+    const fetchTreeData = async (tbl, options = {}) => {
+        if (!tbl) return;
+        try {
+            const query = new URLSearchParams();
+            if (options.range) {
+                query.set('range', '1');
+                query.set('low', options.range.low);
+                query.set('high', options.range.high);
+            } else if (options.key !== undefined) query.set('key', options.key);
+            else if (options.path?.length) {
+                query.set('path', options.path.join('.'));
+                query.set('depth', '2');
+            } else query.set('depth', '2');
+            const treeRes = await authFetch(`${API_BASE}/tables/${tbl}/tree?${query.toString()}`);
+            const treeJson = await treeRes.json();
+            if (!treeRes.ok || !treeJson?.tree || !treeJson.tree.root || tbl !== indexTableRef.current) return;
+            if (options.path?.length) {
+                setTreeData(current => current ? {
+                    ...current,
+                    root: replaceTreeNode(current.root, options.path, treeJson.tree.root)
+                } : treeJson.tree);
+            } else if (tbl === indexTableRef.current || !indexTableRef.current) {
+                setTreeData(treeJson.tree);
+            }
+        } catch (err) {
+            addLog("Error loading B+ Tree: " + err.message, "error");
+        }
+    };
+
     // Fetch records and schema for selected table
-    const fetchTableData = async (tbl) => {
+    const fetchTableData = async (tbl, page = recordsPage) => {
         if (!tbl) return;
         setLoading(true);
         try {
             // Records
-            const recRes = await authFetch(`${API_BASE}/tables/${tbl}/records`);
+            const offset = page * recordsPageSize;
+            const recRes = await authFetch(`${API_BASE}/tables/${tbl}/records?offset=${offset}&limit=${recordsPageSize}`);
             const recData = await recRes.json();
             if (recData && recData.records) {
                 setRecords(recData.records);
-            }
-
-            // Tree
-            const treeRes = await authFetch(`${API_BASE}/tables/${tbl}/tree`);
-            const treeJson = await treeRes.json();
-            if (treeJson && treeJson.tree) {
-                setTreeData(treeJson.tree);
+                setRecordCount(recData.count || 0);
+                setRecordsPage(page);
             }
 
             // Schema from tables list
@@ -420,19 +460,49 @@ export default function App() {
     }, [currentUser]);
 
     useEffect(() => {
-        if (selectedTable) {
-            fetchTableData(selectedTable);
+        if (selectedTable && activeTab === "records") {
+            setRecordsPage(0);
+            fetchTableData(selectedTable, 0);
             setSearchResult(null);
             setRangeResults([]);
-            setInsertForm({});
             setBenchmarkData(null);
+            setBenchmarkMessage("");
+        } else {
+            setRecords([]);
+            if (!selectedTable) {
+                setRecordCount(0);
+                setRecordsPage(0);
+            }
         }
-    }, [selectedTable, tables]);
+    }, [selectedTable, tables, activeTab]);
+
+    useEffect(() => {
+        if (selectedTable && !indexTable) setIndexTable(selectedTable);
+    }, [selectedTable, indexTable]);
+
+    useEffect(() => {
+        if (indexTable) {
+            setTreeQuery(null);
+            setTreeData(null);
+            fetchTreeData(indexTable);
+        } else setTreeData(null);
+    }, [indexTable, tables]);
 
     // Handle SQL Query Execution
     const executeSql = async (sqlToRun) => {
         const q = (sqlToRun !== undefined ? sqlToRun : sqlQuery).trim();
         if (!q) return;
+
+        // Safe Mode guard: block destructive DELETE / DROP / TRUNCATE queries when enabled
+        const strippedSql = q.replace(/\/\*[\s\S]*?\*\/|--.*$/gm, '').trim();
+        const isDestructive = /\b(DELETE\s+FROM|DROP\s+(?:TABLE|DATABASE|SCHEMA)|TRUNCATE\b)/i.test(strippedSql);
+        if (safeMode && isDestructive) {
+            const msg = "Safe Mode is enabled. Disable Safe Mode in Settings (gear icon) to run DELETE or DROP queries.";
+            setSqlResult({ success: false, message: msg });
+            addLog(msg, "warning");
+            return;
+        }
+
         setSqlExecuting(true);
         try {
             const res = await authFetch(`${API_BASE}/query`, {
@@ -471,45 +541,27 @@ export default function App() {
     // Quick query trigger from Sidepane tree
     const handleQuickQuery = (sql) => {
         setSqlQuery(sql);
-        setActiveTab("sql");
+        setActiveTab("records");
         executeSql(sql);
     };
 
-    // Handle Insert
-    const handleInsert = async (e) => {
-        e.preventDefault();
-        try {
-            const res = await authFetch(`${API_BASE}/tables/${selectedTable}/records`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(insertForm)
-            });
-            const data = await res.json();
-            if (res.ok) {
-                addLog(`Record inserted into '${selectedTable}'! Key added to B+ Tree.`, "success");
-                setInsertForm({});
-                fetchTableData(selectedTable);
-            } else {
-                addLog(data.error || "Insert failed", "error");
-            }
-        } catch (err) {
-            addLog("Insert error: " + err.message, "error");
-        }
-    };
-
     // Handle Exact Search
-    const handleSearch = async (e) => {
+    const handleSearch = async (e, table = selectedTable) => {
         e.preventDefault();
-        if (!searchKey) return;
+        if (!searchKey || !table) return;
+        setTreeQuery({ type: "point", key: Number(searchKey), startedAt: Date.now() });
+        fetchTreeData(table, { key: searchKey });
         try {
-            const res = await authFetch(`${API_BASE}/tables/${selectedTable}/records/${searchKey}`);
+            const res = await authFetch(`${API_BASE}/tables/${table}/records/${searchKey}`);
             const data = await res.json();
             if (res.ok) {
                 setSearchResult(data.record);
-                addLog(`Found record with Key ${searchKey} via B+ Tree index lookup O(log n)!`, "success");
+                setTreeQuery(current => current?.type === "point" ? { ...current, found: true } : current);
+                addLog(`Point query found key ${searchKey} in '${table}'.`, "success");
             } else {
                 setSearchResult(null);
-                addLog(`Key ${searchKey} not found in '${selectedTable}'`, "error");
+                setTreeQuery(current => current?.type === "point" ? { ...current, found: false } : current);
+                addLog(`Key ${searchKey} not found in '${table}'`, "error");
             }
         } catch (err) {
             addLog("Search error: " + err.message, "error");
@@ -517,17 +569,25 @@ export default function App() {
     };
 
     // Handle Range Search
-    const handleRangeSearch = async (e) => {
+    const handleRangeSearch = async (e, table = selectedTable) => {
         e.preventDefault();
+        if (!table) return;
+        setTreeQuery({ type: "range", low: rangeLow === "" ? 0 : Number(rangeLow), high: rangeHigh === "" ? 1000000 : Number(rangeHigh), startedAt: Date.now() });
+        fetchTreeData(table, { range: {
+            low: rangeLow === "" ? 0 : rangeLow,
+            high: rangeHigh === "" ? 1000000 : rangeHigh
+        } });
         try {
             const q = new URLSearchParams();
             if (rangeLow) q.append("low", rangeLow);
             if (rangeHigh) q.append("high", rangeHigh);
-            const res = await authFetch(`${API_BASE}/tables/${selectedTable}/range?${q.toString()}`);
+            q.append("limit", "500");
+            const res = await authFetch(`${API_BASE}/tables/${table}/range?${q.toString()}`);
             const data = await res.json();
             if (res.ok) {
                 setRangeResults(data.records || []);
-                addLog(`Range query [${rangeLow || 0} → ${rangeHigh || 999999}] matched ${data.records.length} records!`, "success");
+                setTreeQuery(current => current?.type === "range" ? { ...current, count: data.count ?? (data.records || []).length, truncated: data.truncated } : current);
+                addLog(`Range query on '${table}' matched ${data.count ?? data.records.length} records.`, "success");
             }
         } catch (err) {
             addLog("Range search error: " + err.message, "error");
@@ -607,6 +667,7 @@ export default function App() {
                 addLog(`New table '${newTableName}' created in schema '${activeSchema}'!`, "success");
                 setShowNewTableModal(false);
                 setNewTableName("");
+                setNewColumns([{ name: "id", type: "INT", is_primary_key: true, is_nullable: false }]);
                 await fetchTablesForSchema(activeSchema);
                 setSelectedTable(newTableName);
             } else {
@@ -621,66 +682,25 @@ export default function App() {
     const runBenchmark = async () => {
         if (!selectedTable) return;
         setBenchmarkLoading(true);
+        setBenchmarkData(null);
+        setBenchmarkMessage("");
         addLog(`Running benchmark on table '${selectedTable}'...`, "info");
         try {
             const res = await authFetch(`${API_BASE}/tables/${selectedTable}/benchmark`);
             const data = await res.json();
-            if (res.ok) {
+            if (res.ok && data.status === "success") {
                 setBenchmarkData(data);
+                setBenchmarkMessage("");
                 addLog(`Benchmark completed! B+ Tree: ${data.btree_avg_us}µs vs Scan: ${data.table_scan_avg_us}µs (${data.speedup_factor}x speedup)`, "success");
             } else {
-                addLog(data.error || "Benchmark failed", "error");
+                setBenchmarkData(null);
+                setBenchmarkMessage(data.message || data.error || "Benchmark data is unavailable.");
+                addLog(data.message || data.error || "Benchmark failed", "warning");
             }
         } catch (err) {
+            setBenchmarkData(null);
+            setBenchmarkMessage(err.message || "Benchmark request failed.");
             addLog("Benchmark error: " + err.message, "error");
-        } finally {
-            setBenchmarkLoading(false);
-        }
-    };
-
-    const seedBenchmarkRecords = async (numToSeed = 200) => {
-        if (!selectedTable) return;
-        setBenchmarkLoading(true);
-        addLog(`Seeding ${numToSeed} benchmark records into '${selectedTable}'...`, "info");
-        try {
-            const pkCol = schema?.columns?.find(c => c.is_primary_key) || schema?.columns?.[0] || { name: "id" };
-            const startId = records.length > 0 ? Math.max(...records.map(r => Number(r[pkCol.name]) || 0)) + 1 : 1;
-            const newRecords = [];
-            const cols = schema?.columns || [{ name: "id", type: "INT", is_primary_key: true }];
-
-            for (let i = 0; i < numToSeed; i++) {
-                const id = startId + i;
-                const row = {};
-                for (const col of cols) {
-                    if (col.is_primary_key) {
-                        row[col.name] = id;
-                    } else if (col.type === "INT") {
-                        row[col.name] = (i + 1) * 10;
-                    } else if (col.type === "DOUBLE") {
-                        row[col.name] = parseFloat((10.0 + (i % 200) * 1.5).toFixed(2));
-                    } else if (col.type === "BOOL") {
-                        row[col.name] = (i % 2 === 0);
-                    } else {
-                        row[col.name] = `${col.name}_${id}`;
-                    }
-                }
-                newRecords.push(row);
-            }
-
-            const res = await authFetch(`${API_BASE}/tables/${selectedTable}/import`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(newRecords)
-            });
-            if (res.ok) {
-                addLog(`Successfully seeded ${numToSeed} records into '${selectedTable}'!`, "success");
-                await fetchTableData(selectedTable);
-                await runBenchmark();
-            } else {
-                addLog("Seeding failed", "error");
-            }
-        } catch (err) {
-            addLog("Seeding error: " + err.message, "error");
         } finally {
             setBenchmarkLoading(false);
         }
@@ -695,9 +715,8 @@ export default function App() {
                 </div>
                 <div className="text-xs font-bold text-[#1E293B] flex items-center gap-2 font-mono">
                     <i className="fa-solid fa-spinner fa-spin text-[#C19A6B]"></i>
-                    <span>Connecting to Relational Database Engine...</span>
+                    <span>Connecting...</span>
                 </div>
-                <p className="text-[10px] text-[#64748B] mt-1 font-mono">Verifying SHA-256 Authentication & Security Gate</p>
             </div>
         );
     }
@@ -708,14 +727,23 @@ export default function App() {
             <LoginPage
                 setupRequired={setupRequired}
                 onLoginSuccess={handleLoginSuccess}
-                apiBase={API_BASE}
+                onServerChange={(newBase) => setApiBase(newBase)}
             />
         );
     }
 
+    const toggleSafeMode = () => {
+        setSafeMode(prev => {
+            const next = !prev;
+            localStorage.setItem('db_safe_mode', String(next));
+            addLog(next ? 'Safe Mode enabled — DELETE & DROP queries blocked' : 'Safe Mode disabled — destructive queries allowed', next ? 'info' : 'warning');
+            return next;
+        });
+    };
+
     return (
-        <div className="min-h-screen flex bg-navbar-bg">
-            {/* SIDEBAR: Modern MySQL Workbench / DBeaver Style Object Explorer */}
+        <div className="h-screen overflow-hidden flex bg-navbar-bg">
+            {/* SIDEBAR: Schemas & Tables Only */}
             <Sidepane
                 schemas={schemas}
                 activeSchema={activeSchema}
@@ -729,41 +757,44 @@ export default function App() {
                 setShowNewTableModal={setShowNewTableModal}
                 activeTab={activeTab}
                 setActiveTab={setActiveTab}
-                benchmarkData={benchmarkData}
-                runBenchmark={runBenchmark}
                 onQuickQuery={handleQuickQuery}
             />
 
-            {/* MAIN CONTENT AREA: Soft White (#F8FAFC) */}
-            <div className="flex-1 flex flex-col min-w-0">
-                {/* Top Header Navbar */}
+            {/* MAIN CONTENT AREA */}
+            <div className="flex-1 flex flex-col min-w-0 h-screen min-h-0 overflow-y-auto overflow-x-hidden">
+                {/* Navbar with Tab Bar */}
                 <Navbar
                     activeSchema={activeSchema}
                     activeTab={activeTab}
+                    setActiveTab={setActiveTab}
                     selectedTable={selectedTable}
                     fetchTableData={fetchTableData}
                     handleExport={handleExport}
                     currentUser={currentUser}
                     onLogout={handleLogout}
                     onOpenUsersModal={() => setShowUsersModal(true)}
+                    safeMode={safeMode}
+                    onToggleSafeMode={toggleSafeMode}
+                    benchmarkData={benchmarkData}
+                    runBenchmark={runBenchmark}
                 />
 
                 {/* Page Body */}
-                <main className="p-8 flex-1 flex flex-col gap-6 max-w-7xl w-full mx-auto">
-                    {/* TAB 1: Records Table */}
+                <main className="p-8 flex-none flex flex-col gap-6 max-w-7xl w-full mx-auto">
+                    {/* TAB: Records + SQL (merged) */}
                     {activeTab === "records" && (
                         <RecordsTable
                             records={records}
+                            recordCount={recordCount}
+                            recordsPage={recordsPage}
+                            recordsPageSize={recordsPageSize}
+                            onRecordsPageChange={(page) => {
+                                setRecordsPage(page);
+                                fetchTableData(selectedTable, page);
+                            }}
                             schema={schema}
                             selectedTable={selectedTable}
-                            handleDelete={handleDelete}
-                        />
-                    )}
-
-                    {/* TAB: SQL Console */}
-                    {activeTab === "sql" && (
-                        <SqlConsole
-                            selectedTable={selectedTable}
+                            safeMode={safeMode}
                             sqlQuery={sqlQuery}
                             setSqlQuery={setSqlQuery}
                             sqlResult={sqlResult}
@@ -775,36 +806,35 @@ export default function App() {
                         />
                     )}
 
-                    {/* TAB 2: B+ Tree Visualizer */}
+                    {/* TAB: Index Explorer with query path visualization */}
                     {activeTab === "tree" && (
                         <BPlusTreeVisualizer
                             treeData={treeData}
-                            selectedTable={selectedTable}
-                            fetchTableData={fetchTableData}
-                        />
-                    )}
-
-                    {/* TAB 3: Operations & Queries (CRUD) */}
-                    {activeTab === "crud" && (
-                        <CrudOperations
-                            schema={schema}
-                            insertForm={insertForm}
-                            setInsertForm={setInsertForm}
-                            handleInsert={handleInsert}
+                            selectedTable={indexTable || selectedTable}
+                            tables={tables}
+                            onTableChange={(table) => {
+                                setIndexTable(table);
+                                setTreeQuery(null);
+                                setSearchResult(null);
+                                setRangeResults([]);
+                            }}
+                            fetchTableData={fetchTreeData}
+                            onExpandTreeNode={(path) => fetchTreeData(indexTable || selectedTable, { path })}
                             searchKey={searchKey}
                             setSearchKey={setSearchKey}
-                            handleSearch={handleSearch}
+                            onPointQuery={(event) => handleSearch(event, indexTable || selectedTable)}
                             searchResult={searchResult}
                             rangeLow={rangeLow}
                             setRangeLow={setRangeLow}
                             rangeHigh={rangeHigh}
                             setRangeHigh={setRangeHigh}
-                            handleRangeSearch={handleRangeSearch}
+                            onRangeQuery={(event) => handleRangeSearch(event, indexTable || selectedTable)}
                             rangeResults={rangeResults}
+                            treeQuery={treeQuery}
                         />
                     )}
 
-                    {/* TAB 4: JSON Import / Export */}
+                    {/* TAB: JSON Import / Export */}
                     {activeTab === "import_export" && (
                         <ImportExport
                             importText={importText}
@@ -816,17 +846,18 @@ export default function App() {
                         />
                     )}
 
-                    {/* TAB 5: Benchmark & Analytics */}
+                    {/* TAB: Benchmark & Analytics */}
                     {activeTab === "benchmark" && (
                         <BenchmarkAnalytics
                             benchmarkData={benchmarkData}
                             benchmarkLoading={benchmarkLoading}
+                            benchmarkMessage={benchmarkMessage}
                             runBenchmark={runBenchmark}
-                            seedBenchmarkRecords={seedBenchmarkRecords}
+                            selectedTable={selectedTable}
                         />
                     )}
 
-                    {/* Console & Activity Log Card */}
+                    {/* Activity Log */}
                     <ActivityLog
                         logs={logs}
                         setLogs={setLogs}
@@ -837,7 +868,13 @@ export default function App() {
             {/* New Table Modal */}
             <NewTableModal
                 showNewTableModal={showNewTableModal}
-                setShowNewTableModal={setShowNewTableModal}
+                setShowNewTableModal={(show) => {
+                    if (show) {
+                        setNewTableName("");
+                        setNewColumns([{ name: "id", type: "INT", is_primary_key: true, is_nullable: false }]);
+                    }
+                    setShowNewTableModal(show);
+                }}
                 newTableName={newTableName}
                 setNewTableName={setNewTableName}
                 newColumns={newColumns}

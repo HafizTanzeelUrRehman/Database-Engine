@@ -9,16 +9,32 @@
 #include <string>
 #include <sstream>
 #include <memory>
+#include <unordered_set>
+
+struct ColumnStatistics {
+    size_t distinct_values{0};
+    double minimum{0};
+    double maximum{0};
+    bool has_numeric_values{false};
+};
+
+struct TableStatistics {
+    size_t row_count{0};
+    std::vector<ColumnStatistics> columns;
+};
 
 class Table {
 private:
     Schema schema;
     DiskManager* disk_manager;
     std::unique_ptr<BufferPoolManager> buffer_pool;
+    size_t buffer_pool_size{16};
     BPlusTree primary_index;
     std::vector<int> page_ids;
     int current_page_id{-1};
     int record_count{0};
+    mutable bool statistics_valid{false};
+    mutable TableStatistics statistics_cache;
 
     int extract_primary_key(const std::vector<Field>& fields);
 
@@ -30,6 +46,7 @@ public:
     bool insert_record(const std::vector<Field>& fields);
     bool search_by_key(int key, Tuple& result);
     std::vector<Tuple> range_search(int low_key, int high_key);
+    std::vector<Tuple> range_search(int low_key, int high_key, std::size_t limit, std::size_t& total_count);
     bool delete_record(int key);
     bool update_record(int key, const std::vector<Field>& new_fields);
     std::vector<Tuple> scan_all();
@@ -37,13 +54,21 @@ public:
     // Metadata & inspection
     Schema& get_schema() { return schema; }
     int get_record_count() const { return record_count; }
+    const TableStatistics& get_statistics();
     std::vector<int> get_page_ids() const { return page_ids; }
     BPlusTree& get_index() { return primary_index; }
     BufferPoolManager* get_buffer_pool() { return buffer_pool.get(); }
 
     // JSON export/import and visualizer
     std::string records_to_json();
+    std::string records_to_json(std::size_t offset, std::size_t limit);
     std::string schema_to_json();
     std::string get_tree_json();
+    std::string get_tree_json(int max_depth);
+    std::string get_tree_subtree_json(const std::vector<int>& path, int max_depth);
+    std::string get_tree_path_json(int key);
+    std::string get_tree_range_json(int low, int high);
     int import_json(const std::string& json_str);
+    bool flush_storage();
+    bool replace_records_json(const std::string& records_json);
 };

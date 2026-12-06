@@ -25,6 +25,8 @@ file(REMOVE_RECURSE
   "CMakeFiles/test_query_parser.dir/src/Storage/Page/Page.cpp.obj.d"
   "CMakeFiles/test_query_parser.dir/src/Storage/Page/tuple.cpp.obj"
   "CMakeFiles/test_query_parser.dir/src/Storage/Page/tuple.cpp.obj.d"
+  "CMakeFiles/test_query_parser.dir/src/Transaction/TransactionManager.cpp.obj"
+  "CMakeFiles/test_query_parser.dir/src/Transaction/TransactionManager.cpp.obj.d"
   "CMakeFiles/test_query_parser.dir/tests/test_query_parser.cpp.obj"
   "CMakeFiles/test_query_parser.dir/tests/test_query_parser.cpp.obj.d"
   "libtest_query_parser.dll.a"

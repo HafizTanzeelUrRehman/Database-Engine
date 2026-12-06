@@ -25,6 +25,8 @@ file(REMOVE_RECURSE
   "CMakeFiles/test_auth.dir/src/Storage/Page/Page.cpp.obj.d"
   "CMakeFiles/test_auth.dir/src/Storage/Page/tuple.cpp.obj"
   "CMakeFiles/test_auth.dir/src/Storage/Page/tuple.cpp.obj.d"
+  "CMakeFiles/test_auth.dir/src/Transaction/TransactionManager.cpp.obj"
+  "CMakeFiles/test_auth.dir/src/Transaction/TransactionManager.cpp.obj.d"
   "CMakeFiles/test_auth.dir/tests/test_auth.cpp.obj"
   "CMakeFiles/test_auth.dir/tests/test_auth.cpp.obj.d"
   "libtest_auth.dll.a"

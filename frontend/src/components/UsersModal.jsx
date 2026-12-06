@@ -73,7 +73,7 @@ export default function UsersModal({
             });
             const data = await res.json();
             if (res.ok) {
-                setSuccessMsg(`User '${newUsername}' registered with SHA-256 hash!`);
+                setSuccessMsg(`User '${newUsername}' created successfully.`);
                 setNewUsername('');
                 setNewPassword('');
                 if (onLog) onLog(`Database user '${newUsername}' created with role '${newRole}'`, 'success');
@@ -125,7 +125,7 @@ export default function UsersModal({
                                 Database User Management
                             </h3>
                             <p className="text-[10px] text-[#64748B]">
-                                Multi-User Access Control & SHA-256 Cryptographic Credentials
+                                Manage database users and access roles
                             </p>
                         </div>
                     </div>
@@ -164,7 +164,7 @@ export default function UsersModal({
                                 <input
                                     type="text"
                                     required
-                                    placeholder="e.g. dev_user"
+                                    placeholder="Enter username"
                                     value={newUsername}
                                     onChange={(e) => setNewUsername(e.target.value)}
                                     className="w-full bg-white border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 text-xs text-[#1E293B] outline-none focus:border-[#C19A6B]"
@@ -232,7 +232,7 @@ export default function UsersModal({
                                         <tr>
                                             <th className="py-2.5 px-3">Username</th>
                                             <th className="py-2.5 px-3">Role</th>
-                                            <th className="py-2.5 px-3">Security</th>
+                                            <th className="py-2.5 px-3">Created</th>
                                             <th className="py-2.5 px-3 text-right">Actions</th>
                                         </tr>
                                     </thead>
@@ -258,9 +258,8 @@ export default function UsersModal({
                                                     </span>
                                                 </td>
                                                 <td className="py-2.5 px-3">
-                                                    <span className="text-[10px] font-mono text-[#64748B] flex items-center gap-1">
-                                                        <i className="fa-solid fa-lock text-[9px] text-emerald-600"></i>
-                                                        SHA-256 + Salt
+                                                    <span className="text-[10px] font-mono text-[#64748B]">
+                                                        {u.created_at || '—'}
                                                     </span>
                                                 </td>
                                                 <td className="py-2.5 px-3 text-right">

@@ -229,6 +229,8 @@ backend/CMakeFiles/server.dir/src/main.cpp.obj: \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/bits/atomic_lockfree_defines.h \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/backward/auto_ptr.h \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/pstl/glue_memory_defs.h \
+ C:/Mingw_w64/mingw64/include/c++/13.2.0/unordered_set \
+ C:/Mingw_w64/mingw64/include/c++/13.2.0/bits/unordered_set.h \
  C:/Users/muham/Documents/Projects/Database-Engine/backend/Include/Catalog/DatabaseManager.h \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/map \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/bits/stl_tree.h \
@@ -456,10 +458,17 @@ backend/CMakeFiles/server.dir/src/main.cpp.obj: \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/bits/stl_numeric.h \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/pstl/glue_numeric_defs.h \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/chrono \
+ C:/Users/muham/Documents/Projects/Database-Engine/backend/Include/Transaction/TransactionManager.h \
+ C:/Mingw_w64/mingw64/include/c++/13.2.0/condition_variable \
+ C:/Mingw_w64/mingw64/include/c++/13.2.0/shared_mutex \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/functional \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/bits/std_function.h \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/array \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/compare \
+ C:/Mingw_w64/mingw64/include/c++/13.2.0/atomic \
+ C:/Mingw_w64/mingw64/include/c++/13.2.0/thread \
+ C:/Mingw_w64/mingw64/include/c++/13.2.0/bits/std_thread.h \
+ C:/Mingw_w64/mingw64/include/c++/13.2.0/bits/this_thread_sleep.h \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/filesystem \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/bits/fs_fwd.h \
  C:/Mingw_w64/mingw64/include/c++/13.2.0/bits/fs_path.h \

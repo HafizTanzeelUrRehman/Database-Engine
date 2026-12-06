@@ -218,11 +218,26 @@ backend/CMakeFiles/test_buffer_pool.dir/src/Catalog/DatabaseManager.cpp.s: cmake
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/test_buffer_pool.dir/src/Catalog/DatabaseManager.cpp.s"
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Catalog\DatabaseManager.cpp -o CMakeFiles\test_buffer_pool.dir\src\Catalog\DatabaseManager.cpp.s
 
+backend/CMakeFiles/test_buffer_pool.dir/src/Transaction/TransactionManager.cpp.obj: backend/CMakeFiles/test_buffer_pool.dir/flags.make
+backend/CMakeFiles/test_buffer_pool.dir/src/Transaction/TransactionManager.cpp.obj: backend/CMakeFiles/test_buffer_pool.dir/includes_CXX.rsp
+backend/CMakeFiles/test_buffer_pool.dir/src/Transaction/TransactionManager.cpp.obj: C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Transaction/TransactionManager.cpp
+backend/CMakeFiles/test_buffer_pool.dir/src/Transaction/TransactionManager.cpp.obj: backend/CMakeFiles/test_buffer_pool.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CXX object backend/CMakeFiles/test_buffer_pool.dir/src/Transaction/TransactionManager.cpp.obj"
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT backend/CMakeFiles/test_buffer_pool.dir/src/Transaction/TransactionManager.cpp.obj -MF CMakeFiles\test_buffer_pool.dir\src\Transaction\TransactionManager.cpp.obj.d -o CMakeFiles\test_buffer_pool.dir\src\Transaction\TransactionManager.cpp.obj -c C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Transaction\TransactionManager.cpp
+
+backend/CMakeFiles/test_buffer_pool.dir/src/Transaction/TransactionManager.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/test_buffer_pool.dir/src/Transaction/TransactionManager.cpp.i"
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Transaction\TransactionManager.cpp > CMakeFiles\test_buffer_pool.dir\src\Transaction\TransactionManager.cpp.i
+
+backend/CMakeFiles/test_buffer_pool.dir/src/Transaction/TransactionManager.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/test_buffer_pool.dir/src/Transaction/TransactionManager.cpp.s"
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Transaction\TransactionManager.cpp -o CMakeFiles\test_buffer_pool.dir\src\Transaction\TransactionManager.cpp.s
+
 backend/CMakeFiles/test_buffer_pool.dir/src/Query/QueryParser.cpp.obj: backend/CMakeFiles/test_buffer_pool.dir/flags.make
 backend/CMakeFiles/test_buffer_pool.dir/src/Query/QueryParser.cpp.obj: backend/CMakeFiles/test_buffer_pool.dir/includes_CXX.rsp
 backend/CMakeFiles/test_buffer_pool.dir/src/Query/QueryParser.cpp.obj: C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Query/QueryParser.cpp
 backend/CMakeFiles/test_buffer_pool.dir/src/Query/QueryParser.cpp.obj: backend/CMakeFiles/test_buffer_pool.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CXX object backend/CMakeFiles/test_buffer_pool.dir/src/Query/QueryParser.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object backend/CMakeFiles/test_buffer_pool.dir/src/Query/QueryParser.cpp.obj"
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT backend/CMakeFiles/test_buffer_pool.dir/src/Query/QueryParser.cpp.obj -MF CMakeFiles\test_buffer_pool.dir\src\Query\QueryParser.cpp.obj.d -o CMakeFiles\test_buffer_pool.dir\src\Query\QueryParser.cpp.obj -c C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Query\QueryParser.cpp
 
 backend/CMakeFiles/test_buffer_pool.dir/src/Query/QueryParser.cpp.i: cmake_force
@@ -237,7 +252,7 @@ backend/CMakeFiles/test_buffer_pool.dir/src/Auth/SHA256.cpp.obj: backend/CMakeFi
 backend/CMakeFiles/test_buffer_pool.dir/src/Auth/SHA256.cpp.obj: backend/CMakeFiles/test_buffer_pool.dir/includes_CXX.rsp
 backend/CMakeFiles/test_buffer_pool.dir/src/Auth/SHA256.cpp.obj: C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Auth/SHA256.cpp
 backend/CMakeFiles/test_buffer_pool.dir/src/Auth/SHA256.cpp.obj: backend/CMakeFiles/test_buffer_pool.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object backend/CMakeFiles/test_buffer_pool.dir/src/Auth/SHA256.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CXX object backend/CMakeFiles/test_buffer_pool.dir/src/Auth/SHA256.cpp.obj"
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT backend/CMakeFiles/test_buffer_pool.dir/src/Auth/SHA256.cpp.obj -MF CMakeFiles\test_buffer_pool.dir\src\Auth\SHA256.cpp.obj.d -o CMakeFiles\test_buffer_pool.dir\src\Auth\SHA256.cpp.obj -c C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Auth\SHA256.cpp
 
 backend/CMakeFiles/test_buffer_pool.dir/src/Auth/SHA256.cpp.i: cmake_force
@@ -252,7 +267,7 @@ backend/CMakeFiles/test_buffer_pool.dir/src/Auth/AuthManager.cpp.obj: backend/CM
 backend/CMakeFiles/test_buffer_pool.dir/src/Auth/AuthManager.cpp.obj: backend/CMakeFiles/test_buffer_pool.dir/includes_CXX.rsp
 backend/CMakeFiles/test_buffer_pool.dir/src/Auth/AuthManager.cpp.obj: C:/Users/muham/Documents/Projects/Database-Engine/backend/src/Auth/AuthManager.cpp
 backend/CMakeFiles/test_buffer_pool.dir/src/Auth/AuthManager.cpp.obj: backend/CMakeFiles/test_buffer_pool.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CXX object backend/CMakeFiles/test_buffer_pool.dir/src/Auth/AuthManager.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building CXX object backend/CMakeFiles/test_buffer_pool.dir/src/Auth/AuthManager.cpp.obj"
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT backend/CMakeFiles/test_buffer_pool.dir/src/Auth/AuthManager.cpp.obj -MF CMakeFiles\test_buffer_pool.dir\src\Auth\AuthManager.cpp.obj.d -o CMakeFiles\test_buffer_pool.dir\src\Auth\AuthManager.cpp.obj -c C:\Users\muham\Documents\Projects\Database-Engine\backend\src\Auth\AuthManager.cpp
 
 backend/CMakeFiles/test_buffer_pool.dir/src/Auth/AuthManager.cpp.i: cmake_force
@@ -267,7 +282,7 @@ backend/CMakeFiles/test_buffer_pool.dir/tests/test_buffer_pool.cpp.obj: backend/
 backend/CMakeFiles/test_buffer_pool.dir/tests/test_buffer_pool.cpp.obj: backend/CMakeFiles/test_buffer_pool.dir/includes_CXX.rsp
 backend/CMakeFiles/test_buffer_pool.dir/tests/test_buffer_pool.cpp.obj: C:/Users/muham/Documents/Projects/Database-Engine/backend/tests/test_buffer_pool.cpp
 backend/CMakeFiles/test_buffer_pool.dir/tests/test_buffer_pool.cpp.obj: backend/CMakeFiles/test_buffer_pool.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building CXX object backend/CMakeFiles/test_buffer_pool.dir/tests/test_buffer_pool.cpp.obj"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Building CXX object backend/CMakeFiles/test_buffer_pool.dir/tests/test_buffer_pool.cpp.obj"
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && C:\Mingw_w64\mingw64\bin\c++.exe $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT backend/CMakeFiles/test_buffer_pool.dir/tests/test_buffer_pool.cpp.obj -MF CMakeFiles\test_buffer_pool.dir\tests\test_buffer_pool.cpp.obj.d -o CMakeFiles\test_buffer_pool.dir\tests\test_buffer_pool.cpp.obj -c C:\Users\muham\Documents\Projects\Database-Engine\backend\tests\test_buffer_pool.cpp
 
 backend/CMakeFiles/test_buffer_pool.dir/tests/test_buffer_pool.cpp.i: cmake_force
@@ -290,6 +305,7 @@ test_buffer_pool_OBJECTS = \
 "CMakeFiles/test_buffer_pool.dir/src/Catalog/Table.cpp.obj" \
 "CMakeFiles/test_buffer_pool.dir/src/Catalog/Catalog.cpp.obj" \
 "CMakeFiles/test_buffer_pool.dir/src/Catalog/DatabaseManager.cpp.obj" \
+"CMakeFiles/test_buffer_pool.dir/src/Transaction/TransactionManager.cpp.obj" \
 "CMakeFiles/test_buffer_pool.dir/src/Query/QueryParser.cpp.obj" \
 "CMakeFiles/test_buffer_pool.dir/src/Auth/SHA256.cpp.obj" \
 "CMakeFiles/test_buffer_pool.dir/src/Auth/AuthManager.cpp.obj" \
@@ -308,6 +324,7 @@ backend/test_buffer_pool.exe: backend/CMakeFiles/test_buffer_pool.dir/src/Catalo
 backend/test_buffer_pool.exe: backend/CMakeFiles/test_buffer_pool.dir/src/Catalog/Table.cpp.obj
 backend/test_buffer_pool.exe: backend/CMakeFiles/test_buffer_pool.dir/src/Catalog/Catalog.cpp.obj
 backend/test_buffer_pool.exe: backend/CMakeFiles/test_buffer_pool.dir/src/Catalog/DatabaseManager.cpp.obj
+backend/test_buffer_pool.exe: backend/CMakeFiles/test_buffer_pool.dir/src/Transaction/TransactionManager.cpp.obj
 backend/test_buffer_pool.exe: backend/CMakeFiles/test_buffer_pool.dir/src/Query/QueryParser.cpp.obj
 backend/test_buffer_pool.exe: backend/CMakeFiles/test_buffer_pool.dir/src/Auth/SHA256.cpp.obj
 backend/test_buffer_pool.exe: backend/CMakeFiles/test_buffer_pool.dir/src/Auth/AuthManager.cpp.obj
@@ -316,7 +333,7 @@ backend/test_buffer_pool.exe: backend/CMakeFiles/test_buffer_pool.dir/build.make
 backend/test_buffer_pool.exe: backend/CMakeFiles/test_buffer_pool.dir/linkLibs.rsp
 backend/test_buffer_pool.exe: backend/CMakeFiles/test_buffer_pool.dir/objects1.rsp
 backend/test_buffer_pool.exe: backend/CMakeFiles/test_buffer_pool.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Linking CXX executable test_buffer_pool.exe"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=C:\Users\muham\Documents\Projects\Database-Engine\build\CMakeFiles --progress-num=$(CMAKE_PROGRESS_16) "Linking CXX executable test_buffer_pool.exe"
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build\backend && $(CMAKE_COMMAND) -E cmake_link_script CMakeFiles\test_buffer_pool.dir\link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.

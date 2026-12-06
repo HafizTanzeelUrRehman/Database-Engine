@@ -3,8 +3,9 @@ import React from 'react';
 export default function BenchmarkAnalytics({
     benchmarkData,
     benchmarkLoading,
+    benchmarkMessage,
     runBenchmark,
-    seedBenchmarkRecords
+    selectedTable
 }) {
     return (
         <div className="flex flex-col gap-6">
@@ -16,35 +17,33 @@ export default function BenchmarkAnalytics({
                         Algorithmic Complexity & Real-Time Performance Benchmarks
                     </h3>
                     <p className="text-xs text-[#64748B] mt-1">
-                        Compare O(log n) B+ Tree Index search vs. O(n) Linear Slotted-Page Table Scan in real time.
+                        Measure indexed lookups and full table scans using the selected table’s current records.
                     </p>
                 </div>
 
                 <div className="flex items-center gap-2.5 flex-wrap">
                     <button 
                         onClick={runBenchmark}
-                        disabled={benchmarkLoading}
+                        disabled={!selectedTable || benchmarkLoading}
                         className="px-4 py-2 btn-primary text-xs font-extrabold rounded-lg transition shadow-sm flex items-center gap-1.5 uppercase tracking-wide disabled:opacity-50 cursor-pointer"
                     >
                         <i className={`fa-solid ${benchmarkLoading ? 'fa-spinner fa-spin' : 'fa-play'}`}></i>
                         Run Benchmark
                     </button>
-                    <button 
-                        onClick={() => seedBenchmarkRecords(200)}
-                        disabled={benchmarkLoading}
-                        className="px-3.5 py-2 btn-chip text-xs font-bold rounded-lg transition shadow-sm flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
-                    >
-                        <i className="fa-solid fa-plus table-accent-text"></i> +200 Records
-                    </button>
-                    <button 
-                        onClick={() => seedBenchmarkRecords(500)}
-                        disabled={benchmarkLoading}
-                        className="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-lg transition shadow-sm flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
-                    >
-                        <i className="fa-solid fa-bolt text-emerald-600"></i> +500 Records
-                    </button>
                 </div>
             </div>
+
+            {!selectedTable && (
+                <div className="bg-white border border-table-border rounded-xl p-8 text-center text-sm text-[#64748B]">
+                    Select a table to view its benchmark.
+                </div>
+            )}
+
+            {selectedTable && !benchmarkData && (
+                <div className="bg-white border border-table-border rounded-xl p-8 text-center text-sm text-[#64748B]">
+                    {benchmarkMessage || "Run the benchmark to measure the selected table’s current records."}
+                </div>
+            )}
 
             {benchmarkData && (
                 <>
@@ -111,12 +110,12 @@ export default function BenchmarkAnalytics({
                                             <span className="text-emerald-600 font-bold">Logarithmic Root-to-Leaf Traversal</span>
                                         </div>
                                         <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-1">
-                                            <span className="text-[#64748B]">Pages Visited:</span>
-                                            <span className="text-[#1E293B] font-bold">1 Target Page</span>
+                                            <span className="text-[#64748B]">Tree Height:</span>
+                                            <span className="text-[#1E293B] font-bold">{benchmarkData.btree_height ?? "—"}</span>
                                         </div>
                                         <div className="flex items-center justify-between">
-                                            <span className="text-[#64748B]">Data Scalability:</span>
-                                            <span className="text-[#8F5325] font-bold">Constant shallow height (1-3 levels)</span>
+                                            <span className="text-[#64748B]">Lookup Path:</span>
+                                            <span className="text-[#8F5325] font-bold">B+ tree traversal</span>
                                         </div>
                                     </div>
                                 </div>
@@ -152,11 +151,11 @@ export default function BenchmarkAnalytics({
                                         </div>
                                         <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-1">
                                             <span className="text-[#64748B]">Pages Visited:</span>
-                                            <span className="text-[#1E293B] font-bold">All Table Pages</span>
+                                            <span className="text-[#1E293B] font-bold">{benchmarkData.table_page_count ?? "—"}</span>
                                         </div>
                                         <div className="flex items-center justify-between">
-                                            <span className="text-[#64748B]">Data Scalability:</span>
-                                            <span className="text-rose-600 font-bold">Degrades linearly with table growth</span>
+                                            <span className="text-[#64748B]">Table Records:</span>
+                                            <span className="text-rose-600 font-bold">{benchmarkData.record_count}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -179,7 +178,7 @@ export default function BenchmarkAnalytics({
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 font-mono text-xs">
                             <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 rounded-lg">
                                 <div className="text-[#64748B] text-[10px] uppercase font-semibold">Buffer Capacity</div>
-                                <div className="text-lg font-black text-[#1E293B] mt-1">{benchmarkData.buffer_pool.pool_size} Frames (64 KB)</div>
+                                <div className="text-lg font-black text-[#1E293B] mt-1">{benchmarkData.buffer_pool.pool_size} frames ({benchmarkData.buffer_pool.capacity_kb ?? "—"} KB)</div>
                             </div>
                             <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-3.5 rounded-lg">
                                 <div className="text-[#64748B] text-[10px] uppercase font-semibold">Cache Hits</div>

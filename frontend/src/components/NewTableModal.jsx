@@ -41,7 +41,7 @@ export default function NewTableModal({
                             required
                             value={newTableName}
                             onChange={(e) => setNewTableName(e.target.value)}
-                            placeholder="e.g. employees, courses, orders"
+                            placeholder="Enter table name"
                             className="bg-white border border-modal-input-border input-theme-focus rounded-lg px-3.5 py-2 text-sm text-table-text outline-none font-mono"
                         />
                     </div>

@@ -761,6 +761,45 @@ src/Storage/Page/tuple.cpp.s:
 	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Storage/Page/tuple.cpp.s
 .PHONY : src/Storage/Page/tuple.cpp.s
 
+src/Transaction/TransactionManager.obj: src/Transaction/TransactionManager.cpp.obj
+.PHONY : src/Transaction/TransactionManager.obj
+
+# target to build an object file
+src/Transaction/TransactionManager.cpp.obj:
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\dbengine_core.dir\build.make backend/CMakeFiles/dbengine_core.dir/src/Transaction/TransactionManager.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_catalog.dir\build.make backend/CMakeFiles/test_catalog.dir/src/Transaction/TransactionManager.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Transaction/TransactionManager.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Transaction/TransactionManager.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Transaction/TransactionManager.cpp.obj
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Transaction/TransactionManager.cpp.obj
+.PHONY : src/Transaction/TransactionManager.cpp.obj
+
+src/Transaction/TransactionManager.i: src/Transaction/TransactionManager.cpp.i
+.PHONY : src/Transaction/TransactionManager.i
+
+# target to preprocess a source file
+src/Transaction/TransactionManager.cpp.i:
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\dbengine_core.dir\build.make backend/CMakeFiles/dbengine_core.dir/src/Transaction/TransactionManager.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_catalog.dir\build.make backend/CMakeFiles/test_catalog.dir/src/Transaction/TransactionManager.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Transaction/TransactionManager.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Transaction/TransactionManager.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Transaction/TransactionManager.cpp.i
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Transaction/TransactionManager.cpp.i
+.PHONY : src/Transaction/TransactionManager.cpp.i
+
+src/Transaction/TransactionManager.s: src/Transaction/TransactionManager.cpp.s
+.PHONY : src/Transaction/TransactionManager.s
+
+# target to generate assembly for a file
+src/Transaction/TransactionManager.cpp.s:
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\dbengine_core.dir\build.make backend/CMakeFiles/dbengine_core.dir/src/Transaction/TransactionManager.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_catalog.dir\build.make backend/CMakeFiles/test_catalog.dir/src/Transaction/TransactionManager.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_buffer_pool.dir\build.make backend/CMakeFiles/test_buffer_pool.dir/src/Transaction/TransactionManager.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_benchmark.dir\build.make backend/CMakeFiles/test_benchmark.dir/src/Transaction/TransactionManager.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_query_parser.dir\build.make backend/CMakeFiles/test_query_parser.dir/src/Transaction/TransactionManager.cpp.s
+	cd /d C:\Users\muham\Documents\Projects\Database-Engine\build && $(MAKE) $(MAKESILENT) -f backend\CMakeFiles\test_auth.dir\build.make backend/CMakeFiles/test_auth.dir/src/Transaction/TransactionManager.cpp.s
+.PHONY : src/Transaction/TransactionManager.cpp.s
+
 src/main.obj: src/main.cpp.obj
 .PHONY : src/main.obj
 
@@ -987,6 +1026,9 @@ help:
 	@echo ... src/Storage/Page/tuple.obj
 	@echo ... src/Storage/Page/tuple.i
 	@echo ... src/Storage/Page/tuple.s
+	@echo ... src/Transaction/TransactionManager.obj
+	@echo ... src/Transaction/TransactionManager.i
+	@echo ... src/Transaction/TransactionManager.s
 	@echo ... src/main.obj
 	@echo ... src/main.i
 	@echo ... src/main.s

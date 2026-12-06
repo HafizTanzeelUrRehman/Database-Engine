@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function StatsCards({ records, treeData }) {
+export default function StatsCards({ records, treeData, pageSizeBytes, bufferPoolFrames }) {
     return (
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             {/* Card 1: Records */}
@@ -21,7 +21,7 @@ export default function StatsCards({ records, treeData }) {
                 </div>
                 <div>
                     <div className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Tree Height</div>
-                    <div className="text-2xl font-black font-mono table-accent-text">{treeData?.height || 1}</div>
+                    <div className="text-2xl font-black font-mono table-accent-text">{treeData?.height ?? "—"}</div>
                 </div>
             </div>
 
@@ -32,7 +32,7 @@ export default function StatsCards({ records, treeData }) {
                 </div>
                 <div>
                     <div className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Tree Order</div>
-                    <div className="text-2xl font-black font-mono table-accent-text">{treeData?.order || 4}</div>
+                    <div className="text-2xl font-black font-mono table-accent-text">{treeData?.order ?? "—"}</div>
                 </div>
             </div>
 
@@ -43,7 +43,7 @@ export default function StatsCards({ records, treeData }) {
                 </div>
                 <div>
                     <div className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Page Size</div>
-                    <div className="text-2xl font-black font-mono text-table-text">4096 B</div>
+                    <div className="text-2xl font-black font-mono text-table-text">{pageSizeBytes ? `${pageSizeBytes} B` : "—"}</div>
                 </div>
             </div>
 
@@ -54,7 +54,7 @@ export default function StatsCards({ records, treeData }) {
                 </div>
                 <div>
                     <div className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">LRU Cache</div>
-                    <div className="text-2xl font-black font-mono text-emerald-600">16 Frames</div>
+                    <div className="text-2xl font-black font-mono text-emerald-600">{bufferPoolFrames ?? "—"} Frames</div>
                 </div>
             </div>
         </div>

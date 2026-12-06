@@ -1,14 +1,19 @@
 import React, { useState, useEffect } from 'react';
 
+const DEFAULT_HOST = typeof window !== 'undefined'
+    ? `${window.location.hostname}:${window.location.port || '8080'}`
+    : 'localhost:8080';
+
 export default function LoginPage({
     setupRequired,
     onLoginSuccess,
-    apiBase
+    onServerChange
 }) {
     const [isSetupMode, setIsSetupMode] = useState(Boolean(setupRequired));
-    const [username, setUsername] = useState('root');
+    const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
+    const [serverHost, setServerHost] = useState(() => sessionStorage.getItem('db_server_host') || DEFAULT_HOST);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [successMsg, setSuccessMsg] = useState('');
@@ -18,6 +23,15 @@ export default function LoginPage({
             setIsSetupMode(true);
         }
     }, [setupRequired]);
+
+    const getApiBase = () => {
+        const host = serverHost.trim() || DEFAULT_HOST;
+        // If we're on the same host:port, use relative path
+        if (typeof window !== 'undefined' && host === `${window.location.hostname}:${window.location.port}`) {
+            return '/api';
+        }
+        return `http://${host}/api`;
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -40,6 +54,7 @@ export default function LoginPage({
             }
         }
 
+        const apiBase = getApiBase();
         setLoading(true);
         try {
             const endpoint = isSetupMode ? `${apiBase}/auth/setup` : `${apiBase}/auth/login`;
@@ -51,29 +66,30 @@ export default function LoginPage({
                 body: JSON.stringify(payload)
             });
 
-            // Handle old server running without auth endpoints
             if (res.status === 404) {
-                setError("Endpoint not found (404): The server currently running on port 8080 is an older version. Please restart your server: in your terminal press Ctrl+C, then run .\\backend\\server.exe (or .\\build\\backend\\server.exe).");
+                console.error('Auth endpoint returned 404. The server may not support authentication. Ensure you are running the latest server.exe.');
+                setError('Could not connect. Please restart the server with the latest build.');
                 setLoading(false);
                 return;
             }
 
             const data = await res.json();
             if (res.ok && data.token) {
-                setSuccessMsg(data.message || 'Authenticated successfully!');
+                // Save chosen server host
+                sessionStorage.setItem('db_server_host', serverHost.trim());
+                if (onServerChange) onServerChange(apiBase);
                 onLoginSuccess(data.token, data.user);
             } else {
-                if (data.error && data.error.includes("Endpoint not found")) {
-                    setError("Old server detected: Please restart server.exe in your terminal (press Ctrl+C, then run .\\backend\\server.exe).");
-                } else if (data.setup_required) {
+                if (data.setup_required) {
                     setIsSetupMode(true);
-                    setError("No root account found on server. Please use the 'First-Time Setup' tab to create your root administrator.");
+                    setError('No users found. Please create an admin account first.');
                 } else {
-                    setError(data.error || 'Authentication failed. Please check your credentials.');
+                    setError(data.error || 'Invalid username or password.');
                 }
             }
         } catch (err) {
-            setError('Failed to reach backend server on port 8080: ' + err.message + '. Please ensure server.exe is running.');
+            console.error('Login connection error:', err);
+            setError('Cannot reach server. Ensure server.exe is running.');
         } finally {
             setLoading(false);
         }
@@ -85,17 +101,17 @@ export default function LoginPage({
                 {/* Accent top banner */}
                 <div className="absolute top-0 left-0 right-0 h-1.5 bg-[#C19A6B]" />
 
-                {/* Brand Header */}
+                {/* Header */}
                 <div className="text-center mb-6">
                     <div className="w-14 h-14 mx-auto mb-3.5 rounded-2xl btn-primary flex items-center justify-center text-2xl font-black shadow-lg shadow-black/10">
                         <i className="fa-solid fa-database"></i>
                     </div>
                     <h1 className="text-xl font-extrabold text-[#1E293B] tracking-tight">
-                        Relational Database Engine
+                        Database Login
                     </h1>
                 </div>
 
-                {/* Mode Selector Tabs (Sign In vs First-Time Setup / Sign Up) */}
+                {/* Mode Selector Tabs */}
                 <div className="flex bg-[#F1F5F9] p-1 rounded-xl mb-5 border border-[#E2E8F0]">
                     <button
                         type="button"
@@ -117,25 +133,6 @@ export default function LoginPage({
                     </button>
                 </div>
 
-                {/* Security Feature Banner
-                <div className="mb-5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3 flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-700 shrink-0">
-                        <i className="fa-solid fa-shield-halved text-sm"></i>
-                    </div>
-                    <div className="text-[11px] leading-tight">
-                        <div className="font-bold text-[#1E293B] flex items-center gap-1.5">
-                            <span>SHA-256 Cryptographic Hashing</span>
-                            <span className="bg-emerald-100 text-emerald-800 text-[9px] font-bold px-1.5 py-0.2 rounded">SALTED</span>
-                        </div>
-                        <span className="text-[#64748B]">
-                            {isSetupMode 
-                                ? 'Sets up root credentials hashed with random cryptographic salt.' 
-                                : 'Credentials are cryptographically verified with 24h session tokens.'
-                            }
-                        </span>
-                    </div>
-                </div> */}
-
                 {/* Error Banner */}
                 {error && (
                     <div className="mb-5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-start gap-2 leading-relaxed">
@@ -154,6 +151,24 @@ export default function LoginPage({
 
                 {/* Auth Form */}
                 <form onSubmit={handleSubmit} className="space-y-4">
+                    {/* Server Connection */}
+                    <div>
+                        <label className="block text-xs font-bold text-[#1E293B] uppercase tracking-wider mb-1.5">
+                            Server
+                        </label>
+                        <div className="relative">
+                            <input
+                                type="text"
+                                value={serverHost}
+                                onChange={(e) => setServerHost(e.target.value)}
+                                placeholder="localhost:8080"
+                                className="w-full bg-[#F1F5F9] text-[#1E293B] border border-[#E2E8F0] rounded-xl pl-9 pr-3.5 py-2.5 text-xs font-semibold outline-none focus:border-[#C19A6B] focus:ring-1 focus:ring-[#C19A6B] transition font-mono"
+                            />
+                            <i className="fa-solid fa-server absolute left-3 top-3 text-xs text-[#64748B]"></i>
+                        </div>
+                        <p className="text-[10px] text-[#94A3B8] mt-1">host:port of the database server (e.g. localhost:8080, 192.168.1.5:8081)</p>
+                    </div>
+
                     <div>
                         <label className="block text-xs font-bold text-[#1E293B] uppercase tracking-wider mb-1.5">
                             Username
@@ -164,7 +179,7 @@ export default function LoginPage({
                                 required
                                 value={username}
                                 onChange={(e) => setUsername(e.target.value)}
-                                placeholder="e.g. root, admin..."
+                                placeholder="Enter username"
                                 className="w-full bg-[#F1F5F9] text-[#1E293B] border border-[#E2E8F0] rounded-xl pl-9 pr-3.5 py-2.5 text-xs font-semibold outline-none focus:border-[#C19A6B] focus:ring-1 focus:ring-[#C19A6B] transition"
                             />
                             <i className="fa-solid fa-user absolute left-3 top-3 text-xs text-[#64748B]"></i>
@@ -204,7 +219,7 @@ export default function LoginPage({
                                 />
                                 <i className="fa-solid fa-shield-check absolute left-3 top-3 text-xs text-[#64748B]"></i>
                             </div>
-                            <p className="text-[10px] text-[#64748B] mt-1">This will initialize the database engine with this master superadmin account.</p>
+                            <p className="text-[10px] text-[#64748B] mt-1">Creates the initial admin account for this server.</p>
                         </div>
                     )}
 
@@ -216,25 +231,25 @@ export default function LoginPage({
                         {loading ? (
                             <>
                                 <i className="fa-solid fa-spinner fa-spin"></i>
-                                <span>Processing...</span>
+                                <span>Connecting...</span>
                             </>
                         ) : isSetupMode ? (
                             <>
                                 <i className="fa-solid fa-key"></i>
-                                <span>Initialize Root & Sign In</span>
+                                <span>Create Admin & Sign In</span>
                             </>
                         ) : (
                             <>
-                                <i className="fa-solid fa-right-to-bracket"></i>
-                                <span>Sign In to Database</span>
+ ./server                               <i className="fa-solid fa-right-to-bracket"></i>
+                                <span>Sign In</span>
                             </>
                         )}
                     </button>
                 </form>
 
-                {/* Footer Info */}
-                <div className="mt-6 pt-5 border-t border-[#E2E8F0] text-center text-[11px] text-[#64748B]">
-                    <span>Relational Database Engine v2.0 • Slotted Pages • B+ Trees</span>
+                {/* Footer */}
+                <div className="mt-6 pt-5 border-t border-[#E2E8F0] text-center text-[10px] text-[#94A3B8] font-mono">
+                    <span>{serverHost || DEFAULT_HOST}</span>
                 </div>
             </div>
         </div>

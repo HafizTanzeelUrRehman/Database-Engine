@@ -3,6 +3,7 @@
 #include <sstream>
 #include <fstream>
 #include <algorithm>
+#include <exception>
 #include <filesystem>
 #include <cstring>
 #include <chrono>
@@ -39,7 +40,9 @@ static string url_decode(const string& in) {
 HttpServer::HttpServer(int p, DatabaseManager* db_mgr, string static_folder, Auth::AuthManager* auth_mgr)
     : port(p), db_manager(db_mgr), auth_manager(auth_mgr), static_dir(std::move(static_folder)) {
     catalog = db_manager ? db_manager->get_active_catalog() : nullptr;
-    query_parser = new QueryParser(catalog, db_manager);
+    if (db_manager) {
+        transaction_manager = make_unique<TransactionManager>(db_manager->get_base_dir() + "/transactions.wal");
+    }
 #ifdef _WIN32
     WSADATA wsaData;
     WSAStartup(MAKEWORD(2, 2), &wsaData);
@@ -48,7 +51,6 @@ HttpServer::HttpServer(int p, DatabaseManager* db_mgr, string static_folder, Aut
 
 HttpServer::HttpServer(int p, Catalog* cat, string static_folder, Auth::AuthManager* auth_mgr)
     : port(p), catalog(cat), auth_manager(auth_mgr), static_dir(std::move(static_folder)) {
-    query_parser = new QueryParser(catalog, nullptr);
 #ifdef _WIN32
     WSADATA wsaData;
     WSAStartup(MAKEWORD(2, 2), &wsaData);
@@ -57,10 +59,6 @@ HttpServer::HttpServer(int p, Catalog* cat, string static_folder, Auth::AuthMana
 
 HttpServer::~HttpServer() {
     stop();
-    if (query_parser) {
-        delete query_parser;
-        query_parser = nullptr;
-    }
 #ifdef _WIN32
     WSACleanup();
 #endif
@@ -68,10 +66,15 @@ HttpServer::~HttpServer() {
 
 void HttpServer::stop() {
     is_running = false;
-    if (server_socket != INVALID_SOCKET) {
-        closesocket(server_socket);
-        server_socket = INVALID_SOCKET;
+    {
+        std::lock_guard<std::mutex> guard(clients_mutex);
+        if (server_socket != INVALID_SOCKET) {
+            closesocket(server_socket);
+            server_socket = INVALID_SOCKET;
+        }
     }
+    std::unique_lock<std::mutex> guard(clients_mutex);
+    clients_finished.wait(guard, [this] { return active_clients.load() == 0; });
 }
 
 HttpRequest HttpServer::parse_request(const string& raw_request) {
@@ -184,12 +187,6 @@ HttpResponse HttpServer::route_request(const HttpRequest& req) {
         return res;
     }
 
-    // Keep active catalog in sync with DatabaseManager
-    if (db_manager) {
-        catalog = db_manager->get_active_catalog();
-        if (query_parser) query_parser->set_catalog(catalog);
-    }
-
     // Authentication Routes
     if (req.method == "GET" && req.path == "/api/auth/status") {
         return handle_auth_status(req);
@@ -235,6 +232,46 @@ HttpResponse HttpServer::route_request(const HttpRequest& req) {
             }
         }
     }
+
+    std::unique_lock<std::mutex> session_guard;
+    std::shared_lock<std::shared_mutex> data_guard;
+    std::unique_lock<std::shared_mutex> catalog_guard;
+    if (transaction_manager && req.path.rfind("/api/", 0) == 0) {
+        session_guard = transaction_manager->lock_session(extract_token(req));
+        bool catalog_change = req.method == "POST" &&
+                              (req.path == "/api/schemas" || req.path == "/api/tables" ||
+                               req.path == "/api/schemas/use");
+        if (req.method == "DELETE" && req.path.rfind("/api/schemas/", 0) == 0) {
+            catalog_change = true;
+        }
+        if (req.method == "DELETE" && req.path.rfind("/api/tables/", 0) == 0 &&
+            req.path.find('/', 12) == string::npos) {
+            catalog_change = true;
+        }
+        if (req.path == "/api/query") {
+            string upper_body = req.body;
+            transform(upper_body.begin(), upper_body.end(), upper_body.begin(), ::toupper);
+            catalog_change = upper_body.find("CREATE TABLE") != string::npos ||
+                             upper_body.find("DROP TABLE") != string::npos ||
+                             upper_body.find("CREATE DATABASE") != string::npos ||
+                             upper_body.find("DROP DATABASE") != string::npos ||
+                             upper_body.find("CREATE SCHEMA") != string::npos ||
+                             upper_body.find("DROP SCHEMA") != string::npos ||
+                             upper_body.find("USE ") != string::npos;
+        }
+        if (catalog_change) {
+            catalog_guard = transaction_manager->lock_catalog_change();
+            if (transaction_manager->has_active_transactions()) {
+                res.status_code = 409;
+                res.body = "{\"error\":\"Finish active transactions before changing database or table structure\"}";
+                return res;
+            }
+        } else {
+            data_guard = transaction_manager->lock_data_request();
+        }
+    }
+
+    if (db_manager) catalog = db_manager->get_active_catalog();
 
     // API Routes:
     // GET /api/schemas
@@ -283,66 +320,76 @@ HttpResponse HttpServer::route_request(const HttpRequest& req) {
         string table_name = (slash_pos == string::npos) ? sub : sub.substr(0, slash_pos);
         string rest = (slash_pos == string::npos) ? "" : sub.substr(slash_pos);
 
-        // DELETE /api/tables/{name}
-        if (req.method == "DELETE" && rest.empty()) {
-            return handle_drop_table(table_name);
-        }
+        bool drop_table = req.method == "DELETE" && rest.empty();
+        bool row_request = rest == "/records" || rest.rfind("/records/", 0) == 0;
+        bool range_request = rest == "/range";
+        bool tree_request = rest == "/tree";
+        bool import_request = req.method == "POST" && rest == "/import";
+        bool export_request = req.method == "GET" && rest == "/export";
+        bool benchmark_request = req.method == "GET" && rest == "/benchmark";
+        bool known_table_request = drop_table || row_request || range_request || tree_request ||
+                                   import_request || export_request || benchmark_request;
+        if (known_table_request) {
+            if (drop_table) return handle_drop_table(table_name);
 
-        // GET /api/tables/{name}/records
-        if (req.method == "GET" && rest == "/records") {
-            return handle_get_records(table_name);
-        }
+            bool write = import_request || req.method == "PUT" ||
+                         (req.method == "POST" && rest == "/records") ||
+                         (req.method == "DELETE" && rest.rfind("/records/", 0) == 0);
+            Catalog* request_catalog = catalog.load();
+            Table* table = request_catalog ? request_catalog->get_table(table_name) : nullptr;
+            string client_id = extract_token(req);
+            bool owns_transaction = false;
+            string transaction_error;
+            if (transaction_manager && table &&
+                !transaction_manager->begin_statement(client_id,
+                    db_manager ? db_manager->get_active_schema() : "default",
+                    table_name, table, write, owns_transaction, transaction_error)) {
+                if (transaction_manager->is_active(client_id)) {
+                    string rollback_error;
+                    transaction_manager->finish_statement(client_id, false, false, rollback_error);
+                }
+                res.status_code = 409;
+                res.body = "{\"error\":\"" + transaction_error + "\"}";
+                return res;
+            }
 
-        // POST /api/tables/{name}/records
-        if (req.method == "POST" && rest == "/records") {
-            return handle_insert_record(table_name, req.body);
-        }
+            if (req.method == "GET" && rest == "/records") {
+                size_t offset = req.query_params.count("offset") ? static_cast<size_t>(stoull(req.query_params.at("offset"))) : 0;
+                size_t limit = req.query_params.count("limit") ? static_cast<size_t>(stoull(req.query_params.at("limit"))) : 0;
+                res = handle_get_records(table_name, offset, limit);
+            } else if (req.method == "POST" && rest == "/records") {
+                res = handle_insert_record(table_name, req.body);
+            } else if (req.method == "GET" && rest.rfind("/records/", 0) == 0) {
+                res = handle_get_record_by_key(table_name, stoi(rest.substr(9)));
+            } else if (req.method == "PUT" && rest.rfind("/records/", 0) == 0) {
+                res = handle_update_record(table_name, stoi(rest.substr(9)), req.body);
+            } else if (req.method == "DELETE" && rest.rfind("/records/", 0) == 0) {
+                res = handle_delete_record(table_name, stoi(rest.substr(9)));
+            } else if (req.method == "GET" && rest == "/range") {
+                int low = req.query_params.count("low") ? stoi(req.query_params.at("low")) : 0;
+                int high = req.query_params.count("high") ? stoi(req.query_params.at("high")) : 1000000;
+                size_t limit = req.query_params.count("limit") ? static_cast<size_t>(stoull(req.query_params.at("limit"))) : 0;
+                res = handle_range_search(table_name, low, high, limit);
+            } else if (req.method == "GET" && rest == "/tree") {
+                res = handle_get_tree(table_name, req);
+            } else if (import_request) {
+                res = handle_import_json(table_name, req.body);
+            } else if (export_request) {
+                res = handle_export_json(table_name);
+            } else if (benchmark_request) {
+                res = handle_benchmark(table_name);
+            }
 
-        // GET /api/tables/{name}/records/{id}
-        if (req.method == "GET" && rest.rfind("/records/", 0) == 0) {
-            int key = stoi(rest.substr(9));
-            return handle_get_record_by_key(table_name, key);
-        }
-
-        // PUT /api/tables/{name}/records/{id}
-        if (req.method == "PUT" && rest.rfind("/records/", 0) == 0) {
-            int key = stoi(rest.substr(9));
-            return handle_update_record(table_name, key, req.body);
-        }
-
-        // DELETE /api/tables/{name}/records/{id}
-        if (req.method == "DELETE" && rest.rfind("/records/", 0) == 0) {
-            int key = stoi(rest.substr(9));
-            return handle_delete_record(table_name, key);
-        }
-
-        // GET /api/tables/{name}/range?low=X&high=Y
-        if (req.method == "GET" && rest == "/range") {
-            int low = 0;
-            int high = 1000000;
-            if (req.query_params.count("low")) low = stoi(req.query_params.at("low"));
-            if (req.query_params.count("high")) high = stoi(req.query_params.at("high"));
-            return handle_range_search(table_name, low, high);
-        }
-
-        // GET /api/tables/{name}/tree
-        if (req.method == "GET" && rest == "/tree") {
-            return handle_get_tree(table_name);
-        }
-
-        // POST /api/tables/{name}/import
-        if (req.method == "POST" && rest == "/import") {
-            return handle_import_json(table_name, req.body);
-        }
-
-        // GET /api/tables/{name}/export
-        if (req.method == "GET" && rest == "/export") {
-            return handle_export_json(table_name);
-        }
-
-        // GET /api/tables/{name}/benchmark
-        if (req.method == "GET" && rest == "/benchmark") {
-            return handle_benchmark(table_name);
+            if (transaction_manager && table) {
+                string finish_error;
+                bool statement_ok = res.status_code < 400;
+                if (!transaction_manager->finish_statement(client_id, owns_transaction,
+                                                           statement_ok, finish_error)) {
+                    res.status_code = statement_ok ? 500 : res.status_code;
+                    if (statement_ok) res.body = "{\"error\":\"" + finish_error + "\"}";
+                }
+            }
+            return res;
         }
     }
 
@@ -429,7 +476,7 @@ HttpResponse HttpServer::handle_auth_setup(const HttpRequest& req) {
     ostringstream oss;
     oss << "{\n";
     oss << "  \"success\": true,\n";
-    oss << "  \"message\": \"Root administrator configured successfully with SHA-256 hash!\",\n";
+    oss << "  \"message\": \"Root administrator configured successfully.\",\n";
     oss << "  \"token\": \"" << sess.token << "\",\n";
     oss << "  \"user\": {\n";
     oss << "    \"username\": \"" << sess.username << "\",\n";
@@ -484,8 +531,19 @@ HttpResponse HttpServer::handle_auth_login(const HttpRequest& req) {
 
 HttpResponse HttpServer::handle_auth_logout(const HttpRequest& req) {
     HttpResponse res;
+    string token = extract_token(req);
+    if (transaction_manager) {
+        auto session_guard = transaction_manager->lock_session(token);
+        if (transaction_manager->is_active(token)) {
+            string error;
+            if (!transaction_manager->rollback(token, error)) {
+                res.status_code = 500;
+                res.body = "{\"error\":\"Could not roll back the active transaction before logout\"}";
+                return res;
+            }
+        }
+    }
     if (auth_manager) {
-        string token = extract_token(req);
         auth_manager->invalidate_session(token);
     }
     res.body = "{\"success\": true, \"message\": \"Logged out successfully.\"}";
@@ -576,7 +634,7 @@ HttpResponse HttpServer::handle_auth_create_user(const HttpRequest& req) {
         return res;
     }
 
-    res.body = "{\"success\": true, \"message\": \"User created successfully with SHA-256 hash!\"}";
+    res.body = "{\"success\": true, \"message\": \"User created successfully.\"}";
     return res;
 }
 
@@ -616,7 +674,7 @@ HttpResponse HttpServer::handle_get_schemas(const HttpRequest& req) {
         res.body = db_manager->to_json();
     } else {
         res.body = "{\"active_schema\":\"default\",\"schemas\":[{\"schema_name\":\"default\",\"is_active\":true,\"table_count\":" + 
-                   to_string(catalog ? catalog->get_table_count() : 0) + ",\"tables\":[]}]}";
+                   to_string(catalog.load() ? catalog.load()->get_table_count() : 0) + ",\"tables\":[]}]}";
     }
     return res;
 }
@@ -681,7 +739,6 @@ HttpResponse HttpServer::handle_create_schema(const HttpRequest& req) {
     if (db_manager->create_schema(schema_name)) {
         db_manager->set_active_schema(schema_name);
         catalog = db_manager->get_active_catalog();
-        if (query_parser) query_parser->set_catalog(catalog);
         cout << "[CREATE SCHEMA] Schema '" << schema_name << "' created and activated!" << endl;
         res.body = "{\"success\":true,\"message\":\"Schema '" + schema_name + "' created successfully\",\"active_schema\":\"" + schema_name + "\",\"table_count\":0,\"tables\":{\"tables\":[]}}";
     } else {
@@ -707,11 +764,10 @@ HttpResponse HttpServer::handle_use_schema(const HttpRequest& req) {
 
     if (db_manager->set_active_schema(schema_name)) {
         catalog = db_manager->get_active_catalog();
-        if (query_parser) query_parser->set_catalog(catalog);
         
         // Return the tables for the switched schema so frontend can update in one round-trip
-        int table_count = catalog ? catalog->get_table_count() : 0;
-        string tables_json = catalog ? catalog->to_json() : "{\"tables\":[]}";
+        int table_count = catalog.load() ? catalog.load()->get_table_count() : 0;
+        string tables_json = catalog.load() ? catalog.load()->to_json() : "{\"tables\":[]}";
         
         cout << "[USE SCHEMA] Switched to '" << schema_name << "' — " << table_count << " tables" << endl;
         
@@ -732,7 +788,6 @@ HttpResponse HttpServer::handle_drop_schema(const string& schema_name) {
     }
     if (db_manager->drop_schema(schema_name)) {
         catalog = db_manager->get_active_catalog();
-        query_parser->set_catalog(catalog);
         res.body = "{\"success\":true,\"message\":\"Schema '" + schema_name + "' dropped successfully\",\"active_schema\":\"" + db_manager->get_active_schema() + "\"}";
     } else {
         res.status_code = 400;
@@ -753,7 +808,7 @@ HttpResponse HttpServer::handle_get_tables(const HttpRequest& req) {
             target_cat = db_manager->get_active_catalog();
         }
     } else {
-        target_cat = catalog;
+        target_cat = catalog.load();
     }
     int count = target_cat ? target_cat->get_table_count() : 0;
     cout << "[GET TABLES] schema='" << schema_used << "' table_count=" << count << endl;
@@ -835,7 +890,7 @@ HttpResponse HttpServer::handle_create_table(const HttpRequest& req) {
             target_cat = db_manager->get_active_catalog();
         }
     } else {
-        target_cat = catalog;
+        target_cat = catalog.load();
     }
 
     if (!target_cat) {
@@ -856,7 +911,20 @@ HttpResponse HttpServer::handle_create_table(const HttpRequest& req) {
 
 HttpResponse HttpServer::handle_drop_table(const string& table_name) {
     HttpResponse res;
-    if (catalog->drop_table(table_name)) {
+    Catalog* active_catalog = catalog.load();
+    if (!active_catalog || !active_catalog->get_table(table_name)) {
+        res.status_code = 404;
+        res.body = "{\"error\":\"Table not found\"}";
+        return res;
+    }
+    if (transaction_manager &&
+        !transaction_manager->record_table_drop(db_manager ? db_manager->get_active_schema() : "default",
+                                                table_name)) {
+        res.status_code = 500;
+        res.body = "{\"error\":\"Could not record the table drop in the write ahead log\"}";
+        return res;
+    }
+    if (active_catalog->drop_table(table_name)) {
         res.body = "{\"status\":\"success\",\"message\":\"Table dropped successfully\"}";
     } else {
         res.status_code = 404;
@@ -865,23 +933,25 @@ HttpResponse HttpServer::handle_drop_table(const string& table_name) {
     return res;
 }
 
-HttpResponse HttpServer::handle_get_records(const string& table_name) {
+HttpResponse HttpServer::handle_get_records(const string& table_name, size_t offset, size_t limit) {
     HttpResponse res;
-    Table* t = catalog->get_table(table_name);
+    Table* t = catalog.load() ? catalog.load()->get_table(table_name) : nullptr;
     if (!t) {
         res.status_code = 404;
         res.body = "{\"error\":\"Table not found\"}";
         return res;
     }
 
+    const size_t count = static_cast<size_t>(max(0, t->get_record_count()));
+    const string records = limit ? t->records_to_json(offset, limit) : t->records_to_json();
     res.body = "{\"status\":\"success\",\"table\":\"" + table_name + "\",\"count\":" +
-               to_string(t->get_record_count()) + ",\"records\":" + t->records_to_json() + "}";
+               to_string(count) + ",\"offset\":" + to_string(offset) + ",\"records\":" + records + "}";
     return res;
 }
 
 HttpResponse HttpServer::handle_insert_record(const string& table_name, const string& body) {
     HttpResponse res;
-    Table* t = catalog->get_table(table_name);
+    Table* t = catalog.load() ? catalog.load()->get_table(table_name) : nullptr;
     if (!t) {
         res.status_code = 404;
         res.body = "{\"error\":\"Table not found\"}";
@@ -906,7 +976,7 @@ HttpResponse HttpServer::handle_insert_record(const string& table_name, const st
 
 HttpResponse HttpServer::handle_get_record_by_key(const string& table_name, int key) {
     HttpResponse res;
-    Table* t = catalog->get_table(table_name);
+    Table* t = catalog.load() ? catalog.load()->get_table(table_name) : nullptr;
     if (!t) {
         res.status_code = 404;
         res.body = "{\"error\":\"Table not found\"}";
@@ -939,7 +1009,7 @@ HttpResponse HttpServer::handle_get_record_by_key(const string& table_name, int 
 
 HttpResponse HttpServer::handle_update_record(const string& table_name, int key, const string& body) {
     HttpResponse res;
-    Table* t = catalog->get_table(table_name);
+    Table* t = catalog.load() ? catalog.load()->get_table(table_name) : nullptr;
     if (!t) {
         res.status_code = 404;
         res.body = "{\"error\":\"Table not found\"}";
@@ -962,7 +1032,7 @@ HttpResponse HttpServer::handle_update_record(const string& table_name, int key,
 
 HttpResponse HttpServer::handle_delete_record(const string& table_name, int key) {
     HttpResponse res;
-    Table* t = catalog->get_table(table_name);
+    Table* t = catalog.load() ? catalog.load()->get_table(table_name) : nullptr;
     if (!t) {
         res.status_code = 404;
         res.body = "{\"error\":\"Table not found\"}";
@@ -978,20 +1048,22 @@ HttpResponse HttpServer::handle_delete_record(const string& table_name, int key)
     return res;
 }
 
-HttpResponse HttpServer::handle_range_search(const string& table_name, int low, int high) {
+HttpResponse HttpServer::handle_range_search(const string& table_name, int low, int high, size_t limit) {
     HttpResponse res;
-    Table* t = catalog->get_table(table_name);
+    Table* t = catalog.load() ? catalog.load()->get_table(table_name) : nullptr;
     if (!t) {
         res.status_code = 404;
         res.body = "{\"error\":\"Table not found\"}";
         return res;
     }
 
-    vector<Tuple> matches = t->range_search(low, high);
+    size_t total_count = 0;
+    vector<Tuple> matches = limit ? t->range_search(low, high, limit, total_count) : t->range_search(low, high);
+    if (!limit) total_count = matches.size();
     vector<ColumnDef> cols = t->get_schema().get_columns();
 
     ostringstream oss;
-    oss << "{\"status\":\"success\",\"table\":\"" << table_name << "\",\"range\":{\"low\":" << low << ",\"high\":" << high << "},\"count\":" << matches.size() << ",\"records\":[";
+    oss << "{\"status\":\"success\",\"table\":\"" << table_name << "\",\"range\":{\"low\":" << low << ",\"high\":" << high << "},\"count\":" << total_count << ",\"truncated\":" << (total_count > matches.size() ? "true" : "false") << ",\"records\":[";
     for (size_t i = 0; i < matches.size(); i++) {
         if (i > 0) oss << ",";
         oss << "{";
@@ -1012,22 +1084,68 @@ HttpResponse HttpServer::handle_range_search(const string& table_name, int low, 
     return res;
 }
 
-HttpResponse HttpServer::handle_get_tree(const string& table_name) {
+HttpResponse HttpServer::handle_get_tree(const string& table_name, const HttpRequest& req) {
     HttpResponse res;
-    Table* t = catalog->get_table(table_name);
+    Table* t = catalog.load() ? catalog.load()->get_table(table_name) : nullptr;
     if (!t) {
         res.status_code = 404;
         res.body = "{\"error\":\"Table not found\"}";
         return res;
     }
 
-    res.body = "{\"status\":\"success\",\"table\":\"" + table_name + "\",\"tree\":" + t->get_tree_json() + "}";
+    string tree_json;
+    if (req.query_params.count("range")) {
+        try {
+            const int low = req.query_params.count("low") ? stoi(req.query_params.at("low")) : 0;
+            const int high = req.query_params.count("high") ? stoi(req.query_params.at("high")) : 1000000;
+            tree_json = t->get_tree_range_json(low, high);
+        } catch (const exception&) {
+            res.status_code = 400;
+            res.body = "{\"error\":\"Invalid B+ tree range\"}";
+            return res;
+        }
+    } else if (req.query_params.count("key")) {
+        try {
+            tree_json = t->get_tree_path_json(stoi(req.query_params.at("key")));
+        } catch (const exception&) {
+            res.status_code = 400;
+            res.body = "{\"error\":\"Invalid B+ tree search key\"}";
+            return res;
+        }
+    } else {
+    try {
+        if (req.query_params.count("path")) {
+            vector<int> path;
+            const string encoded_path = req.query_params.at("path");
+            stringstream path_stream(encoded_path);
+            string segment;
+            while (getline(path_stream, segment, '.')) {
+                if (segment.empty()) throw invalid_argument("empty path segment");
+                const int child = stoi(segment);
+                if (child < 0 || child >= BPLUS_TREE_ORDER) throw invalid_argument("invalid child index");
+                path.push_back(child);
+            }
+            int depth = req.query_params.count("depth") ? stoi(req.query_params.at("depth")) : 2;
+            depth = max(0, min(depth, 4));
+            tree_json = t->get_tree_subtree_json(path, depth);
+        } else {
+            int depth = req.query_params.count("depth") ? stoi(req.query_params.at("depth")) : 2;
+            depth = max(0, min(depth, 4));
+            tree_json = t->get_tree_json(depth);
+        }
+    } catch (const exception&) {
+        res.status_code = 400;
+        res.body = "{\"error\":\"Invalid B+ tree path, key, or depth\"}";
+        return res;
+    }
+    }
+    res.body = "{\"status\":\"success\",\"table\":\"" + table_name + "\",\"tree\":" + tree_json + "}";
     return res;
 }
 
 HttpResponse HttpServer::handle_import_json(const string& table_name, const string& body) {
     HttpResponse res;
-    Table* t = catalog->get_table(table_name);
+    Table* t = catalog.load() ? catalog.load()->get_table(table_name) : nullptr;
     if (!t) {
         res.status_code = 404;
         res.body = "{\"error\":\"Table not found\"}";
@@ -1041,7 +1159,7 @@ HttpResponse HttpServer::handle_import_json(const string& table_name, const stri
 
 HttpResponse HttpServer::handle_export_json(const string& table_name) {
     HttpResponse res;
-    Table* t = catalog->get_table(table_name);
+    Table* t = catalog.load() ? catalog.load()->get_table(table_name) : nullptr;
     if (!t) {
         res.status_code = 404;
         res.body = "{\"error\":\"Table not found\"}";
@@ -1054,7 +1172,7 @@ HttpResponse HttpServer::handle_export_json(const string& table_name) {
 
 HttpResponse HttpServer::handle_benchmark(const string& table_name) {
     HttpResponse res;
-    Table* t = catalog->get_table(table_name);
+    Table* t = catalog.load() ? catalog.load()->get_table(table_name) : nullptr;
     if (!t) {
         res.status_code = 404;
         res.body = "{\"error\":\"Table not found\"}";
@@ -1076,8 +1194,14 @@ HttpResponse HttpServer::handle_benchmark(const string& table_name) {
 
     vector<int> keys;
     keys.reserve(all_tuples.size());
+    int primary_key_index = t->get_schema().get_primary_key_index();
+    if (primary_key_index < 0) {
+        res.status_code = 400;
+        res.body = "{\"error\":\"Table has no primary key to benchmark\"}";
+        return res;
+    }
     for (auto& tuple : all_tuples) {
-        keys.push_back(tuple.get_field(0).get_value_int());
+        keys.push_back(tuple.get_field(primary_key_index).get_value_int());
     }
 
     // Perform 100 sample lookups (sampling with replacement)
@@ -1102,7 +1226,7 @@ HttpResponse HttpServer::handle_benchmark(const string& table_name) {
     for (int k : test_keys) {
         vector<Tuple> scanned = t->scan_all();
         for (auto& tup : scanned) {
-            if (tup.get_field(0).get_value_int() == k) break;
+            if (tup.get_field(primary_key_index).get_value_int() == k) break;
         }
     }
     auto end_scan = chrono::high_resolution_clock::now();
@@ -1114,6 +1238,10 @@ HttpResponse HttpServer::handle_benchmark(const string& table_name) {
     size_t hits = bpm ? bpm->get_hit_count() : 0;
     size_t misses = bpm ? bpm->get_miss_count() : 0;
     double hit_rate = bpm ? bpm->get_hit_rate() : 0.0;
+    size_t pool_size = bpm ? bpm->get_pool_size() : 0;
+    size_t capacity_kb = pool_size * PAGE_SIZE / 1024;
+    int btree_height = t->get_index().get_height();
+    size_t table_page_count = t->get_page_ids().size();
 
     ostringstream oss;
     oss << fixed << setprecision(2);
@@ -1125,8 +1253,11 @@ HttpResponse HttpServer::handle_benchmark(const string& table_name) {
         << "\"btree_avg_us\":" << btr_avg_us << ","
         << "\"table_scan_avg_us\":" << scan_avg_us << ","
         << "\"speedup_factor\":" << speedup << ","
+        << "\"btree_height\":" << btree_height << ","
+        << "\"table_page_count\":" << table_page_count << ","
         << "\"buffer_pool\":{"
-        << "\"pool_size\":16,"
+        << "\"pool_size\":" << pool_size << ","
+        << "\"capacity_kb\":" << capacity_kb << ","
         << "\"hits\":" << hits << ","
         << "\"misses\":" << misses << ","
         << "\"hit_rate_pct\":" << hit_rate
@@ -1194,13 +1325,11 @@ HttpResponse HttpServer::handle_query(const HttpRequest& req) {
         sql = body;
     }
 
-    QueryResult qr = query_parser->execute(sql);
-    if (db_manager) {
-        catalog = db_manager->get_active_catalog();
-        query_parser->set_catalog(catalog);
-    }
+    Catalog* request_catalog = db_manager ? db_manager->get_active_catalog() : catalog.load();
+    QueryParser parser(request_catalog, db_manager, transaction_manager.get());
+    QueryResult qr = parser.execute(sql, extract_token(req));
     res.status_code = qr.success ? 200 : 400;
-    res.body = query_parser->result_to_json(qr);
+    res.body = parser.result_to_json(qr);
     return res;
 }
 
@@ -1301,7 +1430,19 @@ void HttpServer::handle_client(SOCKET client_socket) {
 
     if (!raw_request.empty()) {
         HttpRequest req = parse_request(raw_request);
-        HttpResponse res = route_request(req);
+        HttpResponse res;
+        try {
+            res = route_request(req);
+        } catch (const std::exception&) {
+            string token = extract_token(req);
+            if (transaction_manager && transaction_manager->is_active(token)) {
+                auto session_guard = transaction_manager->lock_session(token);
+                string rollback_error;
+                transaction_manager->rollback(token, rollback_error);
+            }
+            res.status_code = 500;
+            res.body = "{\"error\":\"The request failed and its active transaction was rolled back\"}";
+        }
         send_response(client_socket, res);
     }
     closesocket(client_socket);
@@ -1347,7 +1488,22 @@ void HttpServer::start() {
         int client_size = sizeof(client_addr);
         SOCKET client_socket = accept(server_socket, (sockaddr*)&client_addr, &client_size);
         if (client_socket != INVALID_SOCKET) {
-            handle_client(client_socket);
+            {
+                std::lock_guard<std::mutex> guard(clients_mutex);
+                if (!is_running) {
+                    closesocket(client_socket);
+                    continue;
+                }
+                active_clients.fetch_add(1);
+            }
+            std::thread([this, client_socket] {
+                try {
+                    handle_client(client_socket);
+                } catch (...) {
+                    closesocket(client_socket);
+                }
+                if (active_clients.fetch_sub(1) == 1) clients_finished.notify_all();
+            }).detach();
         }
     }
 }

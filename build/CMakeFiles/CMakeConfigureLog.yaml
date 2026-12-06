@@ -329,3 +329,131 @@ events:
       
       
 ...
+
+---
+events:
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "C:/Mingw_w64/mingw64/share/cmake-3.27/Modules/Internal/CheckSourceCompiles.cmake:101 (try_compile)"
+      - "C:/Mingw_w64/mingw64/share/cmake-3.27/Modules/CheckCXXSourceCompiles.cmake:52 (cmake_check_source_compiles)"
+      - "C:/Mingw_w64/mingw64/share/cmake-3.27/Modules/FindThreads.cmake:99 (CHECK_CXX_SOURCE_COMPILES)"
+      - "C:/Mingw_w64/mingw64/share/cmake-3.27/Modules/FindThreads.cmake:163 (_threads_check_libc)"
+      - "backend/CMakeLists.txt:4 (find_package)"
+    checks:
+      - "Performing Test CMAKE_HAVE_LIBC_PTHREAD"
+    directories:
+      source: "C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-cixy8a"
+      binary: "C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-cixy8a"
+    cmakeVariables:
+      CMAKE_CXX_FLAGS: ""
+      CMAKE_CXX_FLAGS_DEBUG: "-g"
+      CMAKE_EXE_LINKER_FLAGS: ""
+    buildResult:
+      variable: "CMAKE_HAVE_LIBC_PTHREAD"
+      cached: true
+      stdout: |
+        Change Dir: 'C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-cixy8a'
+        
+        Run Build Command(s): C:/Mingw_w64/mingw64/bin/cmake.exe -E env VERBOSE=1 C:/Mingw_w64/mingw64/bin/mingw32-make.exe -f Makefile cmTC_1d3ef/fast
+        mingw32-make[1]: Entering directory 'C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-cixy8a'
+        C:/Mingw_w64/mingw64/bin/mingw32-make.exe  -f CMakeFiles\\cmTC_1d3ef.dir\\build.make CMakeFiles/cmTC_1d3ef.dir/build
+        mingw32-make[2]: Entering directory 'C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-cixy8a'
+        Building CXX object CMakeFiles/cmTC_1d3ef.dir/src.cxx.obj
+        C:\\Mingw_w64\\mingw64\\bin\\c++.exe -DCMAKE_HAVE_LIBC_PTHREAD   -o CMakeFiles\\cmTC_1d3ef.dir\\src.cxx.obj -c C:\\Users\\muham\\Documents\\Projects\\Database-Engine\\build\\CMakeFiles\\CMakeScratch\\TryCompile-cixy8a\\src.cxx
+        Linking CXX executable cmTC_1d3ef.exe
+        C:\\Mingw_w64\\mingw64\\bin\\cmake.exe -E cmake_link_script CMakeFiles\\cmTC_1d3ef.dir\\link.txt --verbose=1
+        C:\\Mingw_w64\\mingw64\\bin\\cmake.exe -E rm -f CMakeFiles\\cmTC_1d3ef.dir/objects.a
+        C:\\Mingw_w64\\mingw64\\bin\\ar.exe qc CMakeFiles\\cmTC_1d3ef.dir/objects.a @CMakeFiles\\cmTC_1d3ef.dir\\objects1.rsp
+        C:\\Mingw_w64\\mingw64\\bin\\c++.exe -Wl,--whole-archive CMakeFiles\\cmTC_1d3ef.dir/objects.a -Wl,--no-whole-archive -o cmTC_1d3ef.exe -Wl,--out-implib,libcmTC_1d3ef.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles\\cmTC_1d3ef.dir\\linkLibs.rsp
+        C:/Mingw_w64/mingw64/bin/../lib/gcc/x86_64-w64-mingw32/13.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe: CMakeFiles\\cmTC_1d3ef.dir/objects.a(src.cxx.obj):src.cxx:(.text+0x35): undefined reference to `pthread_create'
+        C:/Mingw_w64/mingw64/bin/../lib/gcc/x86_64-w64-mingw32/13.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe: CMakeFiles\\cmTC_1d3ef.dir/objects.a(src.cxx.obj):src.cxx:(.text+0x41): undefined reference to `pthread_detach'
+        C:/Mingw_w64/mingw64/bin/../lib/gcc/x86_64-w64-mingw32/13.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe: CMakeFiles\\cmTC_1d3ef.dir/objects.a(src.cxx.obj):src.cxx:(.text+0x4d): undefined reference to `pthread_cancel'
+        C:/Mingw_w64/mingw64/bin/../lib/gcc/x86_64-w64-mingw32/13.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe: CMakeFiles\\cmTC_1d3ef.dir/objects.a(src.cxx.obj):src.cxx:(.text+0x5e): undefined reference to `pthread_join'
+        C:/Mingw_w64/mingw64/bin/../lib/gcc/x86_64-w64-mingw32/13.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe: CMakeFiles\\cmTC_1d3ef.dir/objects.a(src.cxx.obj):src.cxx:(.text+0x68): undefined reference to `pthread_exit'
+        collect2.exe: error: ld returned 1 exit status
+        mingw32-make[2]: *** [CMakeFiles\\cmTC_1d3ef.dir\\build.make:100: cmTC_1d3ef.exe] Error 1
+        mingw32-make[2]: Leaving directory 'C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-cixy8a'
+        mingw32-make[1]: *** [Makefile:126: cmTC_1d3ef/fast] Error 2
+        mingw32-make[1]: Leaving directory 'C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-cixy8a'
+        
+      exitCode: 2
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "C:/Mingw_w64/mingw64/share/cmake-3.27/Modules/CheckLibraryExists.cmake:69 (try_compile)"
+      - "C:/Mingw_w64/mingw64/share/cmake-3.27/Modules/FindThreads.cmake:112 (CHECK_LIBRARY_EXISTS)"
+      - "C:/Mingw_w64/mingw64/share/cmake-3.27/Modules/FindThreads.cmake:175 (_threads_check_lib)"
+      - "backend/CMakeLists.txt:4 (find_package)"
+    checks:
+      - "Looking for pthread_create in pthreads"
+    directories:
+      source: "C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-s93p02"
+      binary: "C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-s93p02"
+    cmakeVariables:
+      CMAKE_CXX_FLAGS: ""
+      CMAKE_CXX_FLAGS_DEBUG: "-g"
+      CMAKE_EXE_LINKER_FLAGS: ""
+    buildResult:
+      variable: "CMAKE_HAVE_PTHREADS_CREATE"
+      cached: true
+      stdout: |
+        Change Dir: 'C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-s93p02'
+        
+        Run Build Command(s): C:/Mingw_w64/mingw64/bin/cmake.exe -E env VERBOSE=1 C:/Mingw_w64/mingw64/bin/mingw32-make.exe -f Makefile cmTC_0245f/fast
+        mingw32-make[1]: Entering directory 'C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-s93p02'
+        C:/Mingw_w64/mingw64/bin/mingw32-make.exe  -f CMakeFiles\\cmTC_0245f.dir\\build.make CMakeFiles/cmTC_0245f.dir/build
+        mingw32-make[2]: Entering directory 'C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-s93p02'
+        Building CXX object CMakeFiles/cmTC_0245f.dir/CheckFunctionExists.cxx.obj
+        C:\\Mingw_w64\\mingw64\\bin\\c++.exe   -DCHECK_FUNCTION_EXISTS=pthread_create -o CMakeFiles\\cmTC_0245f.dir\\CheckFunctionExists.cxx.obj -c C:\\Users\\muham\\Documents\\Projects\\Database-Engine\\build\\CMakeFiles\\CMakeScratch\\TryCompile-s93p02\\CheckFunctionExists.cxx
+        Linking CXX executable cmTC_0245f.exe
+        C:\\Mingw_w64\\mingw64\\bin\\cmake.exe -E cmake_link_script CMakeFiles\\cmTC_0245f.dir\\link.txt --verbose=1
+        C:\\Mingw_w64\\mingw64\\bin\\cmake.exe -E rm -f CMakeFiles\\cmTC_0245f.dir/objects.a
+        C:\\Mingw_w64\\mingw64\\bin\\ar.exe qc CMakeFiles\\cmTC_0245f.dir/objects.a @CMakeFiles\\cmTC_0245f.dir\\objects1.rsp
+        C:\\Mingw_w64\\mingw64\\bin\\c++.exe  -DCHECK_FUNCTION_EXISTS=pthread_create -Wl,--whole-archive CMakeFiles\\cmTC_0245f.dir/objects.a -Wl,--no-whole-archive -o cmTC_0245f.exe -Wl,--out-implib,libcmTC_0245f.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles\\cmTC_0245f.dir\\linkLibs.rsp
+        C:/Mingw_w64/mingw64/bin/../lib/gcc/x86_64-w64-mingw32/13.2.0/../../../../x86_64-w64-mingw32/bin/ld.exe: cannot find -lpthreads: No such file or directory
+        collect2.exe: error: ld returned 1 exit status
+        mingw32-make[2]: *** [CMakeFiles\\cmTC_0245f.dir\\build.make:100: cmTC_0245f.exe] Error 1
+        mingw32-make[2]: Leaving directory 'C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-s93p02'
+        mingw32-make[1]: *** [Makefile:126: cmTC_0245f/fast] Error 2
+        mingw32-make[1]: Leaving directory 'C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-s93p02'
+        
+      exitCode: 2
+  -
+    kind: "try_compile-v1"
+    backtrace:
+      - "C:/Mingw_w64/mingw64/share/cmake-3.27/Modules/CheckLibraryExists.cmake:69 (try_compile)"
+      - "C:/Mingw_w64/mingw64/share/cmake-3.27/Modules/FindThreads.cmake:112 (CHECK_LIBRARY_EXISTS)"
+      - "C:/Mingw_w64/mingw64/share/cmake-3.27/Modules/FindThreads.cmake:176 (_threads_check_lib)"
+      - "backend/CMakeLists.txt:4 (find_package)"
+    checks:
+      - "Looking for pthread_create in pthread"
+    directories:
+      source: "C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-tn5u78"
+      binary: "C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-tn5u78"
+    cmakeVariables:
+      CMAKE_CXX_FLAGS: ""
+      CMAKE_CXX_FLAGS_DEBUG: "-g"
+      CMAKE_EXE_LINKER_FLAGS: ""
+    buildResult:
+      variable: "CMAKE_HAVE_PTHREAD_CREATE"
+      cached: true
+      stdout: |
+        Change Dir: 'C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-tn5u78'
+        
+        Run Build Command(s): C:/Mingw_w64/mingw64/bin/cmake.exe -E env VERBOSE=1 C:/Mingw_w64/mingw64/bin/mingw32-make.exe -f Makefile cmTC_ce03d/fast
+        mingw32-make[1]: Entering directory 'C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-tn5u78'
+        C:/Mingw_w64/mingw64/bin/mingw32-make.exe  -f CMakeFiles\\cmTC_ce03d.dir\\build.make CMakeFiles/cmTC_ce03d.dir/build
+        mingw32-make[2]: Entering directory 'C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-tn5u78'
+        Building CXX object CMakeFiles/cmTC_ce03d.dir/CheckFunctionExists.cxx.obj
+        C:\\Mingw_w64\\mingw64\\bin\\c++.exe   -DCHECK_FUNCTION_EXISTS=pthread_create -o CMakeFiles\\cmTC_ce03d.dir\\CheckFunctionExists.cxx.obj -c C:\\Users\\muham\\Documents\\Projects\\Database-Engine\\build\\CMakeFiles\\CMakeScratch\\TryCompile-tn5u78\\CheckFunctionExists.cxx
+        Linking CXX executable cmTC_ce03d.exe
+        C:\\Mingw_w64\\mingw64\\bin\\cmake.exe -E cmake_link_script CMakeFiles\\cmTC_ce03d.dir\\link.txt --verbose=1
+        C:\\Mingw_w64\\mingw64\\bin\\cmake.exe -E rm -f CMakeFiles\\cmTC_ce03d.dir/objects.a
+        C:\\Mingw_w64\\mingw64\\bin\\ar.exe qc CMakeFiles\\cmTC_ce03d.dir/objects.a @CMakeFiles\\cmTC_ce03d.dir\\objects1.rsp
+        C:\\Mingw_w64\\mingw64\\bin\\c++.exe  -DCHECK_FUNCTION_EXISTS=pthread_create -Wl,--whole-archive CMakeFiles\\cmTC_ce03d.dir/objects.a -Wl,--no-whole-archive -o cmTC_ce03d.exe -Wl,--out-implib,libcmTC_ce03d.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles\\cmTC_ce03d.dir\\linkLibs.rsp
+        mingw32-make[2]: Leaving directory 'C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-tn5u78'
+        mingw32-make[1]: Leaving directory 'C:/Users/muham/Documents/Projects/Database-Engine/build/CMakeFiles/CMakeScratch/TryCompile-tn5u78'
+        
+      exitCode: 0
+...
