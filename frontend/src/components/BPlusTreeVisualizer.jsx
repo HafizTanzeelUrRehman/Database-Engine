@@ -1,214 +1,151 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import TreeNode from './TreeNode.jsx';
-
-function findPointPath(node, target, path = []) {
-    if (!node) return path;
-    const nextPath = [...path, node];
-    if (node.is_leaf) return nextPath;
-    const keys = (node.keys || []).map(Number);
-    const childIndex = keys.findIndex(key => target < key);
-    const nextNode = node.children?.[childIndex < 0 ? keys.length : childIndex];
-    return nextNode ? findPointPath(nextNode, target, nextPath) : nextPath;
-}
-
-function collectRangeNodes(node, hits = []) {
-    if (!node) return hits;
-    if (node.range_match || node.range_path) hits.push(node);
-    (node.children || []).forEach(child => collectRangeNodes(child, hits));
-    return hits;
-}
-
-function getExploredLevels(node) {
-    if (!node) return 0;
-    if (!node.children?.length) return 1;
-    let deepestChild = 0;
-    for (const child of node.children) deepestChild = Math.max(deepestChild, getExploredLevels(child));
-    return deepestChild + 1;
-}
+import React, { useState } from 'react';
+import BPlusTreeScene from './BPlusTreeScene.jsx';
+import './BPlusTreeVisualizer.css';
 
 export default function BPlusTreeVisualizer({
     treeData, selectedTable, tables = [], onTableChange, fetchTableData,
     searchKey, setSearchKey, onPointQuery, searchResult,
     rangeLow, setRangeLow, rangeHigh, setRangeHigh, onRangeQuery, rangeResults = [], treeQuery, onExpandTreeNode
 }) {
-    const [zoom, setZoom] = useState(1);
-    const zoomRef = useRef(zoom);
-    const treeViewportRef = useRef(null);
-    const treeContentRef = useRef(null);
-    const changeZoom = useCallback((nextZoom) => {
-        const clampedZoom = Math.max(0.35, Math.min(2.5, nextZoom));
-        const previousZoom = zoomRef.current;
-        zoomRef.current = clampedZoom;
-        setZoom(clampedZoom);
-        requestAnimationFrame(() => {
-            const viewport = treeViewportRef.current;
-            if (!viewport || !previousZoom) return;
-            const ratio = clampedZoom / previousZoom;
-            viewport.scrollTop *= ratio;
-            viewport.scrollLeft *= ratio;
-        });
-    }, []);
-
-    useLayoutEffect(() => {
-        const viewport = treeViewportRef.current;
-        const content = treeContentRef.current;
-        if (!viewport || !content || !treeData?.root) {
-            if (!treeData?.root) changeZoom(1);
-            return undefined;
-        }
-
-        let frame = 0;
-        const fitTree = () => {
-            const currentZoom = zoomRef.current || 1;
-            const rect = content.getBoundingClientRect();
-            const naturalWidth = rect.width / currentZoom;
-            const naturalHeight = rect.height / currentZoom;
-            const availableWidth = Math.max(1, viewport.clientWidth - 32);
-            const availableHeight = Math.max(1, viewport.clientHeight - 32);
-            const exploredLevels = getExploredLevels(treeData.root);
-            const depthTarget = exploredLevels >= 6 ? 0.35
-                : exploredLevels === 5 ? 0.5
-                    : exploredLevels === 4 ? 0.7 : 1;
-            const sizeTarget = Math.min(1, availableWidth / naturalWidth, availableHeight / naturalHeight);
-            const targetZoom = Math.max(0.35, Math.min(depthTarget, sizeTarget));
-
-            if (Math.abs(targetZoom - zoomRef.current) > 0.015) {
-                zoomRef.current = targetZoom;
-                setZoom(targetZoom);
-                requestAnimationFrame(() => {
-                    if (!treeViewportRef.current) return;
-                    treeViewportRef.current.scrollTop = 0;
-                    treeViewportRef.current.scrollLeft = Math.max(0,
-                        (treeViewportRef.current.scrollWidth - treeViewportRef.current.clientWidth) / 2);
-                });
-            }
-        };
-        const scheduleFit = () => {
-            cancelAnimationFrame(frame);
-            frame = requestAnimationFrame(fitTree);
-        };
-
-        scheduleFit();
-        const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleFit) : null;
-        observer?.observe(viewport);
-        return () => {
-            cancelAnimationFrame(frame);
-            observer?.disconnect();
-        };
-    }, [treeData, changeZoom]);
-
-    useEffect(() => {
-        const viewport = treeViewportRef.current;
-        if (!viewport) return undefined;
-        const handlePinchZoom = event => {
-            // Chromium reports trackpad pinch gestures as Ctrl+wheel. A native,
-            // non-passive listener is needed so the browser does not zoom the page.
-            if (event.ctrlKey || event.metaKey) {
-                event.preventDefault();
-                event.stopPropagation();
-                changeZoom(zoomRef.current * Math.exp(-event.deltaY * 0.002));
-            }
-        };
-        viewport.addEventListener('wheel', handlePinchZoom, { passive: false });
-        return () => viewport.removeEventListener('wheel', handlePinchZoom);
-    }, [changeZoom]);
-    const highlightedNodes = useMemo(() => {
-        const root = treeData?.root;
-        if (!root || !treeQuery) return [];
-        if (treeQuery.type === 'point') return findPointPath(root, Number(treeQuery.key));
-        return collectRangeNodes(root);
-    }, [treeData, treeQuery?.type, treeQuery?.key, treeQuery?.low, treeQuery?.high]);
-
-    const [animatedNodes, setAnimatedNodes] = useState([]);
-    useEffect(() => {
-        const routeIsLoaded = highlightedNodes.at(-1)?.is_leaf === true;
-        if (!treeQuery?.startedAt || highlightedNodes.length === 0 || !routeIsLoaded) {
-            setAnimatedNodes([]);
-            return undefined;
-        }
-
-        setAnimatedNodes([]);
-        let visibleCount = 0;
-        const timer = window.setInterval(() => {
-            visibleCount += 1;
-            setAnimatedNodes(highlightedNodes.slice(0, visibleCount));
-            if (visibleCount >= highlightedNodes.length) window.clearInterval(timer);
-        }, 380);
-        return () => window.clearInterval(timer);
-    }, [treeQuery?.startedAt, highlightedNodes]);
-
+    const [queryMode, setQueryMode] = useState('point');
     const primaryKeyColumn = tables.find(table => table.table_name === selectedTable)?.columns?.find(column => column.is_primary_key)?.name;
     const hasPrimaryKey = Boolean(primaryKeyColumn);
 
     return (
-        <div className="flex flex-col gap-5">
-            <section className="bg-white border border-table-border rounded-xl p-5 shadow-sm">
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-                    <div>
-                        <h2 className="font-extrabold text-lg text-table-text flex items-center gap-2"><i className="fa-solid fa-diagram-project table-accent-text" /> Index Explorer</h2>
-                        <p className="text-sm text-[#64748B] mt-1">Run a query and watch the index route to the matching keys.</p>
-                    </div>
-                    <label className="flex flex-col gap-1 text-xs font-bold text-[#64748B] min-w-56">
-                        Table
-                        <select value={selectedTable || ''} onChange={event => onTableChange(event.target.value)} className="bg-white border border-table-border rounded-lg px-3 py-2 text-sm text-table-text">
-                            <option value="">Select a table</option>
+        <div className="bt3d-page">
+            <section className="bt3d-intro">
+                <div className="bt3d-intro-copy">
+                    <div className="bt3d-eyebrow"><span className="bt3d-eyebrow-icon"><i className="fa-solid fa-cube" /></span> DATABASE ENGINE <span className="bt3d-eyebrow-divider">/</span> INDEX VIEW</div>
+                    <h1>B+ Tree Explorer</h1>
+                    <p>Rotate the live index, inspect node keys, and trace point or range queries.</p>
+                    <div className="bt3d-intro-note"><i className="fa-solid fa-hand-pointer" /> Drag to orbit <span>·</span> Scroll to zoom <span>·</span> Shift + drag to pan</div>
+                </div>
+                <div className="bt3d-table-picker-wrap">
+                    <div className="bt3d-picker-label"><i className="fa-solid fa-table" /> ACTIVE INDEX</div>
+                    <div className="bt3d-table-picker">
+                        <i className="fa-solid fa-database" />
+                        <select value={selectedTable || ''} onChange={event => onTableChange(event.target.value)} aria-label="Select table to explore">
+                            <option value="">Choose a table</option>
                             {tables.map(table => <option key={table.table_name} value={table.table_name}>{table.table_name}</option>)}
                         </select>
-                    </label>
-                </div>
-
-                {selectedTable && hasPrimaryKey && (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-5">
-                        <form onSubmit={onPointQuery} className="rounded-xl border border-table-border p-4">
-                            <h3 className="font-bold text-sm text-table-text mb-3">Point Query</h3>
-                            <div className="flex gap-2">
-                                <input type="number" value={searchKey} onChange={event => setSearchKey(event.target.value)} placeholder="Primary key" className="flex-1 min-w-0 border border-table-border rounded-lg px-3 py-2 text-sm" />
-                                <button className="btn-primary px-4 py-2 rounded-lg text-sm font-bold" type="submit">Search</button>
-                            </div>
-                            {searchResult && <pre className="mt-3 p-3 rounded-lg bg-[#F8FAFC] text-xs overflow-auto">{JSON.stringify(searchResult, null, 2)}</pre>}
-                            {treeQuery?.type === 'point' && treeQuery.found !== undefined && <p className={`mt-2 text-xs font-semibold ${treeQuery.found ? 'text-emerald-700' : 'text-amber-700'}`}>{treeQuery.found ? `Key ${treeQuery.key} found in the highlighted leaf.` : `Key ${treeQuery.key} was not found; the highlighted path ends at its target leaf.`}</p>}
-                        </form>
-                        <form onSubmit={onRangeQuery} className="rounded-xl border border-table-border p-4">
-                            <h3 className="font-bold text-sm text-table-text mb-3">Range Query</h3>
-                            <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
-                                <input type="number" value={rangeLow} onChange={event => setRangeLow(event.target.value)} placeholder="From key" className="min-w-0 border border-table-border rounded-lg px-3 py-2 text-sm" />
-                                <input type="number" value={rangeHigh} onChange={event => setRangeHigh(event.target.value)} placeholder="To key" className="min-w-0 border border-table-border rounded-lg px-3 py-2 text-sm" />
-                                <button className="btn-primary px-4 py-2 rounded-lg text-sm font-bold" type="submit">Scan</button>
-                            </div>
-                            {!!rangeResults.length && <div className="mt-3 text-xs text-[#475569]">{rangeResults.length} matching record{rangeResults.length === 1 ? '' : 's'}: {rangeResults.slice(0, 8).map(row => row[primaryKeyColumn]).join(', ')}{rangeResults.length > 8 ? '…' : ''}</div>}
-                            {treeQuery?.type === 'range' && treeQuery.count !== undefined && <p className="mt-2 text-xs font-semibold text-emerald-700">{treeQuery.truncated ? `Showing ${rangeResults.length} of ${treeQuery.count} matching records.` : `${treeQuery.count} matching record${treeQuery.count === 1 ? '' : 's'}.`} The index route is highlighted.</p>}
-                        </form>
+                        <i className="fa-solid fa-chevron-down bt3d-picker-chevron" />
                     </div>
+                    <div className="bt3d-picker-footnote">{selectedTable ? `${treeData?.order || 4}-way branching index` : 'Choose a table to load its index'}</div>
+                </div>
+            </section>
+
+            <section className="bt3d-scene-card" aria-label="Three dimensional B plus tree visualization">
+                <div className="bt3d-scene-card-head">
+                    <div>
+                        <span className="bt3d-card-kicker">SPATIAL VIEW</span>
+                        <h2>{selectedTable || 'B+ Tree'} <span>index</span></h2>
+                    </div>
+                    <div className="bt3d-scene-head-actions">
+                        <div className="bt3d-scene-hint"><i className="fa-solid fa-mouse" /> Interactive 3D</div>
+                        <button type="button" className="bt3d-refresh-button" disabled={!selectedTable} onClick={() => fetchTableData(selectedTable)} title="Refresh index" aria-label="Refresh index">
+                            <i className="fa-solid fa-arrows-rotate" /><span>Refresh</span>
+                        </button>
+                    </div>
+                </div>
+                {!selectedTable ? (
+                    <div className="bt3d-scene-empty">
+                        <span><i className="fa-solid fa-cube" /></span>
+                        <h3>Your index is waiting</h3>
+                        <p>Select a table above to bring its B+ tree into the scene.</p>
+                    </div>
+                ) : !hasPrimaryKey ? (
+                    <div className="bt3d-scene-empty">
+                        <span><i className="fa-solid fa-key" /></span>
+                        <h3>No primary key index</h3>
+                        <p>This table does not have an indexed primary key to visualize.</p>
+                    </div>
+                ) : !treeData?.root ? (
+                    <div className="bt3d-scene-empty">
+                        <span className="bt3d-empty-pulse"><i className="fa-solid fa-circle-nodes" /></span>
+                        <h3>Building the scene</h3>
+                        <p>Loading the latest index structure for {selectedTable}…</p>
+                    </div>
+                ) : (
+                    <BPlusTreeScene
+                        treeData={treeData}
+                        treeQuery={treeQuery}
+                        onExpandTreeNode={onExpandTreeNode}
+                        selectedTable={selectedTable}
+                    />
+                )}
+                <div className="bt3d-legend">
+                    <div className="bt3d-legend-items">
+                        <span><i className="bt3d-legend-dot bt3d-dot-index" /> Internal routing node</span>
+                        <span><i className="bt3d-legend-dot bt3d-dot-leaf" /> Leaf page with records</span>
+                        <span><i className="bt3d-legend-dot bt3d-dot-route" /> Active query route</span>
+                    </div>
+                    <div className="bt3d-order-chip"><i className="fa-solid fa-code-branch" /> Order {treeData?.order || 4}</div>
+                </div>
+            </section>
+
+            <section className="bt3d-query-card">
+                <div className="bt3d-query-intro">
+                    <span className="bt3d-query-icon"><i className="fa-solid fa-route" /></span>
+                    <div>
+                        <span className="bt3d-card-kicker">TRACE A QUERY</span>
+                        <h2>See the route unfold</h2>
+                        <p>Search the index and watch the traversal light up in 3D.</p>
+                    </div>
+                </div>
+                {selectedTable && hasPrimaryKey ? (
+                    <div className="bt3d-query-workspace">
+                        <div className="bt3d-query-tabs" role="tablist" aria-label="Query type">
+                            <button type="button" role="tab" aria-selected={queryMode === 'point'} className={queryMode === 'point' ? 'is-selected' : ''} onClick={() => setQueryMode('point')}>
+                                <i className="fa-solid fa-bullseye" /> Point lookup
+                            </button>
+                            <button type="button" role="tab" aria-selected={queryMode === 'range'} className={queryMode === 'range' ? 'is-selected' : ''} onClick={() => setQueryMode('range')}>
+                                <i className="fa-solid fa-arrows-left-right-to-line" /> Range scan
+                            </button>
+                        </div>
+                        {queryMode === 'point' ? (
+                            <form className="bt3d-query-form" onSubmit={onPointQuery}>
+                                <label htmlFor="bt3d-search-key">Find a primary key</label>
+                                <div className="bt3d-query-input-row">
+                                    <div className="bt3d-input-shell"><i className="fa-solid fa-hashtag" /><input id="bt3d-search-key" type="number" value={searchKey} onChange={event => setSearchKey(event.target.value)} placeholder="e.g. 42" /></div>
+                                    <button className="bt3d-run-button" type="submit"><span>Trace lookup</span><i className="fa-solid fa-arrow-right" /></button>
+                                </div>
+                                {treeQuery?.type === 'point' && treeQuery.found !== undefined && (
+                                    <div className={`bt3d-result-note ${treeQuery.found ? 'is-found' : 'is-missing'}`}>
+                                        <i className={`fa-solid ${treeQuery.found ? 'fa-circle-check' : 'fa-circle-exclamation'}`} />
+                                        <span>{treeQuery.found ? `Key ${treeQuery.key} found in its leaf page.` : `Key ${treeQuery.key} not found. The route ends at its target leaf.`}</span>
+                                        {searchResult && <small>{Object.keys(searchResult).length} fields returned</small>}
+                                    </div>
+                                )}
+                            </form>
+                        ) : (
+                            <form className="bt3d-query-form" onSubmit={onRangeQuery}>
+                                <label>Scan a key range</label>
+                                <div className="bt3d-query-input-row">
+                                    <div className="bt3d-range-inputs">
+                                        <div className="bt3d-input-shell"><i className="fa-solid fa-arrow-down-1-9" /><input type="number" value={rangeLow} onChange={event => setRangeLow(event.target.value)} placeholder="From key" aria-label="Range start key" /></div>
+                                        <span className="bt3d-range-dash">to</span>
+                                        <div className="bt3d-input-shell"><i className="fa-solid fa-arrow-up-1-9" /><input type="number" value={rangeHigh} onChange={event => setRangeHigh(event.target.value)} placeholder="To key" aria-label="Range end key" /></div>
+                                    </div>
+                                    <button className="bt3d-run-button" type="submit"><span>Trace scan</span><i className="fa-solid fa-arrow-right" /></button>
+                                </div>
+                                {treeQuery?.type === 'range' && treeQuery.count !== undefined && (
+                                    <div className="bt3d-result-note is-found"><i className="fa-solid fa-circle-check" /><span>{treeQuery.truncated ? `Showing ${rangeResults.length} of ${treeQuery.count} matching records.` : `${treeQuery.count} matching record${treeQuery.count === 1 ? '' : 's'}.`}</span>
+                                        {!!rangeResults.length && <small>Keys: {rangeResults.slice(0, 7).map(row => row[primaryKeyColumn]).join(', ')}{rangeResults.length > 7 ? '…' : ''}</small>}
+                                    </div>
+                                )}
+                            </form>
+                        )}
+                    </div>
+                ) : (
+                    <div className="bt3d-query-locked"><i className="fa-solid fa-lock" /> Select an indexed table to run and trace queries.</div>
                 )}
             </section>
 
-            <section className="bg-white border border-table-border rounded-xl p-5 shadow-sm">
-                <div className="flex items-center justify-between gap-4 mb-4">
-                    <div><h3 className="font-bold text-base text-table-text">{selectedTable || 'Table'} B+ Tree</h3><p className="text-xs text-[#64748B] mt-1">Blue nodes route the search; green nodes contain indexed keys and record locations.</p></div>
-                    <div className="flex items-center gap-2 shrink-0">
-                        <div className="inline-flex items-center rounded-lg border border-table-border bg-white overflow-hidden">
-                            <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => changeZoom(zoom - 0.15)} disabled={zoom <= 0.35} className="px-3 py-2 text-sm font-bold text-table-text hover:bg-stone-50 disabled:opacity-40">−</button>
-                            <span className="min-w-14 text-center text-xs font-mono text-[#64748B]">{Math.round(zoom * 100)}%</span>
-                            <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => changeZoom(zoom + 0.15)} disabled={zoom >= 2.5} className="px-3 py-2 text-sm font-bold text-table-text hover:bg-stone-50 disabled:opacity-40">+</button>
-                        </div>
-                        <button type="button" onClick={() => changeZoom(1)} className="px-3 py-2 rounded-lg border border-table-border text-xs font-bold">Reset</button>
-                        <button type="button" disabled={!selectedTable} onClick={() => fetchTableData(selectedTable)} className="px-3 py-2 rounded-lg border border-table-border text-sm font-bold disabled:opacity-40"><i className="fa-solid fa-arrows-rotate mr-2"/>Refresh</button>
-                    </div>
-                </div>
-                <div
-                    ref={treeViewportRef}
-                    className="overflow-auto p-4 bg-[#F8FAFC] rounded-xl border border-table-border min-h-[180px] max-h-[72vh] cursor-grab active:cursor-grabbing"
-                >
-                    {!selectedTable ? <EmptyState>Select a table to inspect its index.</EmptyState>
-                        : !hasPrimaryKey ? <EmptyState>This table has no primary key index.</EmptyState>
-                        : treeData?.root ? <div ref={treeContentRef} className="w-max mx-auto py-4" style={{ zoom }}><TreeNode node={treeData.root} activeNodes={animatedNodes} queryStartedAt={treeQuery?.startedAt} onExpand={path => onExpandTreeNode(path)} /></div>
-                        : <EmptyState>This index is empty. Add records to see its structure.</EmptyState>}
-                </div>
+            <section className="bt3d-how-card">
+                <div className="bt3d-how-symbol"><i className="fa-solid fa-lightbulb" /></div>
+                <div><span className="bt3d-card-kicker">HOW TO EXPLORE</span><p>Drag to rotate the tree, scroll to move closer, or hold <kbd>Shift</kbd> while dragging to pan. Tap <strong>Load branch</strong> on a partial node to reveal more of the index.</p></div>
+                <div className="bt3d-how-index"><span className="bt3d-mini-node"><i /></span><span>Balanced at every level</span></div>
             </section>
         </div>
     );
-}
-
-function EmptyState({ children }) {
-    return <div className="min-h-[250px] flex flex-col items-center justify-center text-center text-sm text-[#64748B]"><i className="fa-solid fa-tree text-4xl mb-3 text-stone-300" />{children}</div>;
 }

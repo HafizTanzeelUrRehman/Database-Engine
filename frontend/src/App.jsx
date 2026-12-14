@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import Sidepane from './components/sidepane.jsx';
 import Navbar from './components/navbar.jsx';
 import RecordsTable from './components/RecordsTable.jsx';
-import BPlusTreeVisualizer from './components/BPlusTreeVisualizer.jsx';
 import ImportExport from './components/ImportExport.jsx';
 import BenchmarkAnalytics from './components/BenchmarkAnalytics.jsx';
 import ActivityLog from './components/ActivityLog.jsx';
@@ -14,15 +13,22 @@ import UsersModal from './components/UsersModal.jsx';
 const getDefaultApiBase = () => {
     const savedHost = sessionStorage.getItem('db_server_host');
     if (savedHost) {
-        if (typeof window !== 'undefined' && savedHost === `${window.location.hostname}:${window.location.port}`) {
+        const browserHost = typeof window !== 'undefined' ? window.location.hostname : '';
+        const browserPort = typeof window !== 'undefined' ? window.location.port : '';
+        const currentHost = `${browserHost}:${browserPort}`;
+        const devApiHost = `${browserHost}:8081`;
+        const staleViteHost = `${browserHost}:5173`;
+        if (savedHost === currentHost || (import.meta.env?.DEV && savedHost === devApiHost) || (browserPort === '8081' && savedHost === staleViteHost)) {
             return '/api';
         }
         return `http://${savedHost}/api`;
     }
     if (import.meta.env?.VITE_API_BASE) return import.meta.env.VITE_API_BASE;
     if (typeof window !== 'undefined' && window.location.port) return '/api';
-    return 'http://localhost:8080/api';
+    return 'http://localhost:8081/api';
 };
+
+const BPlusTreeVisualizer = React.lazy(() => import('./components/BPlusTreeVisualizer.jsx'));
 
 async function safeParseJson(res) {
     if (!res) return null;
@@ -808,30 +814,32 @@ export default function App() {
 
                     {/* TAB: Index Explorer with query path visualization */}
                     {activeTab === "tree" && (
-                        <BPlusTreeVisualizer
-                            treeData={treeData}
-                            selectedTable={indexTable || selectedTable}
-                            tables={tables}
-                            onTableChange={(table) => {
-                                setIndexTable(table);
-                                setTreeQuery(null);
-                                setSearchResult(null);
-                                setRangeResults([]);
-                            }}
-                            fetchTableData={fetchTreeData}
-                            onExpandTreeNode={(path) => fetchTreeData(indexTable || selectedTable, { path })}
-                            searchKey={searchKey}
-                            setSearchKey={setSearchKey}
-                            onPointQuery={(event) => handleSearch(event, indexTable || selectedTable)}
-                            searchResult={searchResult}
-                            rangeLow={rangeLow}
-                            setRangeLow={setRangeLow}
-                            rangeHigh={rangeHigh}
-                            setRangeHigh={setRangeHigh}
-                            onRangeQuery={(event) => handleRangeSearch(event, indexTable || selectedTable)}
-                            rangeResults={rangeResults}
-                            treeQuery={treeQuery}
-                        />
+                        <React.Suspense fallback={<div className="min-h-[420px] flex items-center justify-center text-sm text-slate-500"><i className="fa-solid fa-cube mr-2 text-sky-600 animate-pulse" />Loading interactive index explorer…</div>}>
+                            <BPlusTreeVisualizer
+                                treeData={treeData}
+                                selectedTable={indexTable || selectedTable}
+                                tables={tables}
+                                onTableChange={(table) => {
+                                    setIndexTable(table);
+                                    setTreeQuery(null);
+                                    setSearchResult(null);
+                                    setRangeResults([]);
+                                }}
+                                fetchTableData={fetchTreeData}
+                                onExpandTreeNode={(path) => fetchTreeData(indexTable || selectedTable, { path })}
+                                searchKey={searchKey}
+                                setSearchKey={setSearchKey}
+                                onPointQuery={(event) => handleSearch(event, indexTable || selectedTable)}
+                                searchResult={searchResult}
+                                rangeLow={rangeLow}
+                                setRangeLow={setRangeLow}
+                                rangeHigh={rangeHigh}
+                                setRangeHigh={setRangeHigh}
+                                onRangeQuery={(event) => handleRangeSearch(event, indexTable || selectedTable)}
+                                rangeResults={rangeResults}
+                                treeQuery={treeQuery}
+                            />
+                        </React.Suspense>
                     )}
 
                     {/* TAB: JSON Import / Export */}

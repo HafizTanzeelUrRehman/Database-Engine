@@ -5,12 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "start:app": "npm run build && cmake -S ..\\backend -B ..\\backend\\build -G \"MinGW Makefiles\" \"-DCMAKE_EXE_LINKER_FLAGS=-static -static-libgcc -static-libstdc++\" && cmake --build ..\\backend\\build --target server -j 4 && cd .. && backend\\build\\server.exe 8081",
     "build": "vite build",
     "preview": "vite preview"
   },
   "dependencies": {
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",

@@ -1,8 +1,25 @@
 import React, { useState, useEffect } from 'react';
 
-const DEFAULT_HOST = typeof window !== 'undefined'
-    ? `${window.location.hostname}:${window.location.port || '8080'}`
-    : 'localhost:8080';
+const getDefaultHost = () => {
+    if (typeof window === 'undefined') return 'localhost:8080';
+    const hostname = window.location.hostname || 'localhost';
+    const currentPort = window.location.port;
+    // Vite hosts the UI on 5173; the database API uses the free local port 8081.
+    return `${hostname}:${currentPort === '5173' ? '8081' : (currentPort || '8081')}`;
+};
+
+const DEFAULT_HOST = getDefaultHost();
+
+function getSavedHost() {
+    const savedHost = sessionStorage.getItem('db_server_host');
+    const oldDevHost = `${window.location.hostname}:5173`;
+    if (savedHost === oldDevHost) {
+        const correctedHost = `${window.location.hostname}:${window.location.port === '5173' ? '8081' : (window.location.port || '8081')}`;
+        sessionStorage.setItem('db_server_host', correctedHost);
+        return correctedHost;
+    }
+    return savedHost || DEFAULT_HOST;
+}
 
 export default function LoginPage({
     setupRequired,
@@ -13,7 +30,7 @@ export default function LoginPage({
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
-    const [serverHost, setServerHost] = useState(() => sessionStorage.getItem('db_server_host') || DEFAULT_HOST);
+    const [serverHost, setServerHost] = useState(getSavedHost);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [successMsg, setSuccessMsg] = useState('');
@@ -26,8 +43,10 @@ export default function LoginPage({
 
     const getApiBase = () => {
         const host = serverHost.trim() || DEFAULT_HOST;
-        // If we're on the same host:port, use relative path
-        if (typeof window !== 'undefined' && host === `${window.location.hostname}:${window.location.port}`) {
+        const currentHost = `${window.location.hostname}:${window.location.port}`;
+        const devApiHost = `${window.location.hostname}:8081`;
+        // Use Vite's proxy during development and the same-origin API in production.
+        if (host === currentHost || (import.meta.env.DEV && host === devApiHost)) {
             return '/api';
         }
         return `http://${host}/api`;
@@ -161,12 +180,12 @@ export default function LoginPage({
                                 type="text"
                                 value={serverHost}
                                 onChange={(e) => setServerHost(e.target.value)}
-                                placeholder="localhost:8080"
+                                placeholder="localhost:8081"
                                 className="w-full bg-[#F1F5F9] text-[#1E293B] border border-[#E2E8F0] rounded-xl pl-9 pr-3.5 py-2.5 text-xs font-semibold outline-none focus:border-[#C19A6B] focus:ring-1 focus:ring-[#C19A6B] transition font-mono"
                             />
                             <i className="fa-solid fa-server absolute left-3 top-3 text-xs text-[#64748B]"></i>
                         </div>
-                        <p className="text-[10px] text-[#94A3B8] mt-1">host:port of the database server (e.g. localhost:8080, 192.168.1.5:8081)</p>
+                        <p className="text-[10px] text-[#94A3B8] mt-1">host:port of the database server (e.g. localhost:8081)</p>
                     </div>
 
                     <div>
