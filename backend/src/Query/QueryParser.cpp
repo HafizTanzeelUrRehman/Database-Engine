@@ -9,10 +9,221 @@
 #include <thread>
 #include <mutex>
 #include <unordered_map>
+#include <unordered_set>
 
 using namespace std;
 
 namespace {
+string normalize_sql_whitespace(const string& sql) {
+    string normalized;
+    normalized.reserve(sql.size());
+    bool in_quote = false;
+    char quote = 0;
+    bool pending_space = false;
+    for (size_t i = 0; i < sql.size(); ++i) {
+        char c = sql[i];
+        if (in_quote) {
+            normalized += c;
+            if (c == quote && (i == 0 || sql[i - 1] != '\\')) in_quote = false;
+            continue;
+        }
+        if (c == '\'' || c == '"') {
+            if (pending_space && !normalized.empty()) normalized += ' ';
+            pending_space = false;
+            in_quote = true;
+            quote = c;
+            normalized += c;
+        } else if (isspace(static_cast<unsigned char>(c))) {
+            pending_space = true;
+        } else {
+            if (pending_space && !normalized.empty()) normalized += ' ';
+            pending_space = false;
+            normalized += c;
+        }
+    }
+    return normalized;
+}
+
+string field_json_value(Field field) {
+    if (field.get_is_null()) return "null";
+    ostringstream out;
+    switch (field.get_field_type()) {
+        case FieldType::TYPE_INT: out << field.get_value_int(); break;
+        case FieldType::TYPE_DOUBLE: out << setprecision(15) << field.get_value_double(); break;
+        case FieldType::TYPE_BOOL: out << (field.get_value_bool() ? "true" : "false"); break;
+        case FieldType::TYPE_STRING: {
+            out << '"';
+            for (char c : field.get_value_string()) {
+                if (c == '"' || c == '\\') out << '\\';
+                if (static_cast<unsigned char>(c) >= 0x20) out << c;
+            }
+            out << '"';
+            break;
+        }
+    }
+    return out.str();
+}
+
+string field_key(Field field) {
+    switch (field.get_field_type()) {
+        case FieldType::TYPE_INT: return "i:" + to_string(field.get_value_int());
+        case FieldType::TYPE_DOUBLE: return "d:" + to_string(field.get_value_double());
+        case FieldType::TYPE_BOOL: return field.get_value_bool() ? "b:1" : "b:0";
+        case FieldType::TYPE_STRING: return "s:" + field.get_value_string();
+    }
+    return "null";
+}
+
+string sql_upper(string value) {
+    transform(value.begin(), value.end(), value.begin(), [](unsigned char c) { return static_cast<char>(toupper(c)); });
+    return value;
+}
+
+size_t find_top_level_keyword(const string& sql, const string& keyword) {
+    int depth = 0; char quote = 0;
+    for (size_t i = 0; i + keyword.size() <= sql.size(); ++i) {
+        char c = sql[i];
+        if (quote) { if (c == quote && (i == 0 || sql[i - 1] != '\\')) quote = 0; continue; }
+        if (c == '\'' || c == '"') { quote = c; continue; }
+        if (c == '(') { ++depth; continue; }
+        if (c == ')') { depth = max(0, depth - 1); continue; }
+        if (depth == 0 && sql_upper(sql.substr(i, keyword.size())) == keyword) return i;
+    }
+    return string::npos;
+}
+
+vector<string> json_array_items(const string& json) {
+    vector<string> items; bool quoted = false, escaped = false; int depth = 0; size_t start = string::npos;
+    for (size_t i = 0; i < json.size(); ++i) {
+        char c = json[i];
+        if (quoted) { if (escaped) escaped = false; else if (c == '\\') escaped = true; else if (c == '"') quoted = false; continue; }
+        if (c == '"') { quoted = true; continue; }
+        if (c == '{') { if (depth++ == 0) start = i; }
+        else if (c == '}' && depth > 0 && --depth == 0 && start != string::npos) { items.push_back(json.substr(start, i - start + 1)); start = string::npos; }
+    }
+    return items;
+}
+
+class BooleanWhere {
+    vector<string> tokens;
+    size_t pos{0};
+    bool valid{true};
+    Tuple* tuple{nullptr};
+    const vector<ColumnDef>* columns{nullptr};
+
+    static bool is_keyword(const string& token, const string& keyword) { return sql_upper(token) == keyword; }
+    static string literal_value(const string& token) {
+        if (token.size() >= 2 && (token.front() == '\'' || token.front() == '"') && token.back() == token.front())
+            return token.substr(1, token.size() - 2);
+        return token;
+    }
+    bool known_column(string name) const {
+        size_t dot = name.rfind('.'); if (dot != string::npos) name = name.substr(dot + 1);
+        for (const auto& column : *columns) if (sql_upper(column.name) == sql_upper(name)) return true;
+        return false;
+    }
+    bool value_for(const string& token, string& value, FieldType& type, bool& is_null) {
+        string name = token;
+        size_t dot = name.rfind('.'); if (dot != string::npos) name = name.substr(dot + 1);
+        for (size_t i = 0; i < columns->size(); ++i) {
+            if (sql_upper((*columns)[i].name) != sql_upper(name)) continue;
+            Field field = tuple->get_field(static_cast<int>(i));
+            type = field.get_field_type(); is_null = field.get_is_null();
+            if (is_null) { value.clear(); return true; }
+            switch (type) {
+                case FieldType::TYPE_INT: value = to_string(field.get_value_int()); break;
+                case FieldType::TYPE_DOUBLE: value = to_string(field.get_value_double()); break;
+                case FieldType::TYPE_BOOL: value = field.get_value_bool() ? "true" : "false"; break;
+                case FieldType::TYPE_STRING: value = field.get_value_string(); break;
+            }
+            return true;
+        }
+        value = literal_value(token); is_null = sql_upper(token) == "NULL";
+        if (sql_upper(token) == "TRUE" || sql_upper(token) == "FALSE") { type = FieldType::TYPE_BOOL; value = sql_upper(token) == "TRUE" ? "true" : "false"; return true; }
+        type = (token.size() && (token.front() == '\'' || token.front() == '"')) ? FieldType::TYPE_STRING : FieldType::TYPE_DOUBLE;
+        if (type == FieldType::TYPE_DOUBLE) {
+            try { size_t used = 0; stod(value, &used); if (used != value.size()) type = FieldType::TYPE_STRING; }
+            catch (...) { type = FieldType::TYPE_STRING; }
+        }
+        return true;
+    }
+    static bool like_match(const string& value, const string& pattern) {
+        size_t v = 0, p = 0, star = string::npos, retry = 0;
+        while (v < value.size()) {
+            if (p < pattern.size() && (pattern[p] == '_' || pattern[p] == value[v])) { ++p; ++v; }
+            else if (p < pattern.size() && pattern[p] == '%') { star = p++; retry = v; }
+            else if (star != string::npos) { p = star + 1; v = ++retry; }
+            else return false;
+        }
+        while (p < pattern.size() && pattern[p] == '%') ++p;
+        return p == pattern.size();
+    }
+    bool expression() { bool value = conjunction(); while (pos < tokens.size() && is_keyword(tokens[pos], "OR")) { ++pos; bool rhs = conjunction(); value = value || rhs; } return value; }
+    bool conjunction() { bool value = negation(); while (pos < tokens.size() && is_keyword(tokens[pos], "AND")) { ++pos; bool rhs = negation(); value = value && rhs; } return value; }
+    bool negation() { if (pos < tokens.size() && is_keyword(tokens[pos], "NOT")) { ++pos; return !negation(); } if (pos < tokens.size() && tokens[pos] == "(") { ++pos; bool v = expression(); if (pos >= tokens.size() || tokens[pos] != ")") valid = false; else ++pos; return v; } return predicate(); }
+    bool predicate() {
+        if (pos >= tokens.size()) { valid = false; return false; }
+        string lhs = tokens[pos++]; string left; FieldType left_type; bool left_null = false;
+        if (!known_column(lhs)) { valid = false; return false; }
+        value_for(lhs, left, left_type, left_null);
+        if (pos < tokens.size() && is_keyword(tokens[pos], "IS")) {
+            ++pos; bool negate = pos < tokens.size() && is_keyword(tokens[pos], "NOT"); if (negate) ++pos;
+            if (pos >= tokens.size() || !is_keyword(tokens[pos++], "NULL")) { valid = false; return false; }
+            return negate ? !left_null : left_null;
+        }
+        bool negate = false;
+        if (pos < tokens.size() && is_keyword(tokens[pos], "NOT")) { ++pos; negate = true; }
+        if (pos < tokens.size() && is_keyword(tokens[pos], "IN")) {
+            ++pos; if (pos >= tokens.size() || tokens[pos++] != "(") { valid = false; return false; }
+            bool found = false;
+            while (pos < tokens.size() && tokens[pos] != ")") { string candidate; FieldType type; bool null_value = false; value_for(tokens[pos++], candidate, type, null_value); bool equal = left == candidate;
+                if (!left_null && !null_value && left_type != FieldType::TYPE_STRING && type != FieldType::TYPE_STRING) { try { equal = stod(left) == stod(candidate); } catch (...) {} }
+                if (!left_null && !null_value && equal) found = true; if (pos < tokens.size() && tokens[pos] == ",") ++pos; else if (pos < tokens.size() && tokens[pos] != ")") { valid = false; return false; } }
+            if (pos >= tokens.size()) { valid = false; return false; } ++pos; return negate ? !found : found;
+        }
+        if (pos < tokens.size() && is_keyword(tokens[pos], "LIKE")) {
+            ++pos; if (pos >= tokens.size()) { valid = false; return false; } bool result = like_match(left, literal_value(tokens[pos++])); return negate ? !result : result;
+        }
+        if (negate) { valid = false; return false; }
+        if (pos < tokens.size() && is_keyword(tokens[pos], "BETWEEN")) {
+            ++pos; if (pos + 2 >= tokens.size()) { valid = false; return false; }
+            string low = literal_value(tokens[pos++]); if (!is_keyword(tokens[pos++], "AND")) { valid = false; return false; } string high = literal_value(tokens[pos++]);
+            try { double n = stod(left); return n >= stod(low) && n <= stod(high); } catch (...) { return left >= low && left <= high; }
+        }
+        if (pos >= tokens.size()) { valid = false; return false; }
+        string op = tokens[pos++]; if (pos >= tokens.size()) { valid = false; return false; }
+        string right; FieldType right_type; bool right_null = false; value_for(tokens[pos++], right, right_type, right_null);
+        if (left_null || right_null) return op == "=" ? left_null && right_null : (op == "!=" || op == "<>") ? left_null != right_null : false;
+        int comparison = 0;
+        if (left_type == FieldType::TYPE_BOOL && right_type == FieldType::TYPE_BOOL) comparison = left == right ? 0 : left == "false" ? -1 : 1;
+        else if (left_type != FieldType::TYPE_STRING && right_type != FieldType::TYPE_STRING) {
+            try { double a = stod(left), b = stod(right); comparison = a < b ? -1 : a > b ? 1 : 0; }
+            catch (...) { comparison = left.compare(right); }
+        } else comparison = left.compare(right);
+        if (op == "=" || op == "==") return comparison == 0;
+        if (op == "!=" || op == "<>") return comparison != 0;
+        if (op == "<") return comparison < 0; if (op == ">") return comparison > 0;
+        if (op == "<=") return comparison <= 0; if (op == ">=") return comparison >= 0;
+        valid = false; return false;
+    }
+public:
+    BooleanWhere(const string& condition, Tuple& row, const vector<ColumnDef>& schema) : tuple(&row), columns(&schema) {
+        string current; char quote = 0;
+        for (size_t i = 0; i < condition.size(); ++i) {
+            char c = condition[i];
+            if (quote) { current += c; if (c == quote && (i == 0 || condition[i - 1] != '\\')) quote = 0; continue; }
+            if (c == '\'' || c == '"') { quote = c; current += c; continue; }
+            if (isspace(static_cast<unsigned char>(c))) { if (!current.empty()) { tokens.push_back(current); current.clear(); } continue; }
+            if (c == '(' || c == ')' || c == ',') { if (!current.empty()) { tokens.push_back(current); current.clear(); } tokens.emplace_back(1, c); continue; }
+            if (c == '=' || c == '<' || c == '>' || c == '!') { if (!current.empty()) { tokens.push_back(current); current.clear(); } string op(1, c); if (i + 1 < condition.size() && (condition[i + 1] == '=' || (c == '<' && condition[i + 1] == '>'))) op += condition[++i]; tokens.push_back(op); continue; }
+            current += c;
+        }
+        if (!current.empty()) tokens.push_back(current);
+    }
+    bool evaluate() { bool result = expression(); if (pos != tokens.size()) valid = false; return valid && result; }
+    bool is_valid() const { return valid; }
+};
+
 struct OptimizerPlan {
     bool use_primary_index{false};
     double estimated_rows{0};
@@ -147,7 +358,7 @@ vector<string> QueryParser::split_tokens(const string& sql) {
 // ==================== Main Execute ====================
 
 QueryResult QueryParser::execute(const string& sql, const string& client_id) {
-    string trimmed = trim(sql);
+    string trimmed = trim(normalize_sql_whitespace(sql));
     if (trimmed.empty()) {
         return {false, "Empty query", "", 0};
     }
@@ -741,6 +952,195 @@ QueryResult QueryParser::exec_explain(const string& sql) {
 QueryResult QueryParser::exec_select(const string& sql) {
     string upper = to_upper(sql);
 
+    size_t union_pos = find_top_level_keyword(upper, " UNION ");
+    if (union_pos != string::npos) {
+        QueryResult left = exec_select(trim(sql.substr(0, union_pos)));
+        if (!left.success) return left;
+        string right_sql = trim(sql.substr(union_pos + 7));
+        bool union_all = false;
+        if (to_upper(right_sql).rfind("ALL ", 0) == 0) { union_all = true; right_sql = trim(right_sql.substr(4)); }
+        else if (to_upper(right_sql).rfind("DISTINCT ", 0) == 0) right_sql = trim(right_sql.substr(9));
+        QueryResult right = exec_select(right_sql);
+        if (!right.success) return right;
+        vector<string> rows = json_array_items(left.json_data);
+        vector<string> right_rows = json_array_items(right.json_data);
+        unordered_set<string> seen(rows.begin(), rows.end());
+        for (const auto& row : right_rows) if (union_all || seen.insert(row).second) rows.push_back(row);
+        ostringstream json; json << "[";
+        for (size_t i = 0; i < rows.size(); ++i) { if (i) json << ","; json << rows[i]; }
+        json << "]";
+        return {true, to_string(rows.size()) + " row(s) returned by UNION.", json.str(), static_cast<int>(rows.size()), left.rows_scanned + right.rows_scanned};
+    }
+
+    // INNER JOIN with an equality predicate. Qualified projections avoid ambiguous names.
+    if (upper.find(" JOIN ") != string::npos) {
+        regex join_re(R"(^\s*SELECT\s+(.+?)\s+FROM\s+(\w+)(?:\s+(?:AS\s+)?(\w+))?\s+JOIN\s+(\w+)(?:\s+(?:AS\s+)?(\w+))?\s+ON\s+(\w+)\.(\w+)\s*=\s*(\w+)\.(\w+)\s*;?\s*$)", regex::icase);
+        smatch m;
+        if (!regex_match(sql, m, join_re)) return {false, "JOIN syntax: SELECT a.col, b.col FROM table_a a JOIN table_b b ON a.key = b.key", "", 0};
+        string projection = trim(m[1]), left_name = m[2], left_alias = m[3], right_name = m[4], right_alias = m[5];
+        string left_ref = m[6], left_key = m[7], right_ref = m[8], right_key = m[9];
+        if (left_alias.empty()) left_alias = left_name;
+        if (right_alias.empty()) right_alias = right_name;
+        Table* left = catalog->get_table(left_name); Table* right = catalog->get_table(right_name);
+        if (!left || !right) return {false, "JOIN table not found", "", 0};
+        auto find_column = [](Table* table, const string& name) {
+            auto cols = table->get_schema().get_columns();
+            for (size_t i = 0; i < cols.size(); ++i) if (to_upper(cols[i].name) == to_upper(name)) return static_cast<int>(i);
+            return -1;
+        };
+        bool key_on_left = to_upper(left_ref) == to_upper(left_alias) || to_upper(left_ref) == to_upper(left_name);
+        bool key_on_right = to_upper(right_ref) == to_upper(right_alias) || to_upper(right_ref) == to_upper(right_name);
+        if (!key_on_left || !key_on_right) return {false, "JOIN ON must compare one column from each joined table", "", 0};
+        int li = find_column(left, left_key), ri = find_column(right, right_key);
+        if (li < 0 || ri < 0) return {false, "JOIN key column not found", "", 0};
+        struct Projection { bool left; int index; string name; };
+        vector<Projection> selected;
+        auto add_projection = [&](bool is_left, string col) -> bool {
+            string alias;
+            size_t as_pos = to_upper(col).find(" AS ");
+            if (as_pos != string::npos) { alias = trim(col.substr(as_pos + 4)); col = trim(col.substr(0, as_pos)); }
+            size_t dot = col.find('.');
+            if (dot == string::npos) return false;
+            string ref = trim(col.substr(0, dot)), name = trim(col.substr(dot + 1));
+            if (to_upper(ref) != to_upper(is_left ? left_alias : right_alias) && to_upper(ref) != to_upper(is_left ? left_name : right_name)) return false;
+            int index = find_column(is_left ? left : right, name);
+            if (index < 0) return false;
+            selected.push_back({is_left, index, alias.empty() ? ref + "." + name : alias});
+            return true;
+        };
+        if (projection == "*") {
+            for (const auto& c : left->get_schema().get_columns()) selected.push_back({true, find_column(left, c.name), left_alias + "." + c.name});
+            for (const auto& c : right->get_schema().get_columns()) selected.push_back({false, find_column(right, c.name), right_alias + "." + c.name});
+        } else {
+            stringstream list(projection); string item;
+            while (getline(list, item, ',')) if (!add_projection(true, trim(item)) && !add_projection(false, trim(item))) return {false, "JOIN projections must use qualified columns such as a.id", "", 0};
+        }
+        auto left_rows = left->scan_all(), right_rows = right->scan_all();
+        ostringstream out; out << "["; size_t count = 0;
+        for (auto& a : left_rows) for (auto& b : right_rows) {
+            if (field_key(a.get_field(li)) != field_key(b.get_field(ri))) continue;
+            if (count++) out << ","; out << "{";
+            for (size_t i = 0; i < selected.size(); ++i) {
+                if (i) out << ","; const auto& p = selected[i];
+                out << "\"" << p.name << "\":" << field_json_value((p.left ? a : b).get_field(p.index));
+            }
+            out << "}";
+        }
+        out << "]";
+        return {true, to_string(count) + " joined row(s) returned.", out.str(), static_cast<int>(count), static_cast<int>(left_rows.size() + right_rows.size())};
+    }
+
+    // GROUP BY supports COUNT, SUM and AVG over a single grouping column.
+    size_t group_pos = upper.find(" GROUP BY ");
+    if (group_pos != string::npos) {
+        size_t from_pos = upper.find(" FROM ");
+        if (from_pos == string::npos || group_pos < from_pos) return {false, "Syntax error: Expected FROM before GROUP BY", "", 0};
+        string select_part = trim(sql.substr(6, from_pos - 6));
+        string table_part = trim(sql.substr(from_pos + 6, group_pos - from_pos - 6));
+        string table_name = table_part.substr(0, table_part.find_first_of(" \t\r\n"));
+        string where_expression;
+        size_t source_where_pos = to_upper(table_part).find(" WHERE ");
+        if (source_where_pos != string::npos) where_expression = trim(table_part.substr(source_where_pos + 7));
+        string group_tail = trim(sql.substr(group_pos + 10));
+        string group_col = group_tail.substr(0, group_tail.find_first_of("; \t\r\n"));
+        string group_suffix = trim(group_tail.substr(group_col.size()));
+        size_t having_pos = to_upper(group_suffix).find("HAVING ");
+        string having_condition;
+        if (having_pos != string::npos) {
+            having_condition = trim(group_suffix.substr(having_pos + 7));
+            size_t clause_end = to_upper(having_condition).find(" ORDER BY ");
+            if (clause_end != string::npos) having_condition = trim(having_condition.substr(0, clause_end));
+        }
+        Table* table = catalog->get_table(table_name);
+        if (!table) return {false, "Table '" + table_name + "' not found", "", 0};
+        auto cols = table->get_schema().get_columns(); int group_idx = -1;
+        for (size_t i = 0; i < cols.size(); ++i) if (to_upper(cols[i].name) == to_upper(group_col)) group_idx = static_cast<int>(i);
+        if (group_idx < 0) return {false, "GROUP BY column '" + group_col + "' not found", "", 0};
+        struct Agg { string fn, col, alias; int idx{-1}; };
+        vector<Agg> aggs; stringstream select_list(select_part); string expression;
+        while (getline(select_list, expression, ',')) {
+            expression = trim(expression); size_t open = expression.find('('), close = expression.find(')');
+            if (open == string::npos || close == string::npos || close < open) continue;
+            string fn = to_upper(trim(expression.substr(0, open))), col = trim(expression.substr(open + 1, close - open - 1));
+            if (fn != "COUNT" && fn != "SUM" && fn != "AVG") return {false, "GROUP BY supports COUNT, SUM and AVG", "", 0};
+            string alias = fn + "(" + col + ")"; size_t as_pos = to_upper(expression).find(" AS ");
+            if (as_pos != string::npos) alias = trim(expression.substr(as_pos + 4));
+            int index = -1;
+            if (col != "*") for (size_t i = 0; i < cols.size(); ++i) if (to_upper(cols[i].name) == to_upper(col)) index = static_cast<int>(i);
+            if (col != "*" && index < 0) return {false, "Aggregate column '" + col + "' not found", "", 0};
+            if ((fn == "SUM" || fn == "AVG") && index < 0) return {false, fn + " requires a column name", "", 0};
+            if ((fn == "SUM" || fn == "AVG") && cols[index].type != FieldType::TYPE_INT && cols[index].type != FieldType::TYPE_DOUBLE) return {false, fn + " requires a numeric column", "", 0};
+            aggs.push_back({fn, col, alias, index});
+        }
+        if (aggs.empty()) return {false, "Add COUNT, SUM or AVG to the SELECT list", "", 0};
+        struct Group { Field key; vector<double> sums; vector<size_t> counts; Group(Field f, size_t n) : key(f), sums(n), counts(n) {} };
+        vector<Group> groups; unordered_map<string, size_t> indices; auto rows = table->scan_all();
+        for (auto& row : rows) {
+            if (!where_expression.empty()) {
+                BooleanWhere where(where_expression, row, cols);
+                if (!where.evaluate()) { if (!where.is_valid()) return {false, "Invalid WHERE expression or unknown column", "", 0}; continue; }
+            }
+            Field key = row.get_field(group_idx); string encoded = field_key(key); auto found = indices.find(encoded);
+            if (found == indices.end()) { indices[encoded] = groups.size(); groups.emplace_back(key, aggs.size()); found = indices.find(encoded); }
+            Group& g = groups[found->second];
+            for (size_t i = 0; i < aggs.size(); ++i) { const auto& a = aggs[i]; if (a.fn == "COUNT") { if (a.col == "*" || !row.get_field(a.idx).get_is_null()) ++g.counts[i]; }
+                else { Field f = row.get_field(a.idx); if (f.get_is_null()) continue; g.sums[i] += f.get_field_type() == FieldType::TYPE_INT ? f.get_value_int() : f.get_value_double(); ++g.counts[i]; } }
+        }
+        int having_agg = -1; string having_op; double having_value = 0;
+        if (!having_condition.empty()) {
+            smatch match;
+            regex having_re(R"(^\s*(COUNT|SUM|AVG)\s*\(\s*(\*|[A-Za-z_][A-Za-z0-9_]*)\s*\)\s*(>=|<=|<>|!=|=|>|<)\s*(-?[0-9]+(?:\.[0-9]+)?)\s*;?\s*$)", regex::icase);
+            if (!regex_match(having_condition, match, having_re)) return {false, "HAVING supports a single COUNT/SUM/AVG comparison, e.g. HAVING COUNT(*) > 1", "", 0};
+            string fn = to_upper(match[1]), column = to_upper(match[2]); having_op = match[3]; having_value = stod(match[4]);
+            for (size_t i = 0; i < aggs.size(); ++i) if (aggs[i].fn == fn && to_upper(aggs[i].col) == column) having_agg = static_cast<int>(i);
+            if (having_agg < 0) return {false, "HAVING aggregate must also appear in SELECT", "", 0};
+        }
+        auto passes_having = [&](const Group& group) {
+            if (having_agg < 0) return true;
+            const auto& agg = aggs[having_agg];
+            double value = agg.fn == "COUNT" ? static_cast<double>(group.counts[having_agg]) :
+                (agg.fn == "AVG" && group.counts[having_agg] ? group.sums[having_agg] / group.counts[having_agg] : group.sums[having_agg]);
+            if (having_op == "=") return value == having_value; if (having_op == "!=" || having_op == "<>") return value != having_value;
+            if (having_op == ">") return value > having_value; if (having_op == "<") return value < having_value;
+            if (having_op == ">=") return value >= having_value; return value <= having_value;
+        };
+        vector<size_t> group_order;
+        for (size_t i = 0; i < groups.size(); ++i) if (passes_having(groups[i])) group_order.push_back(i);
+        size_t grouped_order_pos = to_upper(group_suffix).find("ORDER BY ");
+        if (grouped_order_pos != string::npos) {
+            string order_clause = trim(group_suffix.substr(grouped_order_pos + 9));
+            size_t tail = to_upper(order_clause).find(" LIMIT "); if (tail == string::npos) tail = to_upper(order_clause).find(" OFFSET ");
+            if (tail != string::npos) order_clause = trim(order_clause.substr(0, tail));
+            auto order_tokens = split_tokens(order_clause);
+            if (order_tokens.empty() || to_upper(order_tokens[0]) != to_upper(group_col)) return {false, "Grouped ORDER BY currently supports the GROUP BY column", "", 0};
+            bool descending = order_tokens.size() > 1 && to_upper(order_tokens[1]) == "DESC";
+            sort(group_order.begin(), group_order.end(), [&](size_t a, size_t b) {
+                Field left = groups[a].key, right = groups[b].key; int cmp = 0;
+                if (left.get_is_null() || right.get_is_null()) cmp = left.get_is_null() == right.get_is_null() ? 0 : left.get_is_null() ? -1 : 1;
+                else if (left.get_field_type() == FieldType::TYPE_INT) cmp = left.get_value_int() < right.get_value_int() ? -1 : left.get_value_int() > right.get_value_int() ? 1 : 0;
+                else if (left.get_field_type() == FieldType::TYPE_DOUBLE) cmp = left.get_value_double() < right.get_value_double() ? -1 : left.get_value_double() > right.get_value_double() ? 1 : 0;
+                else if (left.get_field_type() == FieldType::TYPE_BOOL) cmp = left.get_value_bool() == right.get_value_bool() ? 0 : left.get_value_bool() ? 1 : -1;
+                else cmp = left.get_value_string().compare(right.get_value_string());
+                return descending ? cmp > 0 : cmp < 0;
+            });
+        }
+        int group_offset = 0, group_limit = -1;
+        size_t group_limit_pos = to_upper(group_suffix).find("LIMIT ");
+        if (group_limit_pos != string::npos) { try { group_limit = stoi(trim(group_suffix.substr(group_limit_pos + 6))); } catch (...) { return {false, "Invalid GROUP BY LIMIT value", "", 0}; } }
+        size_t group_offset_pos = to_upper(group_suffix).find("OFFSET ");
+        if (group_offset_pos != string::npos) { try { group_offset = max(0, stoi(trim(group_suffix.substr(group_offset_pos + 7)))); } catch (...) { return {false, "Invalid GROUP BY OFFSET value", "", 0}; } }
+        if (group_offset > 0 && static_cast<size_t>(group_offset) < group_order.size()) group_order.erase(group_order.begin(), group_order.begin() + group_offset);
+        else if (group_offset > 0) group_order.clear();
+        if (group_limit >= 0 && group_order.size() > static_cast<size_t>(group_limit)) group_order.resize(group_limit);
+        ostringstream out; out << "["; size_t returned_groups = 0;
+        for (size_t gi : group_order) { if (returned_groups++) out << ","; out << "{\"" << cols[group_idx].name << "\":" << field_json_value(groups[gi].key);
+            for (size_t i = 0; i < aggs.size(); ++i) { const auto& a = aggs[i]; double value = a.fn == "COUNT" ? static_cast<double>(groups[gi].counts[i]) : (a.fn == "AVG" && groups[gi].counts[i] ? groups[gi].sums[i] / groups[gi].counts[i] : groups[gi].sums[i]);
+                out << ",\"" << a.alias << "\":" << setprecision(15) << value; }
+            out << "}"; }
+        out << "]";
+        return {true, to_string(returned_groups) + " group(s) returned.", out.str(), static_cast<int>(returned_groups), static_cast<int>(rows.size())};
+    }
+
     // Check for COUNT(*)
     bool is_count = (upper.find("COUNT(*)") != string::npos || upper.find("COUNT( * )") != string::npos);
 
@@ -752,6 +1152,11 @@ QueryResult QueryParser::exec_select(const string& sql) {
 
     // Extract selected columns
     string select_part = trim(sql.substr(6, from_pos - 6));
+    bool distinct_rows = false;
+    if (to_upper(select_part).rfind("DISTINCT ", 0) == 0) {
+        distinct_rows = true;
+        select_part = trim(select_part.substr(9));
+    }
     bool select_all = (trim(select_part) == "*" || is_count);
     vector<string> select_cols;
     if (!select_all && !is_count) {
@@ -781,24 +1186,35 @@ QueryResult QueryParser::exec_select(const string& sql) {
 
     // Parse WHERE
     WhereClause wc;
+    string where_expression;
+    bool complex_where = false;
     string remaining_after_where;
     string upper_after = to_upper(after_from);
     size_t where_pos = upper_after.find("WHERE ");
     if (where_pos != string::npos) {
         string where_str = after_from.substr(where_pos + 6);
-        // Find ORDER BY or LIMIT to bound the WHERE clause
+        // Stop WHERE at the next supported SELECT clause.
         string upper_where = to_upper(where_str);
         size_t bound = string::npos;
-        size_t ob_pos = upper_where.find(" ORDER ");
-        size_t lim_pos = upper_where.find(" LIMIT ");
-        if (ob_pos != string::npos) bound = ob_pos;
-        if (lim_pos != string::npos && (bound == string::npos || lim_pos < bound)) bound = lim_pos;
+        for (const string& marker : {" ORDER BY ", " LIMIT ", " OFFSET ", " GROUP BY ", " HAVING "}) {
+            size_t clause_pos = upper_where.find(marker);
+            if (clause_pos != string::npos && (bound == string::npos || clause_pos < bound)) bound = clause_pos;
+        }
 
         if (bound != string::npos) {
             remaining_after_where = trim(where_str.substr(bound));
             where_str = where_str.substr(0, bound);
         }
-        wc = parse_where(trim(where_str));
+        where_expression = trim(where_str);
+        string normalized_condition = " " + to_upper(where_expression) + " ";
+        complex_where = normalized_condition.find(" AND ") != string::npos ||
+                        normalized_condition.find(" OR ") != string::npos ||
+                        normalized_condition.find(" NOT ") != string::npos ||
+                        normalized_condition.find(" IN ") != string::npos ||
+                        normalized_condition.find(" LIKE ") != string::npos ||
+                        normalized_condition.find(" IS ") != string::npos ||
+                        normalized_condition.find("(") != string::npos;
+        if (!complex_where) wc = parse_where(where_expression);
     } else {
         remaining_after_where = after_from;
     }
@@ -813,9 +1229,12 @@ QueryResult QueryParser::exec_select(const string& sql) {
         // Find LIMIT to bound
         string upper_order = to_upper(order_str);
         size_t lim_pos2 = upper_order.find("LIMIT ");
-        if (lim_pos2 != string::npos) {
-            remaining_after_where = trim(order_str.substr(lim_pos2));
-            order_str = trim(order_str.substr(0, lim_pos2));
+        size_t offset_pos2 = upper_order.find(" OFFSET ");
+        size_t tail_pos = lim_pos2;
+        if (offset_pos2 != string::npos && (tail_pos == string::npos || offset_pos2 < tail_pos)) tail_pos = offset_pos2;
+        if (tail_pos != string::npos) {
+            remaining_after_where = trim(order_str.substr(tail_pos));
+            order_str = trim(order_str.substr(0, tail_pos));
         } else {
             remaining_after_where = "";
         }
@@ -830,10 +1249,16 @@ QueryResult QueryParser::exec_select(const string& sql) {
 
     // Parse LIMIT
     int limit = -1;
+    int offset = 0;
     size_t lim_pos3 = to_upper(remaining_after_where).find("LIMIT ");
     if (lim_pos3 != string::npos) {
         string lim_str = trim(remaining_after_where.substr(lim_pos3 + 6));
         try { limit = stoi(lim_str); } catch (...) {}
+    }
+    size_t offset_pos3 = to_upper(remaining_after_where).find("OFFSET ");
+    if (offset_pos3 != string::npos) {
+        string offset_str = trim(remaining_after_where.substr(offset_pos3 + 7));
+        try { offset = max(0, stoi(offset_str)); } catch (...) {}
     }
 
     // Execute: scan all records and filter
@@ -892,9 +1317,17 @@ QueryResult QueryParser::exec_select(const string& sql) {
     }
     int rows_scanned = static_cast<int>(all_tuples.size());
 
-    // Split large scans into chunks so independent row checks can run at once
+    // Complex predicates run through the expression evaluator; simple predicates retain indexed scans.
     vector<Tuple> filtered;
-    if (all_tuples.size() >= 2048) {
+    bool invalid_expression = false;
+    if (complex_where) {
+        for (auto& tuple : all_tuples) {
+            BooleanWhere expression(where_expression, tuple, cols);
+            if (expression.evaluate()) filtered.push_back(tuple);
+            else if (!expression.is_valid()) invalid_expression = true;
+        }
+        if (invalid_expression) return {false, "Invalid WHERE expression or unknown column", "", 0};
+    } else if (all_tuples.size() >= 2048) {
         size_t worker_count = min<size_t>(4, max<size_t>(2, thread::hardware_concurrency()));
         size_t chunk_size = (all_tuples.size() + worker_count - 1) / worker_count;
         vector<future<vector<Tuple>>> workers;
@@ -931,6 +1364,17 @@ QueryResult QueryParser::exec_select(const string& sql) {
 
     // ORDER BY
     if (!order_col.empty()) {
+        string order_alias_target;
+        for (const auto& projection : select_cols) {
+            size_t as_pos = to_upper(projection).find(" AS ");
+            if (as_pos != string::npos && to_upper(trim(projection.substr(as_pos + 4))) == to_upper(order_col)) {
+                order_alias_target = trim(projection.substr(0, as_pos));
+                break;
+            }
+        }
+        if (!order_alias_target.empty()) order_col = order_alias_target;
+        size_t qualifier = order_col.rfind('.');
+        if (qualifier != string::npos) order_col = order_col.substr(qualifier + 1);
         int order_idx = -1;
         FieldType order_type = FieldType::TYPE_INT;
         for (size_t ci = 0; ci < cols.size(); ci++) {
@@ -944,18 +1388,15 @@ QueryResult QueryParser::exec_select(const string& sql) {
             sort(filtered.begin(), filtered.end(), [order_idx, order_type, order_desc](Tuple& a, Tuple& b) {
                 Field fa = a.get_field(order_idx);
                 Field fb = b.get_field(order_idx);
-                bool less = false;
-                if (order_type == FieldType::TYPE_INT) less = fa.get_value_int() < fb.get_value_int();
-                else if (order_type == FieldType::TYPE_DOUBLE) less = fa.get_value_double() < fb.get_value_double();
-                else if (order_type == FieldType::TYPE_STRING) less = fa.get_value_string() < fb.get_value_string();
-                return order_desc ? !less : less;
+                int comparison = 0;
+                if (fa.get_is_null() || fb.get_is_null()) comparison = fa.get_is_null() == fb.get_is_null() ? 0 : (fa.get_is_null() ? -1 : 1);
+                else if (order_type == FieldType::TYPE_INT) comparison = fa.get_value_int() < fb.get_value_int() ? -1 : fa.get_value_int() > fb.get_value_int() ? 1 : 0;
+                else if (order_type == FieldType::TYPE_DOUBLE) comparison = fa.get_value_double() < fb.get_value_double() ? -1 : fa.get_value_double() > fb.get_value_double() ? 1 : 0;
+                else if (order_type == FieldType::TYPE_STRING) comparison = fa.get_value_string().compare(fb.get_value_string());
+                else comparison = fa.get_value_bool() == fb.get_value_bool() ? 0 : fa.get_value_bool() ? 1 : -1;
+                return order_desc ? comparison > 0 : comparison < 0;
             });
-        }
-    }
-
-    // LIMIT
-    if (limit > 0 && (int)filtered.size() > limit) {
-        filtered.erase(filtered.begin() + limit, filtered.end());
+        } else return {false, "ORDER BY column '" + order_col + "' not found", "", 0};
     }
 
     // COUNT(*)
@@ -976,19 +1417,44 @@ QueryResult QueryParser::exec_select(const string& sql) {
         }
     } else {
         for (auto& sc : select_cols) {
+            string column_name = sc;
+            string output_name;
+            size_t alias_pos = to_upper(sc).find(" AS ");
+            if (alias_pos != string::npos) {
+                column_name = trim(sc.substr(0, alias_pos));
+                output_name = trim(sc.substr(alias_pos + 4));
+            }
             bool found = false;
             for (size_t ci = 0; ci < cols.size(); ci++) {
-                if (to_upper(cols[ci].name) == to_upper(sc)) {
+                if (to_upper(cols[ci].name) == to_upper(column_name)) {
                     out_col_indices.push_back((int)ci);
-                    out_col_names.push_back(cols[ci].name);
+                    out_col_names.push_back(output_name.empty() ? cols[ci].name : output_name);
                     found = true;
                     break;
                 }
             }
             if (!found) {
-                return {false, "Column '" + sc + "' not found in table '" + table_name + "'", "", 0};
+                return {false, "Column '" + column_name + "' not found in table '" + table_name + "'", "", 0};
             }
         }
+    }
+
+    if (distinct_rows) {
+        unordered_set<string> seen;
+        vector<Tuple> unique_rows;
+        for (auto& row : filtered) {
+            string key;
+            for (int index : out_col_indices) key += field_key(row.get_field(index)) + "|";
+            if (seen.insert(key).second) unique_rows.push_back(row);
+        }
+        filtered = std::move(unique_rows);
+    }
+
+    // OFFSET is applied before LIMIT, after DISTINCT.
+    if (offset > 0 && static_cast<size_t>(offset) < filtered.size()) filtered.erase(filtered.begin(), filtered.begin() + offset);
+    else if (offset > 0) filtered.clear();
+    if (limit >= 0 && static_cast<int>(filtered.size()) > limit) {
+        filtered.erase(filtered.begin() + limit, filtered.end());
     }
 
     // Build JSON result
@@ -1071,11 +1537,6 @@ QueryResult QueryParser::exec_update(const string& sql) {
         return {false, "UPDATE requires a WHERE clause to prevent accidental full-table updates.", "", 0};
     }
 
-    WhereClause wc = parse_where(where_str);
-    if (!wc.has_where) {
-        return {false, "Could not parse WHERE clause.", "", 0};
-    }
-
     // Parse SET assignments
     vector<pair<string, string>> assignments;
     // Split by comma respecting quotes
@@ -1122,27 +1583,18 @@ QueryResult QueryParser::exec_update(const string& sql) {
 
     vector<ColumnDef> cols = tbl->get_schema().get_columns();
 
-    // Find WHERE column
-    int wc_col_idx = -1;
-    FieldType wc_type = FieldType::TYPE_INT;
-    for (size_t ci = 0; ci < cols.size(); ci++) {
-        if (to_upper(cols[ci].name) == to_upper(wc.column)) {
-            wc_col_idx = (int)ci;
-            wc_type = cols[ci].type;
-            break;
-        }
-    }
-    if (wc_col_idx < 0) return {false, "WHERE column '" + wc.column + "' not found.", "", 0};
-
-    // Scan and update
+    // Evaluate the complete predicate before mutating any row.
     vector<Tuple> all_tuples = tbl->scan_all();
+    vector<Tuple> matching_tuples;
+    for (auto& tuple : all_tuples) {
+        BooleanWhere expression(where_str, tuple, cols);
+        if (expression.evaluate()) matching_tuples.push_back(tuple);
+        else if (!expression.is_valid()) return {false, "Invalid WHERE expression or unknown column", "", 0};
+    }
     int pk_idx = tbl->get_schema().get_primary_key_index();
     int updated = 0;
 
-    for (auto& t : all_tuples) {
-        Field wf = t.get_field(wc_col_idx);
-        if (!evaluate_where(wc, wf, wc_type)) continue;
-
+    for (auto& t : matching_tuples) {
         // Build updated fields
         vector<Field> old_fields = t.get_tuple_fields();
         vector<Field> new_fields;
@@ -1210,21 +1662,7 @@ QueryResult QueryParser::exec_delete(const string& sql) {
     }
 
     string where_str = trim(rest.substr(where_pos + 6));
-    WhereClause wc = parse_where(where_str);
-    if (!wc.has_where) return {false, "Could not parse WHERE clause.", "", 0};
-
     vector<ColumnDef> cols = tbl->get_schema().get_columns();
-    int wc_col_idx = -1;
-    FieldType wc_type = FieldType::TYPE_INT;
-    for (size_t ci = 0; ci < cols.size(); ci++) {
-        if (to_upper(cols[ci].name) == to_upper(wc.column)) {
-            wc_col_idx = (int)ci;
-            wc_type = cols[ci].type;
-            break;
-        }
-    }
-    if (wc_col_idx < 0) return {false, "Column '" + wc.column + "' not found.", "", 0};
-
     int pk_idx = tbl->get_schema().get_primary_key_index();
     vector<Tuple> all_tuples = tbl->scan_all();
     int deleted = 0;
@@ -1232,12 +1670,12 @@ QueryResult QueryParser::exec_delete(const string& sql) {
     // Collect keys to delete (avoid modifying while iterating)
     vector<int> keys_to_del;
     for (auto& t : all_tuples) {
-        Field wf = t.get_field(wc_col_idx);
-        if (evaluate_where(wc, wf, wc_type)) {
+        BooleanWhere expression(where_str, t, cols);
+        if (expression.evaluate()) {
             if (pk_idx >= 0) {
                 keys_to_del.push_back(t.get_field(pk_idx).get_value_int());
             }
-        }
+        } else if (!expression.is_valid()) return {false, "Invalid WHERE expression or unknown column", "", 0};
     }
 
     for (int k : keys_to_del) {

@@ -18,7 +18,7 @@ export default function NewTableModal({
                 if (e.target === e.currentTarget) setShowNewTableModal(false);
             }}
         >
-            <div className="bg-white border border-modal-border rounded-2xl max-w-lg w-full p-6 shadow-2xl flex flex-col gap-4">
+            <div className="bg-white border border-modal-border rounded-2xl max-w-lg w-full p-6 shadow-2xl flex flex-col gap-4 db-modal-panel">
                 <div className="flex items-center justify-between border-b border-modal-border pb-3">
                     <h3 className="font-extrabold text-base text-table-text flex items-center gap-2">
                         <i className="fa-solid fa-table-columns table-accent-text"></i>

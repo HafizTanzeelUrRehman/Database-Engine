@@ -6,7 +6,7 @@ export default function ActivityLog({ logs, setLogs }) {
     const { height, setHeight, containerRef, onMouseDown } = useVerticalResize(144, 64, 600);
 
     return (
-        <div className="bg-white border border-table-border rounded-xl shadow-sm overflow-hidden flex flex-col">
+        <div className="bg-white border border-table-border rounded-xl shadow-sm overflow-hidden flex flex-col db-bento-panel db-activity-log">
             <div className="px-4 py-2.5 flex items-center justify-between border-b border-table-border bg-[#FAFAF9]">
                 <span className="text-xs font-bold uppercase tracking-wider text-table-text flex items-center gap-2">
                     <i className="fa-solid fa-terminal table-accent-text"></i> Engine Activity Log

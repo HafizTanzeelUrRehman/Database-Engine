@@ -81,7 +81,7 @@ export default function Sidepane({
     });
 
     return (
-        <aside className="w-80 h-screen sticky top-0 sidepane-root flex flex-col shrink-0 min-h-0 border-r border-sidepane-border shadow-xs select-none">
+        <aside className="w-80 h-screen sticky top-0 sidepane-root flex flex-col shrink-0 min-h-0 border-r border-sidepane-border shadow-xs select-none db-sidepane">
             {/* 1. Brand Header */}
             <div className="p-4 border-b sidepane-header flex items-center justify-between">
                 <div className="flex items-center gap-3">

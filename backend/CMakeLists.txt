@@ -39,6 +39,7 @@ endif()
 
 # Main HTTP REST Server Executable
 add_executable(server src/Server/HttpServer.cpp src/main.cpp)
+set_target_properties(server PROPERTIES OUTPUT_NAME "database_engine_server")
 target_link_libraries(server PRIVATE dbengine_core ${EXTRA_LIBS} Threads::Threads)
 
 # Unit Tests

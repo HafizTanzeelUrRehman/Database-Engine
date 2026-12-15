@@ -115,8 +115,8 @@ export default function LoginPage({
     };
 
     return (
-        <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center p-4 selection:bg-[#C19A6B] selection:text-white">
-            <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-2xl shadow-xl p-8 relative overflow-hidden">
+        <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center p-4 selection:bg-[#C19A6B] selection:text-white db-login-screen">
+            <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-2xl shadow-xl p-8 relative overflow-hidden db-login-card">
                 {/* Accent top banner */}
                 <div className="absolute top-0 left-0 right-0 h-1.5 bg-[#C19A6B]" />
 

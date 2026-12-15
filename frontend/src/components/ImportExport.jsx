@@ -9,8 +9,8 @@ export default function ImportExport({
     records
 }) {
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white border border-table-border rounded-xl p-6 shadow-sm flex flex-col justify-between">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 db-import-export-grid">
+            <div className="bg-white border border-table-border rounded-xl p-6 shadow-sm flex flex-col justify-between db-bento-panel">
                 <h3 className="font-extrabold text-sm text-table-text flex items-center gap-2 mb-2">
                     <i className="fa-solid fa-file-import table-accent-text"></i>
                     Import JSON Records
@@ -36,7 +36,7 @@ export default function ImportExport({
                 </button>
             </div>
 
-            <div className="bg-white border border-table-border rounded-xl p-6 shadow-sm flex flex-col justify-between">
+            <div className="bg-white border border-table-border rounded-xl p-6 shadow-sm flex flex-col justify-between db-bento-panel">
                 <div>
                     <h3 className="font-extrabold text-sm text-table-text flex items-center gap-2 mb-2">
                         <i className="fa-solid fa-file-export text-emerald-600"></i>

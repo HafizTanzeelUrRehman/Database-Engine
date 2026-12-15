@@ -13,25 +13,27 @@ export default function BPlusTreeVisualizer({
 
     return (
         <div className="bt3d-page">
-            <section className="bt3d-intro">
+            <section className="bt3d-intro bt3d-bento-card">
                 <div className="bt3d-intro-copy">
                     <div className="bt3d-eyebrow"><span className="bt3d-eyebrow-icon"><i className="fa-solid fa-cube" /></span> DATABASE ENGINE <span className="bt3d-eyebrow-divider">/</span> INDEX VIEW</div>
                     <h1>B+ Tree Explorer</h1>
                     <p>Rotate the live index, inspect node keys, and trace point or range queries.</p>
-                    <div className="bt3d-intro-note"><i className="fa-solid fa-hand-pointer" /> Drag to orbit <span>·</span> Scroll to zoom <span>·</span> Shift + drag to pan</div>
+                    <div className="bt3d-intro-note"><i className="fa-solid fa-hand-pointer" /> Drag to orbit <span>·</span> Scroll to zoom <span>·</span> Turn on Pan mode, then drag to move</div>
                 </div>
-                <div className="bt3d-table-picker-wrap">
-                    <div className="bt3d-picker-label"><i className="fa-solid fa-table" /> ACTIVE INDEX</div>
-                    <div className="bt3d-table-picker">
-                        <i className="fa-solid fa-database" />
-                        <select value={selectedTable || ''} onChange={event => onTableChange(event.target.value)} aria-label="Select table to explore">
-                            <option value="">Choose a table</option>
-                            {tables.map(table => <option key={table.table_name} value={table.table_name}>{table.table_name}</option>)}
-                        </select>
-                        <i className="fa-solid fa-chevron-down bt3d-picker-chevron" />
-                    </div>
-                    <div className="bt3d-picker-footnote">{selectedTable ? `${treeData?.order || 4}-way branching index` : 'Choose a table to load its index'}</div>
+            </section>
+
+            <section className="bt3d-table-picker-wrap bt3d-bento-card">
+                <div className="bt3d-picker-label"><i className="fa-solid fa-table" /> ACTIVE INDEX</div>
+                <div className="bt3d-table-picker">
+                    <i className="fa-solid fa-database" />
+                    <select value={selectedTable || ''} onChange={event => onTableChange(event.target.value)} aria-label="Select table to explore">
+                        <option value="">Choose a table</option>
+                        {tables.map(table => <option key={table.table_name} value={table.table_name}>{table.table_name}</option>)}
+                    </select>
+                    <i className="fa-solid fa-chevron-down bt3d-picker-chevron" />
                 </div>
+                <div className="bt3d-picker-footnote">{selectedTable ? `${treeData?.order || 4}-way branching index` : 'Choose a table to load its index'}</div>
+                {selectedTable && <div className="bt3d-picker-status"><span /> Index selected</div>}
             </section>
 
             <section className="bt3d-scene-card" aria-label="Three dimensional B plus tree visualization">
@@ -83,7 +85,7 @@ export default function BPlusTreeVisualizer({
                 </div>
             </section>
 
-            <section className="bt3d-query-card">
+            <section className="bt3d-query-card bt3d-bento-card">
                 <div className="bt3d-query-intro">
                     <span className="bt3d-query-icon"><i className="fa-solid fa-route" /></span>
                     <div>
@@ -141,9 +143,9 @@ export default function BPlusTreeVisualizer({
                 )}
             </section>
 
-            <section className="bt3d-how-card">
+            <section className="bt3d-how-card bt3d-bento-card">
                 <div className="bt3d-how-symbol"><i className="fa-solid fa-lightbulb" /></div>
-                <div><span className="bt3d-card-kicker">HOW TO EXPLORE</span><p>Drag to rotate the tree, scroll to move closer, or hold <kbd>Shift</kbd> while dragging to pan. Tap <strong>Load branch</strong> on a partial node to reveal more of the index.</p></div>
+                <div><span className="bt3d-card-kicker">HOW TO EXPLORE</span><p>Drag to rotate the tree, scroll to move closer, or turn on <strong>Pan mode</strong> and drag to move around after zooming. Tap <strong>Load branch</strong> on a partial node to reveal more of the index.</p></div>
                 <div className="bt3d-how-index"><span className="bt3d-mini-node"><i /></span><span>Balanced at every level</span></div>
             </section>
         </div>

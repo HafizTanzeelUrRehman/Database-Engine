@@ -25,7 +25,7 @@ export default function Navbar({
     const [showSettings, setShowSettings] = useState(false);
 
     return (
-        <header className="bg-navbar-bg border-b border-navbar-border sticky top-0 z-20 shadow-sm">
+        <header className="bg-navbar-bg border-b border-navbar-border sticky top-0 z-20 shadow-sm db-navbar">
             {/* Top Row: breadcrumb + actions */}
             <div className="px-6 py-2.5 flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -125,7 +125,7 @@ export default function Navbar({
             </div>
 
             {/* Bottom Row: Tab Bar */}
-            <div className="px-6 flex items-center gap-1 border-t border-navbar-border bg-[#FAFAF9]">
+            <div className="px-6 flex items-center gap-1 border-t border-navbar-border bg-[#FAFAF9] db-navbar-tabs">
                 {TABS.map(tab => (
                     <button
                         key={tab.id}
@@ -135,11 +135,7 @@ export default function Navbar({
                                 runBenchmark();
                             }
                         }}
-                        className={`px-4 py-2.5 text-xs font-bold flex items-center gap-2 transition border-b-2 cursor-pointer ${
-                            activeTab === tab.id
-                                ? 'border-[#8F5325] text-[#8F5325] bg-white'
-                                : 'border-transparent text-[#64748B] hover:text-[#1E293B] hover:bg-white/60'
-                        }`}
+                        className={`db-nav-tab px-4 py-2.5 text-xs font-bold flex items-center gap-2 transition border-b-2 cursor-pointer ${activeTab === tab.id ? 'is-active' : ''}`}
                     >
                         <i className={`fa-solid ${tab.icon} text-[11px]`}></i>
                         <span>{tab.label}</span>

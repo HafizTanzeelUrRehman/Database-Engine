@@ -26,7 +26,7 @@ export default function NewSchemaModal({
                 if (e.target === e.currentTarget) onClose();
             }}
         >
-            <div className="bg-white border border-modal-border rounded-2xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-4">
+            <div className="bg-white border border-modal-border rounded-2xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-4 db-modal-panel">
                 <div className="flex items-center justify-between border-b border-modal-border pb-3">
                     <div className="flex items-center gap-2.5">
                         <div className="w-9 h-9 rounded-xl btn-chip flex items-center justify-center font-bold text-base shadow-2xs">

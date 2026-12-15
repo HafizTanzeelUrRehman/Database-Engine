@@ -43,7 +43,7 @@ function makeLayout(root) {
     return nodes;
 }
 
-function makeFaceTexture(node, level, active, queryType) {
+function makeFaceTexture(node, level, active, queryType, targetKey) {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
     canvas.height = 256;
@@ -75,15 +75,23 @@ function makeFaceTexture(node, level, active, queryType) {
     const shownKeys = keys.slice(0, 3);
     shownKeys.forEach((key, index) => {
         const x = 28 + index * 150;
-        ctx.fillStyle = leaf ? '#deeee6' : '#e9eff3';
+        const isTargetKey = leaf && queryType === 'point' && Number(key) === Number(targetKey);
+        ctx.fillStyle = isTargetKey ? '#c77e45' : leaf ? '#deeee6' : '#e9eff3';
+        if (isTargetKey) { ctx.shadowColor = 'rgba(191, 111, 53, 0.34)'; ctx.shadowBlur = 18; }
         ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(x, 83, 132, 62, 12);
         else ctx.rect(x, 83, 132, 62);
         ctx.fill();
-        ctx.fillStyle = '#304251';
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = isTargetKey ? '#ffffff' : '#304251';
         ctx.font = '700 28px Arial, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(String(key), x + 66, 114, 118);
+        if (isTargetKey) {
+            ctx.fillStyle = '#fff6e9';
+            ctx.font = '700 10px Arial, sans-serif';
+            ctx.fillText('MATCH', x + 66, 157, 118);
+        }
     });
     ctx.textAlign = 'left';
     ctx.fillStyle = '#71808a';
@@ -99,12 +107,15 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
     const hostRef = useRef(null);
     const resetRef = useRef(null);
     const [motionOn, setMotionOn] = useState(true);
+    const [panMode, setPanMode] = useState(false);
     const [ready, setReady] = useState(false);
     const [sceneError, setSceneError] = useState('');
     const [retry, setRetry] = useState(0);
     const motionRef = useRef(motionOn);
+    const panModeRef = useRef(panMode);
     const expandRef = useRef(onExpandTreeNode);
     motionRef.current = motionOn;
+    panModeRef.current = panMode;
     expandRef.current = onExpandTreeNode;
 
     const nodes = treeData?.root ? makeLayout(treeData.root) : [];
@@ -197,18 +208,26 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
             const outlineMaterials = {
                 index: new THREE.LineBasicMaterial({ color: '#8f6d48' }),
                 leaf: new THREE.LineBasicMaterial({ color: '#468c7c' }),
-                active: new THREE.LineBasicMaterial({ color: '#bd7542' })
+                active: new THREE.LineBasicMaterial({ color: '#bd7542' }),
+                target: new THREE.LineBasicMaterial({ color: '#e47c37' })
             };
             materials.push(...Object.values(outlineMaterials));
+            const targetRingMaterial = new THREE.MeshBasicMaterial({ color: '#d98a4e', transparent: true, opacity: 0.7, depthWrite: false });
+            materials.push(targetRingMaterial);
+            const targetRings = [];
 
             const activePaths = new Set();
+            let targetLeafPath = null;
             if (treeQuery?.type === 'point') {
                 let item = treeData.root;
                 let path = [];
                 while (item) {
                     activePaths.add(path.join('.'));
                     const children = getChildren(item);
-                    if (!children.length || item.is_leaf) break;
+                    if (!children.length || item.is_leaf) {
+                        targetLeafPath = path.join('.');
+                        break;
+                    }
                     const childIndex = getKeys(item).findIndex(key => Number(treeQuery.key) < Number(key));
                     const index = childIndex < 0 ? getKeys(item).length : childIndex;
                     if (!children[index]) break;
@@ -224,27 +243,42 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
             nodes.forEach((item, index) => {
                 const leaf = Boolean(item.node.is_leaf || !item.children.length);
                 const active = activePaths.has(item.pathKey);
+                const targetLeaf = treeQuery?.type === 'point' && leaf && item.pathKey === targetLeafPath;
+                const containsTargetKey = targetLeaf && getKeys(item.node).some(key => Number(key) === Number(treeQuery.key));
                 const boxMaterial = new THREE.MeshStandardMaterial({
-                    color: active ? '#c89561' : leaf ? '#a7cfbf' : '#c19a6b',
+                    color: targetLeaf ? (containsTargetKey ? '#dfa16b' : '#d1aa7e') : active ? '#c89561' : leaf ? '#a7cfbf' : '#c19a6b',
                     roughness: 0.34,
-                    metalness: 0.04
+                    metalness: 0.04,
+                    emissive: targetLeaf ? '#9c5428' : active ? '#355a70' : '#000000',
+                    emissiveIntensity: targetLeaf ? 0.28 : active ? 0.08 : 0
                 });
                 const box = new THREE.Mesh(boxGeometry, boxMaterial);
                 box.position.set(item.x, item.y, item.z);
-                box.userData = { path: item.path, item, active, phase: index * 0.7 };
+                box.userData = { path: item.path, item, active, targetLeaf, phase: index * 0.7 };
                 group.add(box);
                 nodeMeshes.push(box);
                 materials.push(boxMaterial);
 
-                const outline = new THREE.LineSegments(edgeGeometry, active ? outlineMaterials.active : leaf ? outlineMaterials.leaf : outlineMaterials.index);
+                const outline = new THREE.LineSegments(edgeGeometry, targetLeaf ? outlineMaterials.target : active ? outlineMaterials.active : leaf ? outlineMaterials.leaf : outlineMaterials.index);
                 box.add(outline);
-                const texture = makeFaceTexture(item.node, item.level, active, treeQuery?.type);
+                const texture = makeFaceTexture(item.node, item.level, active, treeQuery?.type, treeQuery?.key);
                 textures.push(texture);
                 const faceMaterial = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false, side: THREE.DoubleSide });
                 materials.push(faceMaterial);
                 const face = new THREE.Mesh(faceGeometry, faceMaterial);
                 face.position.z = 0.735;
                 box.add(face);
+
+                if (targetLeaf) {
+                    const ringGeometry = new THREE.TorusGeometry(2.08, 0.045, 8, 56);
+                    geometries.push(ringGeometry);
+                    const ring = new THREE.Mesh(ringGeometry, targetRingMaterial);
+                    ring.rotation.x = Math.PI / 2;
+                    ring.position.set(item.x, item.y - 1.05, item.z);
+                    ring.userData.phase = index * 0.45;
+                    group.add(ring);
+                    targetRings.push(ring);
+                }
             });
 
             if (!nodes.length) throw new Error('The selected index contains no nodes to draw.');
@@ -263,6 +297,7 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
             group.add(grid);
             geometries.push(grid.geometry);
             materials.push(grid.material);
+
             const cameraTarget = center.clone();
             const cameraState = { theta: 0.58, phi: 0.95, radius: 18, targetRadius: 18 };
             let fitRadius = 18;
@@ -310,7 +345,7 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
                 if (event.target.closest?.('button')) return;
                 drag.active = true;
                 drag.moved = false;
-                drag.pan = event.button === 2 || event.shiftKey;
+                drag.pan = event.button === 2 || event.shiftKey || panModeRef.current;
                 drag.x = drag.startX = event.clientX;
                 drag.y = drag.startY = event.clientY;
                 host.classList.add('is-dragging');
@@ -324,9 +359,11 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
                 drag.y = event.clientY;
                 if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 5) drag.moved = true;
                 if (drag.pan) {
-                    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
-                    const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
-                    const scale = cameraState.radius * 0.0015;
+                    camera.updateMatrixWorld(true);
+                    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+                    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+                    const rect = host.getBoundingClientRect();
+                    const scale = (2 * cameraState.radius * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(1, rect.height)) * 1.65;
                     cameraTarget.addScaledVector(right, -dx * scale).addScaledVector(up, dy * scale);
                 } else {
                     cameraState.theta -= dx * 0.006;
@@ -367,8 +404,17 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
                 if (motionRef.current && !drag.active && time - lastInput > 2200) cameraState.theta += delta * 0.022;
                 cameraState.radius += (cameraState.targetRadius - cameraState.radius) * (1 - Math.exp(-delta * 8));
                 nodeMeshes.forEach(mesh => {
-                    const { phase } = mesh.userData;
+                    const { phase, targetLeaf } = mesh.userData;
                     mesh.position.y = mesh.userData.item.y + (motionRef.current ? Math.sin(time * 0.0007 + phase) * 0.07 : 0);
+                    if (targetLeaf) {
+                        const pulse = motionRef.current ? 1 + Math.sin(time * 0.003 + phase) * 0.018 : 1;
+                        mesh.scale.setScalar(pulse);
+                    }
+                });
+                targetRings.forEach(ring => {
+                    const pulse = motionRef.current ? 1 + Math.sin(time * 0.003 + ring.userData.phase) * 0.035 : 1;
+                    ring.scale.setScalar(pulse);
+                    ring.material.opacity = motionRef.current ? 0.52 + (pulse - 0.965) * 4 : 0.7;
                 });
                 aimCamera();
                 renderer.render(scene, camera);
@@ -418,11 +464,12 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
                 <div className="bt3d-stage-toolbar">
                     <div className="bt3d-live-tag"><span /> LIVE INDEX</div>
                     <div className="bt3d-stage-actions">
+                        <button type="button" className={`bt3d-glass-icon${panMode ? ' is-enabled' : ''}`} aria-pressed={panMode} title={panMode ? 'Drag to move the tree; click to return to orbit' : 'Click to move the tree with a drag'} onClick={() => setPanMode(value => !value)}><i className="fa-solid fa-arrows-up-down-left-right" /><span>{panMode ? 'Pan mode on' : 'Pan mode'}</span></button>
                         <button type="button" className="bt3d-glass-icon" onClick={() => setMotionOn(value => !value)}><i className={`fa-solid ${motionOn ? 'fa-wand-magic-sparkles' : 'fa-play'}`} /><span>{motionOn ? 'Motion on' : 'Motion off'}</span></button>
                         <button type="button" className="bt3d-glass-icon" onClick={() => resetRef.current?.()}><i className="fa-solid fa-arrows-rotate" /><span>Reset view</span></button>
                     </div>
                 </div>
-                <div className="bt3d-stage-caption"><span>Click a partial node to expand</span><span>Drag to orbit</span><span>Scroll to zoom</span></div>
+                <div className="bt3d-stage-caption"><span>Click a partial node to expand</span><span>Drag to orbit</span><span>Pan mode + drag to move</span><span>Scroll to zoom</span></div>
                 <div className="bt3d-scene-stats">
                     <div><strong>{treeData?.height || stats.depth}</strong><span>HEIGHT</span></div>
                     <div><strong>{stats.nodes}</strong><span>VISIBLE NODES</span></div>

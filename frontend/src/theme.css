@@ -5,21 +5,30 @@
    ========================================================================== */
 
 :root {
+  --app-canvas: #F3F4F1;
+  --app-surface: rgba(255, 255, 255, .78);
+  --app-surface-muted: #F6F7F5;
+  --app-line: rgba(112, 128, 137, .18);
+  --app-ink: #29353D;
+  --app-muted: #74818A;
+  --app-accent: #B4865D;
+  --app-accent-strong: #936944;
+  --app-sage: #6E9284;
   /* ==========================================================================
      1. SIDEBAR (SIDEPANE) COMPONENT
      Sidebar styled in clean White / Off-White with Camel accents for selected items.
      ========================================================================== */
-  --sidepane-bg: #FFFFFF;                 /* Side pane main background (Clean White) */
-  --sidepane-header-bg: #F8FAFC;          /* Header, sub-bar & section background (Soft Slate-50) */
-  --sidepane-border: #E2E8F0;             /* Dividing borders between sidebar sections (Slate-200) */
+  --sidepane-bg: #F8F9F7;                 /* Side pane main background */
+  --sidepane-header-bg: #F3F5F2;          /* Header and section backgrounds */
+  --sidepane-border: #E1E5E0;             /* Dividing borders */
   --sidepane-text: #1E293B;               /* Primary sidebar text & table names (Slate-800) */
   --sidepane-text-muted: #64748B;         /* Secondary text, subtitle & icons (Slate-500) */
   --sidepane-input-bg: #F1F5F9;           /* Filter / search input field background (Slate-100) */
   --sidepane-hover-bg: #F1F5F9;           /* Hover row highlight on unselected tables & tabs */
-  --sidepane-active-item-bg: #C19A6B;     /* Highlight for selected table & active tab (Camel) */
-  --sidepane-active-item-text: #FFFFFF;   /* Text color on the active item (Crisp White) */
+  --sidepane-active-item-bg: #F0E6D9;     /* Soft camel selection */
+  --sidepane-active-item-text: #684C31;   /* Selected item text */
   --sidepane-subtree-bg: #F8FAFC;         /* Columns, Indexes, FK subtree container */
-  --sidepane-subtree-border: #C19A6B;     /* Left vertical accent line of expanded subtree (Camel) */
+  --sidepane-subtree-border: #B4865D;     /* Expanded subtree accent */
   --sidepane-status-bg: #F8FAFC;          /* Bottom active schema card background */
   --sidepane-status-border: #E2E8F0;      /* Bottom active schema card border */
   --sidepane-status-text: #1E293B;        /* Text inside bottom active schema card */
@@ -28,21 +37,21 @@
      2. GLOBAL PRIMARY BUTTONS & CALLS TO ACTION
      Used for "Export JSON", "Insert Record", "Search", "Execute Query", "New Table", "Create Schema".
      ========================================================================== */
-  --btn-primary-bg: #C19A6B;              /* Primary button background (Camel) */
-  --btn-primary-hover: #AF8656;           /* Primary button hover background (Deep Camel) */
+  --btn-primary-bg: #B4865D;              /* Primary camel accent */
+  --btn-primary-hover: #9E734D;           /* Deeper camel hover */
   --btn-primary-text: #FFFFFF;            /* Primary button text color (Crisp White) */
 
   /* ==========================================================================
      3. NAVBAR COMPONENT
      Top navigation bar showing active schema, active table, and global actions.
      ========================================================================== */
-  --navbar-bg: #FFFFFF;                   /* Navbar background */
-  --navbar-border: #E2E8F0;               /* Navbar bottom divider */
+  --navbar-bg: #F3F4F1;                   /* App canvas and navbar base */
+  --navbar-border: #E1E5E0;               /* Navbar divider */
   --navbar-text: #1E293B;                 /* Navbar title text */
   --navbar-badge-bg: #F8EFE6;             /* Schema indicator badge background */
   --navbar-badge-border: #E2C8B0;         /* Schema indicator badge border */
   --navbar-badge-text: #6E472A;           /* Schema indicator badge text */
-  --navbar-accent-icon: #8F5325;          /* Warm icon accent */
+  --navbar-accent-icon: #936944;          /* Warm icon accent */
 
   /* ==========================================================================
      4. RECORDS TABLE COMPONENT
@@ -52,8 +61,8 @@
   --table-border: #E2E8F0;                /* Table card and cell borders */
   --table-header-bg: #F8FAFC;             /* Column header background */
   --table-text: #1E293B;                  /* Cell text color */
-  --table-row-hover: rgba(248, 239, 230, 0.4); /* Row hover color */
-  --table-accent: #8F5325;                /* Primary key text accent */
+  --table-row-hover: rgba(180, 134, 93, 0.08); /* Row hover color */
+  --table-accent: #936944;                /* Primary key text accent */
   --table-pk-badge-bg: #F8EFE6;           /* Primary key column badge background */
   --table-pk-badge-border: #E2C8B0;       /* Primary key column badge border */
   --table-pk-badge-text: #6E472A;         /* Primary key column badge text */
@@ -78,9 +87,9 @@
      Interactive SQL editor terminal and result console.
      ========================================================================== */
   --sql-card-bg: #FFFFFF;                 /* SQL Console card background */
-  --sql-editor-bg: #382215;               /* Terminal editor background */
-  --sql-editor-border: #68442B;           /* Terminal editor border */
-  --sql-editor-text: #6EE7B7;             /* SQL syntax emerald text */
+  --sql-editor-bg: #293631;               /* Muted forest terminal */
+  --sql-editor-border: #48594F;           /* Terminal editor border */
+  --sql-editor-text: #E5EEE8;             /* Soft readable terminal text */
   --sql-editor-focus-border: #D6B895;     /* Terminal editor focus border (Light Camel) */
   --sql-shortcut-badge-bg: #C19A6B;       /* Ctrl+Enter shortcut badge background */
   --sql-shortcut-badge-text: #2C1810;     /* Ctrl+Enter shortcut badge text */
@@ -113,7 +122,7 @@
      ========================================================================== */
   --benchmark-card-bg: #FFFFFF;           /* Analytics card background */
   --benchmark-border: #D6B895;            /* Hero banner border */
-  --benchmark-accent: #8F5325;            /* Metrics accent */
+  --benchmark-accent: #936944;            /* Metrics accent */
   --benchmark-badge-bg: #F8EFE6;          /* Badge background */
   --benchmark-bar-fill: #D6B895;          /* Cache hit rate progress fill */
 
@@ -178,10 +187,10 @@
   background-color: var(--sidepane-active-item-bg);
   color: var(--sidepane-active-item-text);
   font-weight: 800;
-  box-shadow: 0 1px 4px rgba(193, 154, 107, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(180, 134, 93, .16);
 }
 .sidepane-item-active i {
-  color: #FFFFFF !important;
+  color: var(--app-accent-strong) !important;
 }
 
 .sidepane-badge {
@@ -191,8 +200,8 @@
 }
 
 .sidepane-badge-active {
-  background-color: rgba(255, 255, 255, 0.25);
-  color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.58);
+  color: var(--app-accent-strong);
   font-weight: 700;
 }
 

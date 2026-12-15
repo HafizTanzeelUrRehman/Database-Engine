@@ -112,6 +112,9 @@ export default function App() {
     const [sqlResult, setSqlResult] = useState(null);
     const [sqlExecuting, setSqlExecuting] = useState(false);
     const [sqlHistory, setSqlHistory] = useState([]);
+    const [transactionOpen, setTransactionOpen] = useState(false);
+    const [bufferPoolData, setBufferPoolData] = useState(null);
+    const [bufferPoolLoading, setBufferPoolLoading] = useState(false);
 
     const addLog = (msg, type = "info") => {
         const time = new Date().toLocaleTimeString();
@@ -522,6 +525,8 @@ export default function App() {
                 addLog(`SQL: ${data.message}`, "success");
                 setSqlHistory(prev => [q, ...prev.filter(item => item !== q)].slice(0, 15));
                 const upper = q.toUpperCase();
+                if (/^\s*(BEGIN\b|START\s+TRANSACTION\b)/i.test(q)) setTransactionOpen(true);
+                if (/^\s*(COMMIT\b|ROLLBACK\b)/i.test(q)) setTransactionOpen(false);
                 if (upper.includes("CREATE DATABASE") || upper.includes("DROP DATABASE") || 
                     upper.includes("CREATE SCHEMA") || upper.includes("DROP SCHEMA") ||
                     upper.includes("USE ")) {
@@ -543,6 +548,21 @@ export default function App() {
             setSqlExecuting(false);
         }
     };
+
+    const refreshBufferPool = async () => {
+        if (!selectedTable) return;
+        setBufferPoolLoading(true);
+        try {
+            const response = await authFetch(`${API_BASE}/tables/${encodeURIComponent(selectedTable)}/buffer-pool`);
+            const data = await safeParseJson(response);
+            if (!response.ok) throw new Error(data?.error || `HTTP ${response.status}`);
+            setBufferPoolData(data);
+        } catch (error) {
+            setBufferPoolData({ error: error.message });
+        } finally { setBufferPoolLoading(false); }
+    };
+
+    useEffect(() => { setBufferPoolData(null); }, [selectedTable]);
 
     // Quick query trigger from Sidepane tree
     const handleQuickQuery = (sql) => {
@@ -748,7 +768,7 @@ export default function App() {
     };
 
     return (
-        <div className="h-screen overflow-hidden flex bg-navbar-bg">
+        <div className="h-screen overflow-hidden flex bg-navbar-bg db-app-shell">
             {/* SIDEBAR: Schemas & Tables Only */}
             <Sidepane
                 schemas={schemas}
@@ -767,7 +787,7 @@ export default function App() {
             />
 
             {/* MAIN CONTENT AREA */}
-            <div className="flex-1 flex flex-col min-w-0 h-screen min-h-0 overflow-y-auto overflow-x-hidden">
+            <div className="flex-1 flex flex-col min-w-0 h-screen min-h-0 overflow-y-auto overflow-x-hidden db-main-scroll">
                 {/* Navbar with Tab Bar */}
                 <Navbar
                     activeSchema={activeSchema}
@@ -786,7 +806,7 @@ export default function App() {
                 />
 
                 {/* Page Body */}
-                <main className="p-8 flex-none flex flex-col gap-6 max-w-7xl w-full mx-auto">
+                <main className="p-8 flex-none flex flex-col gap-6 max-w-7xl w-full mx-auto db-main-content">
                     {/* TAB: Records + SQL (merged) */}
                     {activeTab === "records" && (
                         <RecordsTable
@@ -809,6 +829,7 @@ export default function App() {
                             sqlHistory={sqlHistory}
                             setSqlHistory={setSqlHistory}
                             executeSql={executeSql}
+                            transactionOpen={transactionOpen}
                         />
                     )}
 
@@ -862,6 +883,9 @@ export default function App() {
                             benchmarkMessage={benchmarkMessage}
                             runBenchmark={runBenchmark}
                             selectedTable={selectedTable}
+                            bufferPoolData={bufferPoolData}
+                            bufferPoolLoading={bufferPoolLoading}
+                            refreshBufferPool={refreshBufferPool}
                         />
                     )}
 

@@ -327,8 +327,9 @@ HttpResponse HttpServer::route_request(const HttpRequest& req) {
         bool import_request = req.method == "POST" && rest == "/import";
         bool export_request = req.method == "GET" && rest == "/export";
         bool benchmark_request = req.method == "GET" && rest == "/benchmark";
+        bool buffer_pool_request = req.method == "GET" && rest == "/buffer-pool";
         bool known_table_request = drop_table || row_request || range_request || tree_request ||
-                                   import_request || export_request || benchmark_request;
+                                   import_request || export_request || benchmark_request || buffer_pool_request;
         if (known_table_request) {
             if (drop_table) return handle_drop_table(table_name);
 
@@ -378,6 +379,31 @@ HttpResponse HttpServer::route_request(const HttpRequest& req) {
                 res = handle_export_json(table_name);
             } else if (benchmark_request) {
                 res = handle_benchmark(table_name);
+            } else if (buffer_pool_request) {
+                BufferPoolManager* pool = table ? table->get_buffer_pool() : nullptr;
+                if (!pool) {
+                    res.status_code = 404;
+                    res.body = "{\"error\":\"Table or buffer pool not found\"}";
+                } else {
+                    auto snapshot = pool->get_snapshot();
+                    ostringstream json;
+                    json << "{\"pool_size\":" << snapshot.pool_size
+                         << ",\"cached_pages\":" << snapshot.cached_pages
+                         << ",\"hits\":" << snapshot.hits
+                         << ",\"misses\":" << snapshot.misses
+                         << ",\"hit_rate_pct\":" << fixed << setprecision(2) << snapshot.hit_rate_pct
+                         << ",\"eviction_policy\":\"LRU\",\"frames\":[";
+                    for (size_t i = 0; i < snapshot.frames.size(); ++i) {
+                        if (i) json << ",";
+                        const auto& frame = snapshot.frames[i];
+                        json << "{\"frame_id\":" << frame.frame_id << ",\"page_id\":" << frame.page_id
+                             << ",\"pin_count\":" << frame.pin_count << ",\"dirty\":"
+                             << (frame.dirty ? "true" : "false") << ",\"occupied\":"
+                             << (frame.occupied ? "true" : "false") << "}";
+                    }
+                    json << "]}";
+                    res.body = json.str();
+                }
             }
 
             if (transaction_manager && table) {

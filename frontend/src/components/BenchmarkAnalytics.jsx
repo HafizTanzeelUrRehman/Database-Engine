@@ -1,16 +1,38 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
 export default function BenchmarkAnalytics({
     benchmarkData,
     benchmarkLoading,
     benchmarkMessage,
     runBenchmark,
-    selectedTable
+    selectedTable,
+    bufferPoolData,
+    bufferPoolLoading,
+    refreshBufferPool
 }) {
+    useEffect(() => { if (selectedTable) refreshBufferPool?.(); }, [selectedTable]);
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6 db-benchmark-grid">
+            <section className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm db-bento-panel db-buffer-inspector">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div><h3 className="font-extrabold text-base text-[#1E293B] flex items-center gap-2"><i className="fa-solid fa-memory text-[#8F5325]"/>Buffer Pool Inspector</h3><p className="text-xs text-[#64748B] mt-1">Resident pages, cache activity, pinned frames, and dirty pages for {selectedTable || 'the selected table'}.</p></div>
+                    <button onClick={refreshBufferPool} disabled={!selectedTable || bufferPoolLoading} className="px-3.5 py-2 btn-primary text-xs font-bold rounded-lg disabled:opacity-50"><i className={`fa-solid ${bufferPoolLoading ? 'fa-spinner fa-spin' : 'fa-rotate'} mr-2`}/>Refresh</button>
+                </div>
+                {bufferPoolData?.error ? <p className="mt-4 rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-xs text-rose-800">{bufferPoolData.error}</p> : bufferPoolData ? <>
+                    <div className="mt-5 grid grid-cols-2 lg:grid-cols-5 gap-3">
+                        {[["Frames", `${bufferPoolData.cached_pages}/${bufferPoolData.pool_size}`], ["Cache hits", bufferPoolData.hits], ["Cache misses", bufferPoolData.misses], ["Hit rate", `${bufferPoolData.hit_rate_pct}%`], ["Eviction", bufferPoolData.eviction_policy]].map(([label, value]) => <div key={label} className="rounded-lg border border-[#E2E8F0] bg-[#FAFAF9] px-4 py-3"><div className="text-[10px] uppercase tracking-wider font-bold text-[#94A3B8]">{label}</div><div className="mt-1 text-lg font-extrabold text-[#334155]">{value}</div></div>)}
+                    </div>
+                    <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+                        {(bufferPoolData.frames || []).map(frame => <div key={frame.frame_id} className={`rounded-lg border p-3 ${frame.occupied ? (frame.dirty ? 'border-amber-300 bg-amber-50' : 'border-emerald-200 bg-emerald-50/60') : 'border-slate-200 bg-slate-50'}`}>
+                            <div className="flex items-center justify-between text-[10px] font-bold text-slate-500"><span>FRAME {frame.frame_id}</span><span className={`h-2 w-2 rounded-full ${frame.occupied ? frame.dirty ? 'bg-amber-500' : 'bg-emerald-500' : 'bg-slate-300'}`}/></div>
+                            <div className="mt-2 font-mono text-sm font-bold text-slate-800">{frame.occupied ? `Page ${frame.page_id}` : 'Empty'}</div>
+                            <div className="mt-1 text-[10px] text-slate-500">{frame.dirty ? 'Dirty' : frame.occupied ? 'Clean' : 'Available'} · pin {frame.pin_count}</div>
+                        </div>)}
+                    </div><div className="mt-3 text-[10px] text-[#94A3B8]">LRU eviction · amber marks modified pages waiting to be written back.</div>
+                </> : <div className="mt-5 rounded-lg border border-dashed border-[#CBD5E1] p-6 text-center text-xs text-[#64748B]">{bufferPoolLoading ? 'Reading buffer pool…' : 'Select a table to inspect its buffer pool.'}</div>}
+            </section>
             {/* Header Controls */}
-            <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 db-bento-panel db-benchmark-controls">
                 <div>
                     <h3 className="font-extrabold text-base text-[#1E293B] flex items-center gap-2">
                         <i className="fa-solid fa-chart-line text-[#8F5325]"></i>
