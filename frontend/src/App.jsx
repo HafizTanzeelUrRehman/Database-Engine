@@ -80,6 +80,8 @@ export default function App() {
     const indexTableRef = useRef(indexTable);
     indexTableRef.current = indexTable;
     const [treeQuery, setTreeQuery] = useState(null);
+    const [indexPrompt, setIndexPrompt] = useState(null);
+    const pendingIndexVisualizationRef = useRef(null);
     const [activeTab, setActiveTab] = useState("records");
     const [loading, setLoading] = useState(false);
     const [logs, setLogs] = useState([]);
@@ -482,9 +484,15 @@ export default function App() {
 
     useEffect(() => {
         if (indexTable) {
-            setTreeQuery(null);
             setTreeData(null);
-            fetchTreeData(indexTable);
+            const pendingVisualization = pendingIndexVisualizationRef.current;
+            if (pendingVisualization?.table === indexTable) {
+                pendingIndexVisualizationRef.current = null;
+                fetchTreeData(indexTable, pendingVisualization.options);
+            } else {
+                setTreeQuery(null);
+                fetchTreeData(indexTable);
+            }
         } else setTreeData(null);
     }, [indexTable, tables]);
 
@@ -492,6 +500,7 @@ export default function App() {
     const executeSql = async (sqlToRun) => {
         const q = (sqlToRun !== undefined ? sqlToRun : sqlQuery).trim();
         if (!q) return;
+        setIndexPrompt(null);
 
         // Safe Mode guard: block destructive DELETE / DROP / TRUNCATE queries when enabled
         const strippedSql = q.replace(/\/\*[\s\S]*?\*\/|--.*$/gm, '').trim();
@@ -525,7 +534,26 @@ export default function App() {
                     await fetchTablesForSchema(activeSchema);
                 }
                 if (upper.includes("INSERT") || upper.includes("UPDATE") || upper.includes("DELETE") || upper.includes("CREATE") || upper.includes("DROP")) {
-                    if (selectedTable) await fetchTableData(selectedTable);
+                    const refreshTable = data.inserted_table || selectedTable;
+                    if (selectedTable && refreshTable === selectedTable) await fetchTableData(selectedTable);
+                }
+
+                if (/^\s*SELECT\b/i.test(strippedSql) && data.used_primary_index) {
+                    setIndexPrompt({
+                        type: data.index_lookup_type,
+                        table: data.index_table,
+                        column: data.index_column,
+                        key: data.index_key,
+                        low: data.index_low,
+                        high: data.index_high
+                    });
+                } else if (/^\s*INSERT\s+INTO\b/i.test(strippedSql) && data.inserted_keys?.length) {
+                    setIndexPrompt({
+                        type: 'insert',
+                        table: data.inserted_table,
+                        key: data.inserted_keys[0],
+                        insertedCount: data.inserted_keys.length
+                    });
                 }
             } else {
                 addLog(`SQL Error: ${data.message}`, "error");
@@ -535,6 +563,41 @@ export default function App() {
             addLog("SQL Execution error: " + err.message, "error");
         } finally {
             setSqlExecuting(false);
+        }
+    };
+
+    const visualizeIndexPrompt = async () => {
+        if (!indexPrompt?.table) return;
+        const prompt = indexPrompt;
+        const options = prompt.type === 'range'
+            ? { range: { low: prompt.low, high: prompt.high } }
+            : { key: prompt.key };
+        const query = {
+            type: prompt.type,
+            key: prompt.key,
+            low: prompt.low,
+            high: prompt.high,
+            insertedCount: prompt.insertedCount,
+            startedAt: Date.now()
+        };
+
+        if (prompt.type === 'range') {
+            setRangeLow(String(prompt.low));
+            setRangeHigh(String(prompt.high));
+        } else {
+            setSearchKey(String(prompt.key));
+        }
+        setIndexPrompt(null);
+        setTreeQuery(query);
+        setTreeData(null);
+        setActiveTab('tree');
+
+        if (indexTableRef.current !== prompt.table) {
+            pendingIndexVisualizationRef.current = { table: prompt.table, options };
+            indexTableRef.current = prompt.table;
+            setIndexTable(prompt.table);
+        } else {
+            await fetchTreeData(prompt.table, options);
         }
     };
 
@@ -864,6 +927,51 @@ export default function App() {
                     />
                 </main>
             </div>
+
+            {indexPrompt && (
+                <aside
+                    role="dialog"
+                    aria-live="polite"
+                    aria-label="Visualize B+ Tree operation"
+                    className="fixed bottom-5 right-5 z-[120] w-[min(390px,calc(100vw-2.5rem))] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl shadow-slate-900/15"
+                >
+                    <div className="flex items-start gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                            <i className="fa-solid fa-diagram-project" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                            <h3 className="text-sm font-extrabold text-slate-800">
+                                {indexPrompt.type === 'insert' ? 'Visualize this insertion?'
+                                    : indexPrompt.type === 'range' ? 'Visualize the index range scan?'
+                                        : 'Visualize the index lookup?'}
+                            </h3>
+                            <p className="mt-1 text-xs leading-5 text-slate-600">
+                                {indexPrompt.type === 'insert'
+                                    ? `Key ${indexPrompt.key} was inserted into ${indexPrompt.table}. Watch the route to its leaf${indexPrompt.insertedCount > 1 ? ` (first of ${indexPrompt.insertedCount} inserted keys)` : ''}.`
+                                    : indexPrompt.type === 'range'
+                                        ? `${indexPrompt.table}.${indexPrompt.column} from ${indexPrompt.low} to ${indexPrompt.high} used the B+ Tree index.`
+                                        : `${indexPrompt.table}.${indexPrompt.column} = ${indexPrompt.key} used the B+ Tree index.`}
+                            </p>
+                            <div className="mt-3 flex justify-end gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setIndexPrompt(null)}
+                                    className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                                >
+                                    Not now
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={visualizeIndexPrompt}
+                                    className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800"
+                                >
+                                    Visualize
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            )}
 
             {/* New Table Modal */}
             <NewTableModal

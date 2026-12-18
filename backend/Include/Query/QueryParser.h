@@ -32,6 +32,15 @@ struct QueryResult {
     std::string json_data;   // JSON result for SELECTs
     int rows_affected{0};
     int rows_scanned{-1};
+    bool used_primary_index{false};
+    std::string index_table;
+    std::string index_column;
+    bool index_is_point_lookup{false};
+    int index_key{0};
+    int index_low{0};
+    int index_high{0};
+    std::string inserted_table;
+    std::vector<int> inserted_index_keys;
 };
 
 class DatabaseManager;

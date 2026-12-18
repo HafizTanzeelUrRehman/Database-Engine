@@ -486,6 +486,8 @@ QueryResult QueryParser::exec_insert(const string& sql) {
 
     // Parse value list(s): (v1, v2, v3) or (v1, v2), (v3, v4)
     int total_inserted = 0;
+    vector<int> inserted_index_keys;
+    int primary_key_index = tbl->get_schema().get_primary_key_index();
     size_t pos = 0;
     while (pos < rest.size()) {
         size_t open = rest.find('(', pos);
@@ -586,13 +588,25 @@ QueryResult QueryParser::exec_insert(const string& sql) {
             }
         }
 
+        int inserted_key = 0;
+        bool has_indexed_key = primary_key_index >= 0 &&
+                               primary_key_index < static_cast<int>(fields.size()) &&
+                               fields[primary_key_index].get_field_type() == FieldType::TYPE_INT &&
+                               !fields[primary_key_index].get_is_null();
+        if (has_indexed_key) inserted_key = fields[primary_key_index].get_value_int();
         if (tbl->insert_record(fields)) {
             total_inserted++;
+            if (has_indexed_key) inserted_index_keys.push_back(inserted_key);
         }
     }
 
     if (total_inserted > 0) {
-        return {true, to_string(total_inserted) + " row(s) inserted into '" + table_name + "'.", "", total_inserted};
+        QueryResult result{true, to_string(total_inserted) + " row(s) inserted into '" + table_name + "'.", "", total_inserted};
+        if (!inserted_index_keys.empty()) {
+            result.inserted_table = table_name;
+            result.inserted_index_keys = std::move(inserted_index_keys);
+        }
+        return result;
     }
     return {false, "Insert failed. Check data types or duplicate primary key.", "", 0};
 }
@@ -882,6 +896,19 @@ QueryResult QueryParser::exec_select(const string& sql) {
         } else if (wc.op == ">=") low_key = max(low_key, first);
     }
 
+    auto attach_index_metadata = [&](QueryResult result) {
+        if (use_primary_index && primary_key_index >= 0 && primary_key_index < static_cast<int>(cols.size())) {
+            result.used_primary_index = true;
+            result.index_table = table_name;
+            result.index_column = cols[primary_key_index].name;
+            result.index_is_point_lookup = wc.op == "=";
+            result.index_key = low_key;
+            result.index_low = low_key;
+            result.index_high = high_key;
+        }
+        return result;
+    };
+
     if (use_primary_index && wc.op == "=") {
         Tuple match({});
         if (tbl->search_by_key(low_key, match)) all_tuples.push_back(match);
@@ -962,8 +989,8 @@ QueryResult QueryParser::exec_select(const string& sql) {
     if (is_count) {
         ostringstream oss;
         oss << "[{\"COUNT(*)\":" << filtered.size() << "}]";
-        return {true, "COUNT = " + to_string(filtered.size()), oss.str(),
-                static_cast<int>(filtered.size()), rows_scanned};
+        return attach_index_metadata({true, "COUNT = " + to_string(filtered.size()), oss.str(),
+                                      static_cast<int>(filtered.size()), rows_scanned});
     }
 
     // Determine output columns
@@ -1029,8 +1056,8 @@ QueryResult QueryParser::exec_select(const string& sql) {
     }
     oss << "]";
 
-    return {true, to_string(filtered.size()) + " row(s) returned.", oss.str(),
-            static_cast<int>(filtered.size()), rows_scanned};
+    return attach_index_metadata({true, to_string(filtered.size()) + " row(s) returned.", oss.str(),
+                                  static_cast<int>(filtered.size()), rows_scanned});
 }
 
 // ==================== UPDATE ====================
@@ -1337,6 +1364,37 @@ string QueryParser::result_to_json(const QueryResult& res) {
     }
     if (!res.json_data.empty()) {
         oss << ",\"data\":" << res.json_data;
+    }
+    auto write_json_string = [&oss](const string& value) {
+        oss << "\"";
+        for (char c : value) {
+            if (c == '"') oss << "\\\"";
+            else if (c == '\\') oss << "\\\\";
+            else if (c == '\n') oss << "\\n";
+            else if (c == '\r') oss << "\\r";
+            else if (c == '\t') oss << "\\t";
+            else oss << c;
+        }
+        oss << "\"";
+    };
+    if (res.success && res.used_primary_index) {
+        oss << ",\"used_primary_index\":true,\"index_table\":";
+        write_json_string(res.index_table);
+        oss << ",\"index_column\":";
+        write_json_string(res.index_column);
+        oss << ",\"index_lookup_type\":\"" << (res.index_is_point_lookup ? "point" : "range") << "\"";
+        if (res.index_is_point_lookup) oss << ",\"index_key\":" << res.index_key;
+        else oss << ",\"index_low\":" << res.index_low << ",\"index_high\":" << res.index_high;
+    }
+    if (res.success && !res.inserted_index_keys.empty()) {
+        oss << ",\"inserted_table\":";
+        write_json_string(res.inserted_table);
+        oss << ",\"inserted_keys\":[";
+        for (size_t i = 0; i < res.inserted_index_keys.size(); ++i) {
+            if (i) oss << ",";
+            oss << res.inserted_index_keys[i];
+        }
+        oss << "]";
     }
     oss << "}";
     return oss.str();

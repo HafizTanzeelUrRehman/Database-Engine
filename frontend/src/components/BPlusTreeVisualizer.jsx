@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import TreeNode from './TreeNode.jsx';
+import './BPlusTreeVisualizer.css';
+
+const BPlusTreeScene = React.lazy(() => import('./BPlusTreeScene.jsx'));
 
 function findPointPath(node, target, path = []) {
     if (!node) return path;
@@ -31,6 +34,7 @@ export default function BPlusTreeVisualizer({
     searchKey, setSearchKey, onPointQuery, searchResult,
     rangeLow, setRangeLow, rangeHigh, setRangeHigh, onRangeQuery, rangeResults = [], treeQuery, onExpandTreeNode
 }) {
+    const [viewMode, setViewMode] = useState('2d');
     const [zoom, setZoom] = useState(1);
     const zoomRef = useRef(zoom);
     const treeViewportRef = useRef(null);
@@ -115,7 +119,7 @@ export default function BPlusTreeVisualizer({
     const highlightedNodes = useMemo(() => {
         const root = treeData?.root;
         if (!root || !treeQuery) return [];
-        if (treeQuery.type === 'point') return findPointPath(root, Number(treeQuery.key));
+        if (treeQuery.type === 'point' || treeQuery.type === 'insert') return findPointPath(root, Number(treeQuery.key));
         return collectRangeNodes(root);
     }, [treeData, treeQuery?.type, treeQuery?.key, treeQuery?.low, treeQuery?.high]);
 
@@ -184,24 +188,38 @@ export default function BPlusTreeVisualizer({
 
             <section className="bg-white border border-table-border rounded-xl p-5 shadow-sm">
                 <div className="flex items-center justify-between gap-4 mb-4">
-                    <div><h3 className="font-bold text-base text-table-text">{selectedTable || 'Table'} B+ Tree</h3><p className="text-xs text-[#64748B] mt-1">Blue nodes route the search; green nodes contain indexed keys and record locations.</p></div>
+                    <div>
+                        <h3 className="font-bold text-base text-table-text">{selectedTable || 'Table'} B+ Tree</h3>
+                        <p className="text-xs text-[#64748B] mt-1">{viewMode === '2d' ? 'Blue nodes route the search; green nodes contain indexed keys and record locations.' : 'Drag to orbit the tree, scroll to zoom, and click a partial node to load its branch.'}</p>
+                        {treeQuery?.type === 'insert' && <p className="mt-1 text-xs font-semibold text-emerald-700">Inserted key {treeQuery.key}; the animated route ends at its leaf page.</p>}
+                    </div>
                     <div className="flex items-center gap-2 shrink-0">
-                        <div className="inline-flex items-center rounded-lg border border-table-border bg-white overflow-hidden">
-                            <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => changeZoom(zoom - 0.15)} disabled={zoom <= 0.35} className="px-3 py-2 text-sm font-bold text-table-text hover:bg-stone-50 disabled:opacity-40">−</button>
-                            <span className="min-w-14 text-center text-xs font-mono text-[#64748B]">{Math.round(zoom * 100)}%</span>
-                            <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => changeZoom(zoom + 0.15)} disabled={zoom >= 2.5} className="px-3 py-2 text-sm font-bold text-table-text hover:bg-stone-50 disabled:opacity-40">+</button>
+                        <div className="inline-flex items-center rounded-lg border border-table-border bg-white p-0.5" role="group" aria-label="B+ Tree view">
+                            <button type="button" aria-pressed={viewMode === '2d'} onClick={() => setViewMode('2d')} className={`px-3 py-1.5 rounded-md text-xs font-bold ${viewMode === '2d' ? 'bg-[#EAF2F8] text-[#355F95]' : 'text-table-text hover:bg-stone-50'}`}>2D</button>
+                            <button type="button" aria-pressed={viewMode === '3d'} onClick={() => setViewMode('3d')} className={`px-3 py-1.5 rounded-md text-xs font-bold ${viewMode === '3d' ? 'bg-[#EAF2F8] text-[#355F95]' : 'text-table-text hover:bg-stone-50'}`}>3D</button>
                         </div>
-                        <button type="button" onClick={() => changeZoom(1)} className="px-3 py-2 rounded-lg border border-table-border text-xs font-bold">Reset</button>
+                        {viewMode === '2d' && <>
+                            <div className="inline-flex items-center rounded-lg border border-table-border bg-white overflow-hidden">
+                                <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => changeZoom(zoom - 0.15)} disabled={zoom <= 0.35} className="px-3 py-2 text-sm font-bold text-table-text hover:bg-stone-50 disabled:opacity-40">−</button>
+                                <span className="min-w-14 text-center text-xs font-mono text-[#64748B]">{Math.round(zoom * 100)}%</span>
+                                <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => changeZoom(zoom + 0.15)} disabled={zoom >= 2.5} className="px-3 py-2 text-sm font-bold text-table-text hover:bg-stone-50 disabled:opacity-40">+</button>
+                            </div>
+                            <button type="button" onClick={() => changeZoom(1)} className="px-3 py-2 rounded-lg border border-table-border text-xs font-bold">Reset</button>
+                        </>}
                         <button type="button" disabled={!selectedTable} onClick={() => fetchTableData(selectedTable)} className="px-3 py-2 rounded-lg border border-table-border text-sm font-bold disabled:opacity-40"><i className="fa-solid fa-arrows-rotate mr-2"/>Refresh</button>
                     </div>
                 </div>
                 <div
                     ref={treeViewportRef}
-                    className="overflow-auto p-4 bg-[#F8FAFC] rounded-xl border border-table-border min-h-[180px] max-h-[72vh] cursor-grab active:cursor-grabbing"
+                    className={`overflow-auto p-4 bg-[#F8FAFC] rounded-xl border border-table-border min-h-[180px] max-h-[72vh] ${viewMode === '2d' ? 'cursor-grab active:cursor-grabbing' : ''}`}
                 >
                     {!selectedTable ? <EmptyState>Select a table to inspect its index.</EmptyState>
                         : !hasPrimaryKey ? <EmptyState>This table has no primary key index.</EmptyState>
-                        : treeData?.root ? <div ref={treeContentRef} className="w-max mx-auto py-4" style={{ zoom }}><TreeNode node={treeData.root} activeNodes={animatedNodes} queryStartedAt={treeQuery?.startedAt} onExpand={path => onExpandTreeNode(path)} /></div>
+                        : treeData?.root ? (viewMode === '3d'
+                            ? <React.Suspense fallback={<EmptyState>Loading the 3D B+ Tree view…</EmptyState>}>
+                                <BPlusTreeScene treeData={treeData} treeQuery={treeQuery} onExpandTreeNode={onExpandTreeNode} selectedTable={selectedTable} />
+                            </React.Suspense>
+                            : <div ref={treeContentRef} className="w-max mx-auto py-4" style={{ zoom }}><TreeNode node={treeData.root} activeNodes={animatedNodes} queryStartedAt={treeQuery?.startedAt} onExpand={path => onExpandTreeNode(path)} /></div>)
                         : <EmptyState>This index is empty. Add records to see its structure.</EmptyState>}
                 </div>
             </section>
