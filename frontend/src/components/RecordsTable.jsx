@@ -156,7 +156,7 @@ export default function RecordsTable({
                         title="Drag to resize query panel (double-click to reset)"
                         className="h-2 w-full cursor-ns-resize flex items-center justify-center bg-[#FAFAF9] hover:bg-[#F3ECE4] border-t border-table-border transition group"
                     >
-                        <div className="w-10 h-0.5 rounded-full bg-[#CBD5E1] group-hover:bg-[#C19A6B] transition" />
+                        <div className="w-10 h-0.5 rounded-full bg-[#D8CFC9] group-hover:bg-[#A85D46] transition" />
                     </div>
                 )}
             </div>
@@ -247,7 +247,7 @@ export default function RecordsTable({
                         <div className="p-12 text-center text-[#64748B]">
                             <i className="fa-solid fa-folder-open text-3xl mb-3 text-stone-300"></i>
                             <p className="font-semibold text-sm">No records in this table</p>
-                            <p className="text-xs text-stone-400 mt-1">Use the Operations tab to insert records or run an INSERT query above.</p>
+                            <p className="text-xs text-stone-500 mt-1">Add records with an INSERT query above.</p>
                         </div>
                     ) : (
                         <table className="w-full text-left text-sm border-collapse">
@@ -298,7 +298,7 @@ export default function RecordsTable({
                     title="Drag to resize records panel (double-click to reset)"
                     className="h-2 w-full cursor-ns-resize flex items-center justify-center bg-[#FAFAF9] hover:bg-[#F3ECE4] border-t border-table-border transition group"
                 >
-                    <div className="w-10 h-0.5 rounded-full bg-[#CBD5E1] group-hover:bg-[#C19A6B] transition" />
+                    <div className="w-10 h-0.5 rounded-full bg-[#D8CFC9] group-hover:bg-[#A85D46] transition" />
                 </div>
             </div>
         </div>

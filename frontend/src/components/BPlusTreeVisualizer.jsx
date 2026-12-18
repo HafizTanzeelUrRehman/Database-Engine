@@ -149,8 +149,8 @@ export default function BPlusTreeVisualizer({
             <section className="bg-white border border-table-border rounded-xl p-5 shadow-sm">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                     <div>
-                        <h2 className="font-extrabold text-lg text-table-text flex items-center gap-2"><i className="fa-solid fa-diagram-project table-accent-text" /> Index Explorer</h2>
-                        <p className="text-sm text-[#64748B] mt-1">Run a query and watch the index route to the matching keys.</p>
+                        <h2 className="font-extrabold text-lg text-table-text flex items-center gap-2"><i className="fa-solid fa-diagram-project table-accent-text" /> B+ Tree</h2>
+                        <p className="text-sm text-[#786D67] mt-1">Explore a table’s index and follow a search.</p>
                     </div>
                     <label className="flex flex-col gap-1 text-xs font-bold text-[#64748B] min-w-56">
                         Table
@@ -190,7 +190,7 @@ export default function BPlusTreeVisualizer({
                 <div className="flex items-center justify-between gap-4 mb-4">
                     <div>
                         <h3 className="font-bold text-base text-table-text">{selectedTable || 'Table'} B+ Tree</h3>
-                        <p className="text-xs text-[#64748B] mt-1">{viewMode === '2d' ? 'Blue nodes route the search; green nodes contain indexed keys and record locations.' : 'Drag to orbit the tree, scroll to zoom, and click a partial node to load its branch.'}</p>
+                        <p className="text-xs text-[#786D67] mt-1">{viewMode === '2d' ? 'Follow how the tree finds a record.' : 'Drag to rotate, scroll to zoom, or select a node to expand it.'}</p>
                         {treeQuery?.type === 'insert' && <p className="mt-1 text-xs font-semibold text-emerald-700">Inserted key {treeQuery.key}; the animated route ends at its leaf page.</p>}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">

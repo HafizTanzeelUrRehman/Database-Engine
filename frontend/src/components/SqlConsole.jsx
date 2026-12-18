@@ -23,8 +23,8 @@ export default function SqlConsole({
                             <i className="fa-solid fa-terminal table-accent-text"></i>
                         </div>
                         <div>
-                            <h3 className="font-extrabold text-base text-table-text">Interactive SQL Console</h3>
-                            <p className="text-xs text-[#64748B]">Execute custom DDL & DML statements directly on the C++ database engine</p>
+                            <h3 className="font-extrabold text-base text-table-text">SQL editor</h3>
+                            <p className="text-xs text-[#786D67]">Write and run queries for your selected database.</p>
                         </div>
                     </div>
 
@@ -43,7 +43,7 @@ export default function SqlConsole({
                             onClick={() => setSqlQuery(`USE ${activeSchema};`)}
                             className="btn-chip px-2.5 py-1 rounded font-bold text-[11px] transition cursor-pointer"
                         >
-                            USE active schema
+                            Use current database
                         </button>}
                         <button 
                             type="button" 
@@ -108,7 +108,7 @@ export default function SqlConsole({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="text-xs text-[#64748B] flex items-center gap-2">
                         <i className="fa-solid fa-circle-info table-accent-text"></i>
-                        <span>Supported: <code>CREATE DATABASE</code>, <code>USE</code>, <code>CREATE TABLE</code>, <code>DROP TABLE</code>, <code>INSERT INTO</code>, <code>SELECT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>SHOW TABLES</code>, <code>DESCRIBE</code></span>
+                        <span>Press <kbd className="px-1.5 py-0.5 rounded border border-table-border bg-[#FBF9F7]">Ctrl+Enter</kbd> to run</span>
                     </div>
 
                     <div className="flex items-center gap-2.5">

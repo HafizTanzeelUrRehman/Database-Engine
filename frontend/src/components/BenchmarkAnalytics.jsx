@@ -13,11 +13,11 @@ export default function BenchmarkAnalytics({
             <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <h3 className="font-extrabold text-base text-[#1E293B] flex items-center gap-2">
-                        <i className="fa-solid fa-chart-line text-[#8F5325]"></i>
-                        Algorithmic Complexity & Real-Time Performance Benchmarks
+                        <i className="fa-solid fa-chart-line text-[#8F4936]"></i>
+                        Query performance
                     </h3>
                     <p className="text-xs text-[#64748B] mt-1">
-                        Measure indexed lookups and full table scans using the selected table’s current records.
+                        Compare indexed lookups with a full table scan for the selected table.
                     </p>
                 </div>
 
@@ -54,12 +54,12 @@ export default function BenchmarkAnalytics({
                                 <i className="fa-solid fa-bolt-lightning table-accent-text"></i>
                             </div>
                             <div>
-                                <div className="text-xs uppercase tracking-widest font-mono font-bold table-accent-text">Observed Performance Acceleration</div>
+                                <div className="text-xs uppercase tracking-widest font-mono font-bold table-accent-text">Measured speedup</div>
                                 <div className="text-3xl md:text-4xl font-black font-mono text-table-text mt-1">
                                     {benchmarkData.speedup_factor}x <span className="table-accent-text">FASTER</span>
                                 </div>
                                 <div className="text-xs text-[#64748B] mt-1">
-                                    B+ Tree direct index navigation eliminated {benchmarkData.speedup_factor > 1 ? Math.round((1 - (1 / benchmarkData.speedup_factor)) * 100) : 0}% of query scan latency over {benchmarkData.record_count} active records.
+                                    Indexed lookup compared with a full scan across {benchmarkData.record_count} records.
                                 </div>
                             </div>
                         </div>
@@ -92,7 +92,7 @@ export default function BenchmarkAnalytics({
                                         </div>
                                         <div>
                                             <h4 className="font-extrabold text-sm text-table-text">B+ Tree Index Lookup</h4>
-                                            <span className="text-[11px] font-mono table-accent-text font-semibold">Algorithmic Complexity: O(log N)</span>
+                                            <span className="text-[11px] font-mono table-accent-text font-semibold">Indexed lookup</span>
                                         </div>
                                     </div>
                                     <span className="text-[10px] table-pk-badge px-2 py-0.5 rounded font-black font-mono">INDEXED</span>
@@ -107,7 +107,7 @@ export default function BenchmarkAnalytics({
                                     <div className="space-y-2 text-[#1E293B] text-xs">
                                         <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-1">
                                             <span className="text-[#64748B]">Index Access:</span>
-                                            <span className="text-emerald-600 font-bold">Logarithmic Root-to-Leaf Traversal</span>
+                                            <span className="text-emerald-700 font-bold">Tree traversal</span>
                                         </div>
                                         <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-1">
                                             <span className="text-[#64748B]">Tree Height:</span>
@@ -115,7 +115,7 @@ export default function BenchmarkAnalytics({
                                         </div>
                                         <div className="flex items-center justify-between">
                                             <span className="text-[#64748B]">Lookup Path:</span>
-                                            <span className="text-[#8F5325] font-bold">B+ tree traversal</span>
+                                            <span className="text-[#8F4936] font-bold">Index lookup</span>
                                         </div>
                                     </div>
                                 </div>
@@ -132,7 +132,7 @@ export default function BenchmarkAnalytics({
                                         </div>
                                         <div>
                                             <h4 className="font-extrabold text-sm text-[#1E293B]">Full Table Scan</h4>
-                                            <span className="text-[11px] font-mono text-[#64748B] font-semibold">Algorithmic Complexity: O(N)</span>
+                                            <span className="text-[11px] font-mono text-[#64748B] font-semibold">Full table scan</span>
                                         </div>
                                     </div>
                                     <span className="text-[10px] bg-stone-100 text-[#64748B] px-2 py-0.5 rounded font-black font-mono">UNINDEXED</span>
@@ -147,7 +147,7 @@ export default function BenchmarkAnalytics({
                                     <div className="space-y-2 text-[#1E293B] text-xs">
                                         <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-1">
                                             <span className="text-[#64748B]">Scan Strategy:</span>
-                                            <span className="text-rose-600 font-bold">Sequential Slotted-Page Inspection</span>
+                                            <span className="text-rose-600 font-bold">Sequential scan</span>
                                         </div>
                                         <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-1">
                                             <span className="text-[#64748B]">Pages Visited:</span>
@@ -167,7 +167,7 @@ export default function BenchmarkAnalytics({
                     <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm">
                         <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3 mb-4">
                             <div className="flex items-center gap-2">
-                                <i className="fa-solid fa-memory text-[#8F5325] text-lg"></i>
+                                <i className="fa-solid fa-memory text-[#8F4936] text-lg"></i>
                                 <h4 className="font-extrabold text-sm text-[#1E293B]">In-Memory LRU Buffer Pool Cache Analytics</h4>
                             </div>
                             <span className="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded">

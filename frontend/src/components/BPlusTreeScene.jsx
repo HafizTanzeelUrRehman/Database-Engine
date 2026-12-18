@@ -7,10 +7,10 @@ const LEVEL_GAP = 3.4;
 const NODE_RADIUS = 1.52;
 const QUERY_STEP_MS = 380;
 const MAX_NODES = 220;
-const ACTIVE_ROOT_TINT = new THREE.Color('#f5d58b');
+const ACTIVE_ROOT_TINT = new THREE.Color('#f0c49a');
 const ACTIVE_INDEX_TINT = new THREE.Color('#c7e5f3');
 const ACTIVE_LEAF_TINT = new THREE.Color('#d1f0d9');
-const ACTIVE_ROOT_EMISSIVE = new THREE.Color('#c28b35');
+const ACTIVE_ROOT_EMISSIVE = new THREE.Color('#ad6347');
 const ACTIVE_INDEX_EMISSIVE = new THREE.Color('#5798bf');
 const ACTIVE_LEAF_EMISSIVE = new THREE.Color('#62a77a');
 
@@ -94,8 +94,8 @@ function makeFaceTexture(node, level, isLeaf, isRoot) {
     ctx.scale(4 / 3, 4 / 3);
 
     const keys = getKeys(node);
-    const panelColor = isRoot ? 'rgba(124,84,29,.94)'
-        : isLeaf ? 'rgba(45,94,69,.94)' : 'rgba(45,79,103,.94)';
+    const panelColor = isRoot ? 'rgba(143,73,54,.95)'
+        : isLeaf ? 'rgba(45,94,69,.94)' : 'rgba(45,79,103,.95)';
     ctx.fillStyle = panelColor;
     ctx.strokeStyle = 'rgba(255,255,255,.72)';
     ctx.lineWidth = 6;
@@ -179,14 +179,14 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
 
         try {
             const scene = new THREE.Scene();
-            scene.background = new THREE.Color('#f4f6f6');
+            scene.background = new THREE.Color('#f8f5f2');
             const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 500);
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
             renderer.outputColorSpace = THREE.SRGBColorSpace;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
             renderer.toneMappingExposure = 1.12;
-            renderer.setClearColor('#f4f6f6', 1);
+            renderer.setClearColor('#f8f5f2', 1);
             renderer.domElement.className = 'bt3d-webgl';
             renderer.domElement.setAttribute('aria-hidden', 'true');
             host.appendChild(renderer.domElement);
@@ -195,7 +195,7 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
             const keyLight = new THREE.DirectionalLight(0xfff5e7, 2.8);
             keyLight.position.set(-8, 12, 10);
             scene.add(keyLight);
-            const fillLight = new THREE.DirectionalLight(0xd9e9e1, 1.1);
+            const fillLight = new THREE.DirectionalLight(0xf0dcd2, 1.1);
             fillLight.position.set(8, 5, -8);
             scene.add(fillLight);
 
@@ -205,7 +205,7 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
             const leafHalfWidth = nodeShape === 'block' ? 1.725 : NODE_RADIUS;
             const leafHalfDepth = nodeShape === 'block' ? 0.61 : NODE_RADIUS;
             const byPath = new Map(nodes.map(item => [item.pathKey, item]));
-            const tubeMaterial = new THREE.MeshStandardMaterial({ color: '#9b7954', roughness: 0.4, metalness: 0.04 });
+            const tubeMaterial = new THREE.MeshStandardMaterial({ color: '#a87b68', roughness: 0.4, metalness: 0.04 });
             const leafMaterial = new THREE.MeshStandardMaterial({ color: '#4b9b8b', roughness: 0.42, metalness: 0.03 });
             materials.push(tubeMaterial, leafMaterial);
 
@@ -258,7 +258,7 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
                 const leaf = Boolean(item.node.is_leaf || (!item.children.length && !item.node.has_more));
                 const root = item.level === 0;
                 const stepIndex = queryPathIndex.has(item.pathKey) ? queryPathIndex.get(item.pathKey) : -1;
-                const baseColor = new THREE.Color(root ? '#e8c37b' : leaf ? '#b5dfc3' : '#a9c8dc');
+                const baseColor = new THREE.Color(root ? '#b77958' : leaf ? '#b9d7c0' : '#a9c8dc');
                 const activeTint = root ? ACTIVE_ROOT_TINT : leaf ? ACTIVE_LEAF_TINT : ACTIVE_INDEX_TINT;
                 const activeEmissive = root ? ACTIVE_ROOT_EMISSIVE : leaf ? ACTIVE_LEAF_EMISSIVE : ACTIVE_INDEX_EMISSIVE;
                 const texture = makeFaceTexture(item.node, item.level, leaf, root);
@@ -467,7 +467,7 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
             </div>
             {ready && <>
                 <div className="bt3d-stage-toolbar">
-                    <div className="bt3d-live-tag"><span /> LIVE INDEX</div>
+                    <div className="bt3d-live-tag"><span /> B+ TREE</div>
                     <div className="bt3d-stage-actions">
                         <div className="bt3d-shape-switch" role="group" aria-label="Node shape">
                             <button type="button" aria-pressed={nodeShape === 'sphere'} onClick={() => setNodeShape('sphere')}>Spheres</button>
@@ -479,12 +479,11 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
                 </div>
                 <div className="bt3d-stage-caption"><span>Click a partial node to expand</span><span>Drag to orbit</span><span>Scroll to zoom</span></div>
                 <div className="bt3d-scene-stats">
-                    <div><strong>{treeData?.height || stats.depth}</strong><span>HEIGHT</span></div>
-                    <div><strong>{stats.nodes}</strong><span>VISIBLE NODES</span></div>
-                    <div><strong>{stats.keys}</strong><span>ROUTING KEYS</span></div>
+                    <div><strong>{treeData?.height || stats.depth}</strong><span>LEVELS</span></div>
+                    <div><strong>{stats.nodes}</strong><span>NODES</span></div>
+                    <div><strong>{stats.keys}</strong><span>KEYS</span></div>
                 </div>
             </>}
-            <div className="bt3d-scene-badge"><i className="fa-solid fa-cube" /> THREE.JS / WEBGL</div>
         </div>
     );
 }

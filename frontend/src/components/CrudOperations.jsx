@@ -72,7 +72,7 @@ export default function CrudOperations({
                 <div className="bg-white border border-table-border rounded-xl p-6 shadow-sm">
                     <h3 className="font-extrabold text-sm text-table-text flex items-center gap-2 mb-3 border-b border-table-border pb-2">
                         <i className="fa-solid fa-magnifying-glass table-accent-text"></i>
-                        Point Query (B+ Tree O(log n) Key Lookup)
+                        Point Query
                     </h3>
                     <form onSubmit={handleSearch} className="flex gap-2 mb-3 font-mono text-xs">
                         <input 
@@ -93,7 +93,7 @@ export default function CrudOperations({
                     {searchResult && (
                         <div className="p-3.5 btn-chip rounded-lg font-mono text-xs">
                             <div className="text-emerald-700 font-bold mb-1.5 flex items-center gap-1.5 font-sans">
-                                <i className="fa-solid fa-circle-check"></i> Record Found via Buffer Pool:
+                                <i className="fa-solid fa-circle-check"></i> Record found:
                             </div>
                             <pre className="text-table-text overflow-x-auto">{JSON.stringify(searchResult, null, 2)}</pre>
                         </div>
@@ -104,7 +104,7 @@ export default function CrudOperations({
                 <div className="bg-white border border-table-border rounded-xl p-6 shadow-sm">
                     <h3 className="font-extrabold text-sm text-table-text flex items-center gap-2 mb-3 border-b border-table-border pb-2">
                         <i className="fa-solid fa-arrows-left-right table-accent-text"></i>
-                        Range Query (Leaf Linked List Traversal)
+                        Range Query
                     </h3>
                     <form onSubmit={handleRangeSearch} className="grid grid-cols-2 gap-2 mb-3 font-mono text-xs">
                         <input 

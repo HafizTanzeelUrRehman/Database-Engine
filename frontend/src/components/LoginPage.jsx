@@ -67,8 +67,8 @@ export default function LoginPage({
             });
 
             if (res.status === 404) {
-                console.error('Auth endpoint returned 404. The server may not support authentication. Ensure you are running the latest server.exe.');
-                setError('Could not connect. Please restart the server with the latest build.');
+                console.error('Authentication endpoint was not found on the selected database server.');
+                setError('Could not connect. Check the database connection and try again.');
                 setLoading(false);
                 return;
             }
@@ -89,48 +89,27 @@ export default function LoginPage({
             }
         } catch (err) {
             console.error('Login connection error:', err);
-            setError('Cannot reach server. Ensure server.exe is running.');
+            setError('Could not reach the database. Check the connection and try again.');
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center items-center p-4 selection:bg-[#C19A6B] selection:text-white">
-            <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-2xl shadow-xl p-8 relative overflow-hidden">
+        <div className="login-shell min-h-screen flex flex-col justify-center items-center p-4 selection:bg-[#A85D46] selection:text-white">
+            <div className="login-card w-full max-w-md bg-white border border-[#E9E2DD] rounded-2xl shadow-xl p-8 relative overflow-hidden">
                 {/* Accent top banner */}
-                <div className="absolute top-0 left-0 right-0 h-1.5 bg-[#C19A6B]" />
+                <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#A85D46] via-[#B77958] to-[#654B5F]" />
 
                 {/* Header */}
-                <div className="text-center mb-6">
-                    <div className="w-14 h-14 mx-auto mb-3.5 rounded-2xl btn-primary flex items-center justify-center text-2xl font-black shadow-lg shadow-black/10">
+                <div className="text-center mb-7">
+                    <div className="w-14 h-14 mx-auto mb-4 rounded-2xl btn-primary flex items-center justify-center text-2xl font-black shadow-lg shadow-black/10">
                         <i className="fa-solid fa-database"></i>
                     </div>
-                    <h1 className="text-xl font-extrabold text-[#1E293B] tracking-tight">
-                        Database Login
+                    <h1 className="text-2xl font-extrabold text-[#2F2927] tracking-tight">
+                        {isSetupMode ? 'Create your account' : 'Welcome back'}
                     </h1>
-                </div>
-
-                {/* Mode Selector Tabs */}
-                <div className="flex bg-[#F1F5F9] p-1 rounded-xl mb-5 border border-[#E2E8F0]">
-                    <button
-                        type="button"
-                        onClick={() => { setIsSetupMode(false); setError(''); }}
-                        className={`flex-1 py-2 rounded-lg text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 ${!isSetupMode ? 'bg-white text-[#1E293B] shadow-xs' : 'text-[#64748B] hover:text-[#1E293B]'
-                            }`}
-                    >
-                        <i className="fa-solid fa-right-to-bracket"></i>
-                        <span>Sign In</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => { setIsSetupMode(true); setError(''); }}
-                        className={`flex-1 py-2 rounded-lg text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 ${isSetupMode ? 'btn-primary shadow-xs' : 'text-[#64748B] hover:text-[#1E293B]'
-                            }`}
-                    >
-                        <i className="fa-solid fa-user-shield"></i>
-                        <span>Sign Up</span>
-                    </button>
+                    <p className="text-sm text-[#766D68] mt-1.5">{isSetupMode ? 'Set up your database workspace.' : 'Sign in to manage your data.'}</p>
                 </div>
 
                 {/* Error Banner */}
@@ -150,27 +129,18 @@ export default function LoginPage({
                 )}
 
                 {/* Auth Form */}
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSubmit} className="space-y-5">
                     {/* Server Connection */}
-                    <div>
-                        <label className="block text-xs font-bold text-[#1E293B] uppercase tracking-wider mb-1.5">
-                            Server
-                        </label>
-                        <div className="relative">
-                            <input
-                                type="text"
-                                value={serverHost}
-                                onChange={(e) => setServerHost(e.target.value)}
-                                placeholder="localhost:8080"
-                                className="w-full bg-[#F1F5F9] text-[#1E293B] border border-[#E2E8F0] rounded-xl pl-9 pr-3.5 py-2.5 text-xs font-semibold outline-none focus:border-[#C19A6B] focus:ring-1 focus:ring-[#C19A6B] transition font-mono"
-                            />
-                            <i className="fa-solid fa-server absolute left-3 top-3 text-xs text-[#64748B]"></i>
+                    <details className="login-connection-settings">
+                        <summary>Connection settings</summary>
+                        <div className="relative mt-2">
+                            <input type="text" value={serverHost} onChange={(e) => setServerHost(e.target.value)} placeholder="localhost:8080" aria-label="Database server address" />
+                            <i className="fa-solid fa-server absolute left-3 top-3 text-xs text-[#8B7E77]"></i>
                         </div>
-                        <p className="text-[10px] text-[#94A3B8] mt-1">host:port of the database server (e.g. localhost:8080, 192.168.1.5:8081)</p>
-                    </div>
+                    </details>
 
                     <div>
-                        <label className="block text-xs font-bold text-[#1E293B] uppercase tracking-wider mb-1.5">
+                        <label className="block text-sm font-semibold text-[#3E3531] mb-2">
                             Username
                         </label>
                         <div className="relative">
@@ -180,14 +150,14 @@ export default function LoginPage({
                                 value={username}
                                 onChange={(e) => setUsername(e.target.value)}
                                 placeholder="Enter username"
-                                className="w-full bg-[#F1F5F9] text-[#1E293B] border border-[#E2E8F0] rounded-xl pl-9 pr-3.5 py-2.5 text-xs font-semibold outline-none focus:border-[#C19A6B] focus:ring-1 focus:ring-[#C19A6B] transition"
+                                className="w-full bg-[#FBF9F7] text-[#2F2927] border border-[#E8E1DC] rounded-xl pl-10 pr-3.5 py-3 text-sm font-medium outline-none focus:border-[#A85D46] focus:ring-2 focus:ring-[#A85D46]/15 transition"
                             />
                             <i className="fa-solid fa-user absolute left-3 top-3 text-xs text-[#64748B]"></i>
                         </div>
                     </div>
 
                     <div>
-                        <label className="block text-xs font-bold text-[#1E293B] uppercase tracking-wider mb-1.5">
+                        <label className="block text-sm font-semibold text-[#3E3531] mb-2">
                             Password
                         </label>
                         <div className="relative">
@@ -197,7 +167,7 @@ export default function LoginPage({
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 placeholder="••••••••••••"
-                                className="w-full bg-[#F1F5F9] text-[#1E293B] border border-[#E2E8F0] rounded-xl pl-9 pr-3.5 py-2.5 text-xs font-semibold outline-none focus:border-[#C19A6B] focus:ring-1 focus:ring-[#C19A6B] transition font-mono"
+                                className="w-full bg-[#FBF9F7] text-[#2F2927] border border-[#E8E1DC] rounded-xl pl-10 pr-3.5 py-3 text-sm font-medium outline-none focus:border-[#A85D46] focus:ring-2 focus:ring-[#A85D46]/15 transition font-mono"
                             />
                             <i className="fa-solid fa-lock absolute left-3 top-3 text-xs text-[#64748B]"></i>
                         </div>
@@ -205,7 +175,7 @@ export default function LoginPage({
 
                     {isSetupMode && (
                         <div>
-                            <label className="block text-xs font-bold text-[#1E293B] uppercase tracking-wider mb-1.5">
+                            <label className="block text-sm font-semibold text-[#3E3531] mb-2">
                                 Confirm Password
                             </label>
                             <div className="relative">
@@ -215,7 +185,7 @@ export default function LoginPage({
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                     placeholder="••••••••••••"
-                                    className="w-full bg-[#F1F5F9] text-[#1E293B] border border-[#E2E8F0] rounded-xl pl-9 pr-3.5 py-2.5 text-xs font-semibold outline-none focus:border-[#C19A6B] focus:ring-1 focus:ring-[#C19A6B] transition font-mono"
+                                    className="w-full bg-[#FBF9F7] text-[#2F2927] border border-[#E9E2DD] rounded-xl pl-10 pr-3.5 py-3 text-sm font-medium outline-none focus:border-[#A85D46] focus:ring-2 focus:ring-[#A85D46]/15 transition font-mono"
                                 />
                                 <i className="fa-solid fa-shield-check absolute left-3 top-3 text-xs text-[#64748B]"></i>
                             </div>
@@ -240,17 +210,13 @@ export default function LoginPage({
                             </>
                         ) : (
                             <>
- ./server                               <i className="fa-solid fa-right-to-bracket"></i>
+                                <i className="fa-solid fa-right-to-bracket"></i>
                                 <span>Sign In</span>
                             </>
                         )}
                     </button>
                 </form>
 
-                {/* Footer */}
-                <div className="mt-6 pt-5 border-t border-[#E2E8F0] text-center text-[10px] text-[#94A3B8] font-mono">
-                    <span>{serverHost || DEFAULT_HOST}</span>
-                </div>
             </div>
         </div>
     );

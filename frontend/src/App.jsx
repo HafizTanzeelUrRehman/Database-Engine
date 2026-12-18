@@ -205,7 +205,7 @@ export default function App() {
                 setActiveSchema(cur);
                 return cur;
             } else if (!data) {
-                addLog("Cannot reach backend server. Please verify server.exe is running on port 8080.", "error");
+                addLog("Could not reach the database service. Check the connection and try again.", "error");
             }
         } catch (err) {
             addLog("Failed to fetch schemas: " + err.message, "error");
@@ -772,12 +772,12 @@ export default function App() {
     // 1. Loading Screen
     if (authLoading) {
         return (
-            <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center selection:bg-[#C19A6B] selection:text-white">
+            <div className="min-h-screen bg-[#F7F4F1] flex flex-col items-center justify-center selection:bg-[#A85D46] selection:text-white">
                 <div className="w-14 h-14 rounded-2xl btn-primary flex items-center justify-center text-2xl font-black shadow-lg shadow-black/10 animate-bounce mb-3.5">
                     <i className="fa-solid fa-database"></i>
                 </div>
                 <div className="text-xs font-bold text-[#1E293B] flex items-center gap-2 font-mono">
-                    <i className="fa-solid fa-spinner fa-spin text-[#C19A6B]"></i>
+                    <i className="fa-solid fa-spinner fa-spin text-[#A85D46]"></i>
                     <span>Connecting...</span>
                 </div>
             </div>
@@ -805,7 +805,7 @@ export default function App() {
     };
 
     return (
-        <div className="h-screen overflow-hidden flex bg-navbar-bg">
+        <div className="app-shell h-screen overflow-hidden flex bg-navbar-bg">
             {/* SIDEBAR: Schemas & Tables Only */}
             <Sidepane
                 schemas={schemas}
@@ -843,7 +843,7 @@ export default function App() {
                 />
 
                 {/* Page Body */}
-                <main className="p-8 flex-none flex flex-col gap-6 max-w-7xl w-full mx-auto">
+                <main className="app-page-content p-8 flex-none flex flex-col gap-6 max-w-7xl w-full mx-auto">
                     {/* TAB: Records + SQL (merged) */}
                     {activeTab === "records" && (
                         <RecordsTable

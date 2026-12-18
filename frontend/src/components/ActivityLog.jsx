@@ -55,7 +55,7 @@ export default function ActivityLog({ logs, setLogs }) {
                                     <span className={
                                         log.type === "error" ? "text-rose-600 font-bold" :
                                         log.type === "success" ? "text-emerald-600 font-bold" :
-                                        log.type === "warning" ? "text-amber-600 font-bold" : "text-[#6E472A]"
+                                        log.type === "warning" ? "text-amber-700 font-bold" : "text-[#784332]"
                                     }>
                                         {log.msg}
                                     </span>
@@ -71,7 +71,7 @@ export default function ActivityLog({ logs, setLogs }) {
                         title="Drag to resize (double-click to reset)"
                         className="h-2 w-full cursor-ns-resize flex items-center justify-center bg-[#FAFAF9] hover:bg-[#F3ECE4] border-t border-table-border transition group"
                     >
-                        <div className="w-10 h-0.5 rounded-full bg-[#CBD5E1] group-hover:bg-[#C19A6B] transition" />
+                        <div className="w-10 h-0.5 rounded-full bg-[#D8CFC9] group-hover:bg-[#A85D46] transition" />
                     </div>
                 </>
             )}

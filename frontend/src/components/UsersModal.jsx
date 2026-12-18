@@ -155,7 +155,7 @@ export default function UsersModal({
                     {/* Create New User Form */}
                     <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4">
                         <h4 className="text-xs font-extrabold text-[#1E293B] uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                            <i className="fa-solid fa-user-plus text-[#C19A6B]"></i>
+                            <i className="fa-solid fa-user-plus text-[#A85D46]"></i>
                             <span>Add New Database User</span>
                         </h4>
                         <form onSubmit={handleCreateUser} className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -167,7 +167,7 @@ export default function UsersModal({
                                     placeholder="Enter username"
                                     value={newUsername}
                                     onChange={(e) => setNewUsername(e.target.value)}
-                                    className="w-full bg-white border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 text-xs text-[#1E293B] outline-none focus:border-[#C19A6B]"
+                                    className="w-full bg-white border border-[#E9E2DD] rounded-lg px-2.5 py-1.5 text-xs text-[#302927] outline-none focus:border-[#A85D46]"
                                 />
                             </div>
                             <div>
@@ -178,7 +178,7 @@ export default function UsersModal({
                                     placeholder="••••••••"
                                     value={newPassword}
                                     onChange={(e) => setNewPassword(e.target.value)}
-                                    className="w-full bg-white border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 text-xs text-[#1E293B] outline-none focus:border-[#C19A6B] font-mono"
+                                    className="w-full bg-white border border-[#E9E2DD] rounded-lg px-2.5 py-1.5 text-xs text-[#302927] outline-none focus:border-[#A85D46] font-mono"
                                 />
                             </div>
                             <div>
@@ -186,7 +186,7 @@ export default function UsersModal({
                                 <select
                                     value={newRole}
                                     onChange={(e) => setNewRole(e.target.value)}
-                                    className="w-full bg-white border border-[#E2E8F0] rounded-lg px-2.5 py-1.5 text-xs text-[#1E293B] outline-none focus:border-[#C19A6B] font-medium"
+                                    className="w-full bg-white border border-[#E9E2DD] rounded-lg px-2.5 py-1.5 text-xs text-[#302927] outline-none focus:border-[#A85D46] font-medium"
                                 >
                                     <option value="read_write">Read / Write</option>
                                     <option value="read_only">Read Only</option>
@@ -240,7 +240,7 @@ export default function UsersModal({
                                         {users.map(u => (
                                             <tr key={u.username} className="hover:bg-[#F8FAFC] transition">
                                                 <td className="py-2.5 px-3 font-bold text-[#1E293B] flex items-center gap-2">
-                                                    <i className={`fa-solid ${u.role === 'admin' ? 'fa-user-shield text-[#8F5325]' : 'fa-user text-slate-400'} text-xs`}></i>
+                                                    <i className={`fa-solid ${u.role === 'admin' ? 'fa-user-shield text-[#8F4936]' : 'fa-user text-slate-400'} text-xs`}></i>
                                                     <span>{u.username}</span>
                                                     {u.username === currentUser?.username && (
                                                         <span className="text-[9px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded font-mono font-bold">You</span>

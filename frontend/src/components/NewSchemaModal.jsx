@@ -33,8 +33,8 @@ export default function NewSchemaModal({
                             <i className="fa-solid fa-database table-accent-text"></i>
                         </div>
                         <div>
-                            <h3 className="font-extrabold text-base text-table-text">Create New Database / Schema</h3>
-                            <p className="text-xs text-[#64748B]">Equivalent to MySQL <code className="font-mono table-accent-text font-bold">CREATE SCHEMA</code></p>
+                            <h3 className="font-extrabold text-base text-table-text">Create a database</h3>
+                            <p className="text-xs text-[#786D67]">Give your workspace a name.</p>
                         </div>
                     </div>
                     <button 
@@ -49,7 +49,7 @@ export default function NewSchemaModal({
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     <div className="flex flex-col gap-1.5">
                         <label className="text-xs text-table-text font-bold">
-                            Schema / Database Name:
+                            Database name
                         </label>
                         <input 
                             type="text" 
@@ -60,9 +60,7 @@ export default function NewSchemaModal({
                             placeholder="Enter database name"
                             className="bg-white border border-modal-input-border input-theme-focus rounded-lg px-3.5 py-2 text-sm text-table-text outline-none font-mono"
                         />
-                        <span className="text-[11px] text-[#64748B]">
-                            Will create an isolated storage directory in <code className="font-mono table-accent-text font-bold">data/{name || '<name>'}/</code>
-                        </span>
+                        <span className="text-[11px] text-[#786D67]">You can switch to it from the sidebar after creation.</span>
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap">

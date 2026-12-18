@@ -32,8 +32,8 @@
     border-radius: 24px;
     padding: 28px 34px;
     background:
-        radial-gradient(ellipse at 78% 14%, rgba(208, 229, 244, .4), transparent 32%),
-        linear-gradient(122deg, rgba(255,255,255,.95), rgba(249,252,254,.82));
+        radial-gradient(ellipse at 78% 14%, rgba(235, 211, 199, .36), transparent 32%),
+        linear-gradient(122deg, rgba(255,255,255,.97), rgba(251,248,246,.9));
 }
 
 .bt3d-intro-copy { max-width: 770px; }
@@ -173,8 +173,8 @@
     overflow: hidden;
     isolation: isolate;
     background:
-        radial-gradient(ellipse at 51% 42%, rgba(255,255,255,.92) 0%, rgba(255,255,255,.5) 28%, transparent 70%),
-        linear-gradient(153deg, #f5f8fa 1%, #edf3f6 48%, #f6f8f8 100%);
+        radial-gradient(ellipse at 51% 42%, rgba(255,255,255,.94) 0%, rgba(255,255,255,.55) 28%, transparent 70%),
+        linear-gradient(153deg, #faf7f4 1%, #f1e9e4 48%, #f8f6f4 100%);
 }
 .bt3d-stage::before,
 .bt3d-stage::after {
@@ -188,11 +188,11 @@
     opacity: .18;
     pointer-events: none;
 }
-.bt3d-stage::before { top: 7%; left: 17%; background: #c1dcec; animation: bt3d-cloud-drift 13s ease-in-out infinite alternate; }
-.bt3d-stage::after { right: 13%; bottom: 0; width: 260px; height: 260px; background: #f1dcc8; animation: bt3d-cloud-drift 17s ease-in-out infinite alternate-reverse; }
+.bt3d-stage::before { top: 7%; left: 17%; background: #d7b5a5; animation: bt3d-cloud-drift 13s ease-in-out infinite alternate; }
+.bt3d-stage::after { right: 13%; bottom: 0; width: 260px; height: 260px; background: #dfc9d9; animation: bt3d-cloud-drift 17s ease-in-out infinite alternate-reverse; }
 .bt3d-scene-halo { position: absolute; z-index: 0; border-radius: 50%; filter: blur(30px); pointer-events: none; }
-.bt3d-halo-one { top: 18%; right: 30%; width: 180px; height: 130px; background: rgba(195, 220, 239, .18); }
-.bt3d-halo-two { bottom: 13%; left: 28%; width: 190px; height: 100px; background: rgba(236, 212, 187, .14); }
+.bt3d-halo-one { top: 18%; right: 30%; width: 180px; height: 130px; background: rgba(197, 151, 130, .16); }
+.bt3d-halo-two { bottom: 13%; left: 28%; width: 190px; height: 100px; background: rgba(167, 132, 158, .12); }
 .bt3d-scene-host { position: absolute; z-index: 2; inset: 0; overflow: hidden; cursor: grab; touch-action: none; }
 .bt3d-scene-host.is-dragging { cursor: grabbing; }
 .bt3d-scene-host.is-node-hover:not(.is-dragging) { cursor: pointer; }
@@ -322,7 +322,7 @@
 
 .bt3d-query-card { display: grid; grid-template-columns: minmax(210px, .68fr) minmax(440px, 1.55fr); gap: 24px; align-items: start; padding: 24px 27px; border-radius: 21px; }
 .bt3d-query-intro { display: flex; align-items: flex-start; gap: 13px; padding-top: 4px; }
-.bt3d-query-icon { display: flex; width: 37px; height: 37px; flex: 0 0 37px; align-items: center; justify-content: center; border: 1px solid rgba(123,157,184,.19); border-radius: 12px; background: linear-gradient(140deg,#f0f6fa,#eaf2f6); color: #648ba9; font-size: 14px; }
+.bt3d-query-icon { display: flex; width: 37px; height: 37px; flex: 0 0 37px; align-items: center; justify-content: center; border: 1px solid rgba(178,132,111,.2); border-radius: 12px; background: linear-gradient(140deg,#fbf1ec,#f4e7e1); color: #9b5c46; font-size: 14px; }
 .bt3d-query-intro .bt3d-card-kicker { margin: 1px 0 7px; font-size: 8px; }
 .bt3d-query-intro h2 { margin: 0 0 5px; color: #344451; font-size: 14px; font-weight: 700; letter-spacing: -.015em; }
 .bt3d-query-intro p { margin: 0; color: #8997a1; font-size: 10px; line-height: 1.65; }
@@ -338,8 +338,8 @@
 .bt3d-input-shell i { flex: 0 0 auto; color: #8fa2b1; font-size: 10px; }
 .bt3d-input-shell input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: #425362; font: 500 11px 'JetBrains Mono', monospace; }
 .bt3d-input-shell input::placeholder { color: #adb8c0; font: 400 10px 'Plus Jakarta Sans', sans-serif; }
-.bt3d-run-button { display: flex; height: 41px; flex: 0 0 auto; align-items: center; justify-content: center; gap: 12px; padding: 0 14px; border: 1px solid rgba(65,104,145,.14); border-radius: 10px; background: linear-gradient(125deg,#678fb8,#587fa9); box-shadow: 0 5px 13px rgba(73,117,158,.16), inset 0 1px 0 rgba(255,255,255,.15); color: #fff; font: 600 10px 'Plus Jakarta Sans', sans-serif; cursor: pointer; transition: transform .2s ease, box-shadow .2s ease, filter .2s ease; }
-.bt3d-run-button:hover { transform: translateY(-1px); box-shadow: 0 8px 17px rgba(73,117,158,.22), inset 0 1px 0 rgba(255,255,255,.15); filter: saturate(1.08); }
+.bt3d-run-button { display: flex; height: 41px; flex: 0 0 auto; align-items: center; justify-content: center; gap: 12px; padding: 0 14px; border: 1px solid rgba(143,73,54,.16); border-radius: 10px; background: linear-gradient(125deg,#ad6a50,#914a39); box-shadow: 0 5px 13px rgba(143,73,54,.16), inset 0 1px 0 rgba(255,255,255,.15); color: #fff; font: 600 10px 'Plus Jakarta Sans', sans-serif; cursor: pointer; transition: transform .2s ease, box-shadow .2s ease, filter .2s ease; }
+.bt3d-run-button:hover { transform: translateY(-1px); box-shadow: 0 8px 17px rgba(143,73,54,.22), inset 0 1px 0 rgba(255,255,255,.15); filter: saturate(1.08); }
 .bt3d-run-button i { font-size: 9px; }
 .bt3d-range-inputs { display: flex; min-width: 0; flex: 1; align-items: center; gap: 8px; }
 .bt3d-range-dash { color: #abb5bc; font-size: 9px; }

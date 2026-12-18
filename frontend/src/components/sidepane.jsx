@@ -21,9 +21,6 @@ export default function Sidepane({
     const [expandedSections, setExpandedSections] = useState({});
     // Quick search filter for tables / attributes
     const [filterQuery, setFilterQuery] = useState('');
-    // Quick inline input fallback
-    const [showInlineAddSchema, setShowInlineAddSchema] = useState(false);
-    const [inlineSchemaName, setInlineSchemaName] = useState('');
 
     const toggleTableExpand = (tableName, e) => {
         if (e) e.stopPropagation();
@@ -50,22 +47,10 @@ export default function Sidepane({
         if (onOpenNewSchemaModal) {
             onOpenNewSchemaModal();
         } else {
-            const name = window.prompt("Enter new database / schema name (e.g. ecommerce, healthcare):");
+            const name = window.prompt("Enter a database name:");
             if (name && onCreateSchema) {
                 onCreateSchema(name);
             }
-        }
-    };
-
-    const handleInlineCreate = (e) => {
-        if (e) e.preventDefault();
-        const trimmed = inlineSchemaName.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
-        if (trimmed) {
-            if (onCreateSchema) {
-                onCreateSchema(trimmed);
-            }
-            setInlineSchemaName('');
-            setShowInlineAddSchema(false);
         }
     };
 
@@ -90,12 +75,8 @@ export default function Sidepane({
                     </div>
                     <div>
                         <h1 className="font-extrabold text-sm tracking-tight leading-tight flex items-center gap-1.5">
-                            <span>Relational Engine</span>
-                            <span className="text-[9px] bg-slate-100 text-slate-700 font-mono px-1.5 py-0.5 rounded font-bold border border-sidepane-border">v2.0</span>
+                            <span>Database Studio</span>
                         </h1>
-                        <span className="text-[10px] font-mono font-semibold text-slate-500">
-                            Multi-Schema • Slotted Pages
-                        </span>
                     </div>
                 </div>
             </div>
@@ -105,57 +86,20 @@ export default function Sidepane({
                 <div className="flex items-center justify-between mb-2">
                     <label className="text-[10px] uppercase tracking-wider font-extrabold flex items-center gap-1.5 opacity-90">
                         <i className="fa-solid fa-server text-[10px]"></i>
-                        <span>Database Schemas</span>
+                        <span>Databases</span>
                     </label>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center">
                         <button
                             type="button"
                             onClick={handleAddSchemaClick}
-                            title="Create New Database / Schema (Open Dialog)"
+                            title="Create a database"
                             className="btn-primary px-2.5 py-1 rounded text-[11px] font-extrabold transition shadow-xs flex items-center gap-1 cursor-pointer border border-sidepane-border"
                         >
                             <i className="fa-solid fa-plus text-[10px]"></i>
-                            <span>New Schema</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setShowInlineAddSchema(prev => !prev)}
-                            title="Toggle Quick Inline Input"
-                            className="sidepane-badge hover:bg-sidepane-hover p-1 rounded text-[11px] transition border border-sidepane-border cursor-pointer"
-                        >
-                            <i className="fa-solid fa-keyboard text-[10px]"></i>
+                            <span>New Database</span>
                         </button>
                     </div>
                 </div>
-
-                {/* Inline Quick Add Form */}
-                {showInlineAddSchema && (
-                    <form onSubmit={handleInlineCreate} className="mb-2.5 p-2 sidepane-header rounded-lg border border-sidepane-border flex items-center gap-1.5 animate-in fade-in duration-150">
-                        <input
-                            type="text"
-                            autoFocus
-                            value={inlineSchemaName}
-                            onChange={(e) => setInlineSchemaName(e.target.value)}
-                            placeholder="schema_name..."
-                            className="sidepane-input text-xs px-2.5 py-1.5 rounded outline-none border flex-1 font-mono"
-                        />
-                        <button
-                            type="submit"
-                            title="Create Schema"
-                            className="btn-primary px-2.5 py-1.5 rounded text-xs font-extrabold transition cursor-pointer"
-                        >
-                            <i className="fa-solid fa-check"></i>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setShowInlineAddSchema(false)}
-                            title="Cancel"
-                            className="opacity-75 hover:opacity-100 px-1.5 py-1.5 text-xs transition cursor-pointer"
-                        >
-                            <i className="fa-solid fa-xmark"></i>
-                        </button>
-                    </form>
-                )}
 
                 <div className="flex items-center gap-2">
                     <div className="relative flex-1">
@@ -168,7 +112,7 @@ export default function Sidepane({
                                 const sName = typeof s === 'string' ? s : s.schema_name;
                                 return (
                                     <option key={sName} value={sName} className="bg-white text-slate-800 font-semibold">
-                                        {sName} {sName === activeSchema ? '★ (active)' : ''}
+                                        {sName}
                                     </option>
                                 );
                             })}
@@ -323,7 +267,7 @@ export default function Sidepane({
                                                                     ) : (
                                                                         <i className="fa-regular fa-file-lines text-[10px] opacity-60"></i>
                                                                     )}
-                                                                    <span className={col.is_primary_key ? "text-[#8F5325] font-black truncate" : "font-medium truncate"}>
+                                                                    <span className={col.is_primary_key ? "text-[#8F4936] font-black truncate" : "font-medium truncate"}>
                                                                         {col.name}
                                                                     </span>
                                                                 </div>
@@ -333,9 +277,9 @@ export default function Sidepane({
                                                                         <span className="bg-amber-100 text-amber-800 border border-amber-300 px-1 rounded text-[9px] font-bold">PK</span>
                                                                     )}
                                                                     <span className={`px-1 rounded text-[9px] font-bold ${
-                                                                        col.type === 'INT' ? 'bg-sky-100 text-sky-800 border border-sky-200' :
-                                                                        col.type === 'DOUBLE' ? 'bg-purple-100 text-purple-800 border border-purple-200' :
-                                                                        col.type === 'BOOL' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-700 border border-slate-200'
+                                                                        col.type === 'INT' ? 'bg-[#F7ECE7] text-[#784332] border border-[#E7CFC3]' :
+                                                                        col.type === 'DOUBLE' ? 'bg-[#F1EAF1] text-[#674F68] border border-[#DFD0DF]' :
+                                                                        col.type === 'BOOL' ? 'bg-[#F3EEE5] text-[#7B623D] border border-[#E7D9C1]' : 'bg-[#F3F0ED] text-[#6E625B] border border-[#E4DCD6]'
                                                                     }`}>
                                                                         {col.type}
                                                                     </span>
@@ -371,7 +315,7 @@ export default function Sidepane({
                                                     <div className="pl-5 space-y-1 pt-0.5 pb-1 text-[11px]">
                                                         {pkCol ? (
                                                             <div className="flex items-center justify-between text-[11px] py-0.5">
-                                                                <div className="flex items-center gap-1.5 truncate text-[#8F5325] font-semibold">
+                                                                <div className="flex items-center gap-1.5 truncate text-[#8F4936] font-semibold">
                                                                     <i className="fa-solid fa-bolt-lightning text-amber-700 text-[10px]"></i>
                                                                     <span>PRIMARY</span>
                                                                 </div>
@@ -424,11 +368,8 @@ export default function Sidepane({
                 <div className="sidepane-status-card rounded-xl p-3 flex flex-col gap-2 shadow-xs">
                     <div className="flex items-center justify-between text-[11px]">
                         <span className="font-sans font-bold flex items-center gap-1.5 uppercase tracking-wider text-[10px]">
-                            <i className="fa-solid fa-circle-dot text-emerald-500 animate-pulse text-[8px]"></i>
-                            <span>Active Schema</span>
-                        </span>
-                        <span className="bg-emerald-100 text-emerald-700 border border-emerald-300 px-1.5 py-0.5 rounded text-[10px] font-bold">
-                            ONLINE
+                            <i className="fa-solid fa-circle-dot text-[#A85D46] text-[8px]"></i>
+                            <span>Current Database</span>
                         </span>
                     </div>
 
@@ -440,15 +381,11 @@ export default function Sidepane({
                             <div className="font-black text-sm truncate font-sans text-slate-800">
                                 {activeSchema || 'None'}
                             </div>
-                            <div className="text-[10px] font-mono truncate text-slate-500">
-                                data/{activeSchema}/
-                            </div>
                         </div>
                     </div>
 
                     <div className="pt-2 border-t border-sidepane-status-border flex items-center justify-between text-[10px] text-slate-600">
-                        <span>{tables.length} table(s) registered</span>
-                        <span className="font-bold text-[#8F5325]">Port 8080</span>
+                        <span>{tables.length} table{tables.length === 1 ? '' : 's'}</span>
                     </div>
                 </div>
             </div>

@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 
 const TABS = [
     { id: "records", label: "Records", icon: "fa-table-cells" },
-    { id: "tree", label: "Index Explorer", icon: "fa-diagram-project" },
+    { id: "tree", label: "B+ Tree", icon: "fa-diagram-project" },
     { id: "import_export", label: "Import / Export", icon: "fa-file-import" },
-    { id: "benchmark", label: "Benchmark", icon: "fa-gauge-high" },
+    { id: "benchmark", label: "Performance", icon: "fa-gauge-high" },
 ];
 
 export default function Navbar({
@@ -94,8 +94,8 @@ export default function Navbar({
                     {/* User Status */}
                     {currentUser && (
                         <div className="flex items-center gap-2 pl-2 border-l border-navbar-border">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-[#F8EFE6] text-[#6E472A] border border-[#E2C8B0] shadow-2xs">
-                                <i className="fa-solid fa-user-shield text-[#8F5325]"></i>
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-[#F7ECE7] text-[#784332] border border-[#E7CFC3] shadow-2xs">
+                                <i className="fa-solid fa-user-shield text-[#8F4936]"></i>
                                 <span>{currentUser.username}</span>
                                 <span className="text-[9px] bg-white/70 px-1 py-0.2 rounded font-sans uppercase font-extrabold">{currentUser.role}</span>
                             </span>
@@ -106,7 +106,7 @@ export default function Navbar({
                                     title="Manage Database Users"
                                     className="bg-white hover:bg-stone-50 text-[#64748B] hover:text-[#1E293B] border border-navbar-border p-1.5 rounded-lg text-xs font-bold transition shadow-sm cursor-pointer"
                                 >
-                                    <i className="fa-solid fa-users-gear text-[#8F5325]"></i>
+                                    <i className="fa-solid fa-users-gear text-[#8F4936]"></i>
                                 </button>
                             )}
 
@@ -125,7 +125,7 @@ export default function Navbar({
             </div>
 
             {/* Bottom Row: Tab Bar */}
-            <div className="px-6 flex items-center gap-1 border-t border-navbar-border bg-[#FAFAF9]">
+            <div className="px-6 flex items-center gap-1 border-t border-navbar-border bg-[#FBF9F7]">
                 {TABS.map(tab => (
                     <button
                         key={tab.id}
@@ -137,8 +137,8 @@ export default function Navbar({
                         }}
                         className={`px-4 py-2.5 text-xs font-bold flex items-center gap-2 transition border-b-2 cursor-pointer ${
                             activeTab === tab.id
-                                ? 'border-[#8F5325] text-[#8F5325] bg-white'
-                                : 'border-transparent text-[#64748B] hover:text-[#1E293B] hover:bg-white/60'
+                                ? 'border-[#A85D46] text-[#8F4936] bg-white'
+                                : 'border-transparent text-[#786D67] hover:text-[#302927] hover:bg-white/60'
                         }`}
                     >
                         <i className={`fa-solid ${tab.icon} text-[11px]`}></i>
