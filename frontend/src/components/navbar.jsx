@@ -52,7 +52,7 @@ export default function Navbar({
                 <div className="flex items-center gap-2.5">
                     <button 
                         onClick={() => fetchTableData(selectedTable)}
-                        className="bg-white hover:bg-stone-50 text-[#64748B] hover:text-[#1E293B] border border-navbar-border px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+                        className="bg-white hover:bg-stone-50 text-[#70616C] hover:text-[#31252E] border border-navbar-border px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
                     >
                         <i className="fa-solid fa-arrows-rotate table-accent-text"></i> Refresh
                     </button>
@@ -74,7 +74,7 @@ export default function Navbar({
                             title="Settings"
                             aria-label="Settings"
                             aria-expanded={showSettings}
-                            className="bg-white hover:bg-stone-50 text-[#64748B] hover:text-[#1E293B] border border-navbar-border p-1.5 rounded-lg text-xs transition shadow-sm cursor-pointer"
+                            className="bg-white hover:bg-stone-50 text-[#70616C] hover:text-[#31252E] border border-navbar-border p-1.5 rounded-lg text-xs transition shadow-sm cursor-pointer"
                         >
                             <i className="fa-solid fa-gear"></i>
                         </button>
@@ -91,7 +91,7 @@ export default function Navbar({
                                                 <p className="text-[11px] text-secondary">Block DELETE and DROP in the editor.</p>
                                             </div>
                                             <button type="button" role="switch" aria-label="Safe Mode" aria-checked={safeMode}
-                                                onClick={onToggleSafeMode} className={`relative shrink-0 w-9 h-5 rounded-full ${safeMode ? 'bg-emerald-600' : 'bg-stone-300'}`}>
+                                                onClick={onToggleSafeMode} className={`relative shrink-0 w-9 h-5 rounded-full ${safeMode ? 'bg-btn-primary' : 'bg-stone-300'}`}>
                                                 <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow ${safeMode ? 'left-[18px]' : 'left-0.5'}`} />
                                             </button>
                                         </div>
@@ -101,7 +101,7 @@ export default function Navbar({
                                                 <p className="text-[11px] text-secondary">Change the editor appearance.</p>
                                             </div>
                                             <button type="button" role="switch" aria-label="SQL editor dark mode" aria-checked={editorTheme === 'dark'}
-                                                onClick={onToggleEditorTheme} className={`relative shrink-0 w-9 h-5 rounded-full ${editorTheme === 'dark' ? 'bg-emerald-600' : 'bg-stone-300'}`}>
+                                                onClick={onToggleEditorTheme} className={`relative shrink-0 w-9 h-5 rounded-full ${editorTheme === 'dark' ? 'bg-btn-primary' : 'bg-stone-300'}`}>
                                                 <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow ${editorTheme === 'dark' ? 'left-[18px]' : 'left-0.5'}`} />
                                             </button>
                                         </div>
@@ -113,7 +113,7 @@ export default function Navbar({
                                                 </div>
                                                 <button type="button" role="switch" aria-label="Write-ahead log" aria-checked={walEnabled === true}
                                                     disabled={walBusy || walEnabled === null} onClick={() => setPendingWal(!walEnabled)}
-                                                    className={`relative shrink-0 w-9 h-5 rounded-full disabled:opacity-50 ${walEnabled ? 'bg-emerald-600' : 'bg-stone-300'}`}>
+                                                    className={`relative shrink-0 w-9 h-5 rounded-full disabled:opacity-50 ${walEnabled ? 'bg-btn-primary' : 'bg-stone-300'}`}>
                                                     <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow ${walEnabled ? 'left-[18px]' : 'left-0.5'}`} />
                                                 </button>
                                             </div>
@@ -154,8 +154,8 @@ export default function Navbar({
                     {/* User Status */}
                     {currentUser && (
                         <div className="flex items-center gap-2 pl-2 border-l border-navbar-border">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-[#F7ECE7] text-[#784332] border border-[#E7CFC3] shadow-2xs">
-                                <i className="fa-solid fa-user-shield text-[#8F4936]"></i>
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-[#FAEFF6] text-[#70345F] border border-[#EAD1E1] shadow-2xs">
+                                <i className="fa-solid fa-user-shield text-[#653052]"></i>
                                 <span>{currentUser.username}</span>
                                 <span className="text-[9px] bg-white/70 px-1 py-0.2 rounded font-sans uppercase font-extrabold">{currentUser.role}</span>
                             </span>
@@ -166,17 +166,18 @@ export default function Navbar({
             </div>
 
             {/* Bottom Row: Tab Bar */}
-            <div className="px-6 flex items-center gap-1 border-t border-navbar-border bg-[#FBF9F7]">
+            <div className="px-6 py-2 flex items-center gap-1 border-t border-navbar-border bg-white overflow-x-auto">
                 {TABS.map(tab => (
                     <button
                         key={tab.id}
+                        aria-current={activeTab === tab.id ? "page" : undefined}
                         onClick={() => {
                             setActiveTab(tab.id);
                         }}
-                        className={`px-4 py-2.5 text-xs font-bold flex items-center gap-2 transition border-b-2 cursor-pointer ${
+                        className={`px-4 py-2 rounded-lg whitespace-nowrap text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
                             activeTab === tab.id
                                 ? 'nav-tab-active'
-                                : 'border-transparent text-[#786D67] hover:text-[#302927] hover:bg-white/60'
+                                : 'text-secondary hover:text-table-text hover:bg-slate-50'
                         }`}
                     >
                         <i className={`fa-solid ${tab.icon} text-[11px]`}></i>

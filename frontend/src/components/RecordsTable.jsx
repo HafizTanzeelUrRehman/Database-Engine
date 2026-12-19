@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useVerticalResize } from '../hooks/useVerticalResize.js';
 import SqlEditor from './SqlEditor.jsx';
 
@@ -21,12 +21,11 @@ export default function RecordsTable({
     sqlExecuting,
     sqlHistory,
     setSqlHistory,
+    loadResultPage,
     executeSql
 }) {
     const [showSql, setShowSql] = useState(true);
-    const [resultPage, setResultPage] = useState(0);
-    const resultPageSize = 50;
-    useEffect(() => setResultPage(0), [sqlResult]);
+    const resultOffset = sqlResult?.offset || 0;
     const sqlResize = useVerticalResize(160, 90, 550);
     const recordsResize = useVerticalResize(null, 140, 800);
 
@@ -41,21 +40,21 @@ export default function RecordsTable({
                 <button
                     type="button"
                     onClick={() => setShowSql(prev => !prev)}
-                    className="w-full px-5 py-3 flex items-center justify-between cursor-pointer hover:bg-[#FAFAF9] transition"
+                    className="w-full px-5 py-3 flex items-center justify-between cursor-pointer hover:bg-[#FCFAFB] transition"
                 >
                     <div className="flex items-center gap-2.5">
-                        <i className={`fa-solid fa-terminal text-xs ${showSql ? 'table-accent-text' : 'text-[#94A3B8]'}`}></i>
-                        <span className="text-xs font-bold text-[#1E293B]">SQL Query</span>
-                        <span className="text-[10px] text-secondary font-mono">Ctrl+Enter to run</span>
+                        <i className={`fa-solid fa-terminal text-xs ${showSql ? 'table-accent-text' : 'text-[#746570]'}`}></i>
+                        <span className="text-sm font-bold text-table-text">SQL editor</span>
+                        <span className="text-[11px] text-secondary font-mono">Ctrl+Enter</span>
                     </div>
-                    <i className={`fa-solid ${showSql ? 'fa-chevron-up' : 'fa-chevron-down'} text-[10px] text-[#94A3B8]`}></i>
+                    <i className={`fa-solid ${showSql ? 'fa-chevron-up' : 'fa-chevron-down'} text-[10px] text-[#746570]`}></i>
                 </button>
 
                 {showSql && (
                     <div className="px-5 pb-4 border-t border-table-border">
                         {/* Quick Templates */}
                         <div className="flex flex-wrap items-center gap-1.5 py-3 text-xs font-mono">
-                            <span className="text-secondary text-[10px] font-sans font-semibold mr-1">Quick:</span>
+                            <span className="text-secondary text-xs font-sans font-semibold mr-1">Templates</span>
                             {[
                                 ...(selectedTable ? [
                                     { label: 'SELECT *', sql: `SELECT * FROM ${selectedTable};` },
@@ -72,7 +71,7 @@ export default function RecordsTable({
                                     key={t.label}
                                     type="button"
                                     onClick={() => setSqlQuery(t.sql)}
-                                    className="quick-chip px-2 py-1 rounded text-[10px] font-bold transition cursor-pointer"
+                                    className="quick-chip px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer"
                                 >
                                     {t.label}
                                 </button>
@@ -111,7 +110,7 @@ export default function RecordsTable({
                                 <button
                                     type="button"
                                     onClick={() => { setSqlQuery(""); setSqlResult(null); }}
-                                    className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-[#64748B] text-xs font-bold rounded-lg transition cursor-pointer"
+                                    className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-[#70616C] text-xs font-bold rounded-lg transition cursor-pointer"
                                 >
                                     Clear
                                 </button>
@@ -128,7 +127,7 @@ export default function RecordsTable({
                         </div>
 
                         {/* SQL Result Status */}
-                        {sqlResult && (
+                        {sqlResult && !showingSqlData && (
                             <div className={`mt-3 px-4 py-2.5 rounded-lg flex items-center gap-2 text-xs font-semibold ${
                                 sqlResult.success
                                     ? 'semantic-success'
@@ -157,7 +156,7 @@ export default function RecordsTable({
                                     </button>
                                 ))}
                                 {sqlHistory.length > 8 && (
-                                    <span className="text-[10px] text-[#94A3B8] self-center">+{sqlHistory.length - 8} more</span>
+                                    <span className="text-[10px] text-[#746570] self-center">+{sqlHistory.length - 8} more</span>
                                 )}
                             </div>
                         )}
@@ -169,9 +168,9 @@ export default function RecordsTable({
                         onMouseDown={sqlResize.onMouseDown}
                         onDoubleClick={() => sqlResize.setHeight(160)}
                         title="Drag to resize query panel (double-click to reset)"
-                        className="h-2 w-full cursor-ns-resize flex items-center justify-center bg-[#FAFAF9] hover:bg-[#F3ECE4] border-t border-table-border transition group"
+                        className="h-2 w-full cursor-ns-resize flex items-center justify-center bg-[#FCFAFB] hover:bg-[#F6EAF2] border-t border-table-border transition group"
                     >
-                        <div className="w-10 h-0.5 rounded-full bg-[#D8CFC9] group-hover:bg-[#A85D46] transition" />
+                        <div className="w-10 h-0.5 rounded-full bg-[#D9CAD4] group-hover:bg-[#843E70] transition" />
                     </div>
                 )}
             </div>
@@ -183,23 +182,18 @@ export default function RecordsTable({
                         <div className="flex items-center gap-2 text-xs font-bold text-emerald-800">
                             <i className="fa-solid fa-terminal"></i>
                             <span>Query Results</span>
-                            <span className="font-mono text-[11px] text-[#64748B]">{sqlResult.data.length} row(s)</span>
+                            <span className="font-mono text-[11px] text-[#70616C]">{resultOffset + 1}-{resultOffset + sqlResult.data.length}</span>
                         </div>
                         <button
                             onClick={() => setSqlResult(null)}
-                            className="text-[11px] text-[#64748B] hover:text-[#1E293B] font-bold cursor-pointer"
+                            className="text-[11px] text-[#70616C] hover:text-[#31252E] font-bold cursor-pointer"
                         >
                             <i className="fa-solid fa-xmark mr-1"></i>Dismiss
                         </button>
                     </div>
-                    {sqlResult.result_truncated && (
-                        <p className="px-5 py-2 text-xs text-secondary">
-                            Showing up to {sqlResult.result_limit.toLocaleString()} rows. Use LIMIT and OFFSET to browse more.
-                        </p>
-                    )}
-                    <div className="overflow-x-auto custom-scrollbar">
+                    <div key={resultOffset} className="overflow-auto max-h-[60vh] custom-scrollbar">
                         <table className="w-full text-left text-sm border-collapse">
-                            <thead className="bg-table-header text-[#64748B] uppercase text-xs tracking-wider border-b border-table-border font-mono">
+                            <thead className="bg-table-header text-[#70616C] uppercase text-xs tracking-wider border-b border-table-border font-mono">
                                 <tr>
                                     {Object.keys(sqlResult.data[0]).map(colKey => (
                                         <th key={colKey} className="px-5 py-3 font-bold text-table-text">{colKey}</th>
@@ -207,7 +201,7 @@ export default function RecordsTable({
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-table-border font-mono text-xs">
-                                {sqlResult.data.slice(resultPage * resultPageSize, (resultPage + 1) * resultPageSize).map((row, rIdx) => (
+                                {sqlResult.data.map((row, rIdx) => (
                                     <tr key={rIdx} className="table-row-hover transition">
                                         {Object.keys(sqlResult.data[0]).map(colKey => (
                                             <td key={colKey} className="px-5 py-3 text-table-text">
@@ -229,14 +223,13 @@ export default function RecordsTable({
                             </tbody>
                         </table>
                     </div>
-                    {sqlResult.data.length > resultPageSize && (
-                        <div className="flex items-center gap-3 px-5 py-3 text-xs text-secondary">
-                            <button type="button" disabled={resultPage === 0} onClick={() => setResultPage(p => p - 1)}
-                                className="quick-chip rounded px-2 py-1 disabled:opacity-50">Previous</button>
-                            <span>Page {resultPage + 1} of {Math.ceil(sqlResult.data.length / resultPageSize)}</span>
-                            <button type="button" disabled={(resultPage + 1) * resultPageSize >= sqlResult.data.length}
-                                onClick={() => setResultPage(p => p + 1)}
-                                className="quick-chip rounded px-2 py-1 disabled:opacity-50">Next</button>
+                    {sqlResult.pageError && <p role="alert" className="semantic-error p-3 text-xs">{sqlResult.pageError}</p>}
+                    {(resultOffset > 0 || sqlResult.result_truncated) && (
+                        <div className="flex items-center justify-center gap-3 border-t border-table-border p-3 text-xs font-bold">
+                            {resultOffset > 0 && <button disabled={sqlExecuting} onClick={() => loadResultPage(Math.max(0, resultOffset - 200))}
+                                className="quick-chip rounded-lg px-4 py-2">Previous 200</button>}
+                            {sqlResult.result_truncated && <button disabled={sqlExecuting} onClick={() => loadResultPage(resultOffset + sqlResult.data.length)}
+                                className="btn-primary px-4 py-2">{sqlExecuting ? 'Loading...' : 'Load more'}</button>}
                         </div>
                     )}
                 </div>
@@ -256,7 +249,7 @@ export default function RecordsTable({
                         {recordCount > recordsPageSize && (
                             <div className="flex items-center gap-1">
                                 <button type="button" disabled={recordsPage === 0} onClick={() => onRecordsPageChange?.(recordsPage - 1)} className="px-2 py-1 rounded border border-table-border text-xs font-bold disabled:opacity-40">Previous</button>
-                                <span className="px-2 text-[10px] text-[#64748B] font-mono">{recordsPage + 1} / {Math.ceil(recordCount / recordsPageSize)}</span>
+                                <span className="px-2 text-[10px] text-[#70616C] font-mono">{recordsPage + 1} / {Math.ceil(recordCount / recordsPageSize)}</span>
                                 <button type="button" disabled={(recordsPage + 1) * recordsPageSize >= recordCount} onClick={() => onRecordsPageChange?.(recordsPage + 1)} className="px-2 py-1 rounded border border-table-border text-xs font-bold disabled:opacity-40">Next</button>
                             </div>
                         )}
@@ -274,14 +267,14 @@ export default function RecordsTable({
                     className="overflow-x-auto overflow-y-auto custom-scrollbar"
                 >
                     {records.length === 0 ? (
-                        <div className="p-12 text-center text-[#64748B]">
+                        <div className="p-12 text-center text-[#70616C]">
                             <i className="fa-solid fa-folder-open text-3xl mb-3 text-stone-300"></i>
                             <p className="font-semibold text-sm">No records in this table</p>
                             <p className="text-xs text-stone-500 mt-1">Add records with an INSERT query above.</p>
                         </div>
                     ) : (
                         <table className="w-full text-left text-sm border-collapse">
-                            <thead className="bg-table-header text-[#64748B] uppercase text-xs tracking-wider border-b border-table-border font-mono">
+                            <thead className="bg-table-header text-[#70616C] uppercase text-xs tracking-wider border-b border-table-border font-mono">
                                 <tr>
                                     {schema?.columns?.map(col => (
                                         <th key={col.name} className="px-5 py-3 font-bold">
@@ -326,9 +319,9 @@ export default function RecordsTable({
                     onMouseDown={recordsResize.onMouseDown}
                     onDoubleClick={() => recordsResize.setHeight(null)}
                     title="Drag to resize records panel (double-click to reset)"
-                    className="h-2 w-full cursor-ns-resize flex items-center justify-center bg-[#FAFAF9] hover:bg-[#F3ECE4] border-t border-table-border transition group"
+                    className="h-2 w-full cursor-ns-resize flex items-center justify-center bg-[#FCFAFB] hover:bg-[#F6EAF2] border-t border-table-border transition group"
                 >
-                    <div className="w-10 h-0.5 rounded-full bg-[#D8CFC9] group-hover:bg-[#A85D46] transition" />
+                    <div className="w-10 h-0.5 rounded-full bg-[#D9CAD4] group-hover:bg-[#843E70] transition" />
                 </div>
             </div>
         </div>

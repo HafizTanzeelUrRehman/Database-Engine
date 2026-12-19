@@ -179,14 +179,14 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
 
         try {
             const scene = new THREE.Scene();
-            scene.background = new THREE.Color('#f8f5f2');
+            scene.background = new THREE.Color('#F9F6F8');
             const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 500);
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
             renderer.outputColorSpace = THREE.SRGBColorSpace;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
             renderer.toneMappingExposure = 1.12;
-            renderer.setClearColor('#f8f5f2', 1);
+            renderer.setClearColor('#F9F6F8', 1);
             renderer.domElement.className = 'bt3d-webgl';
             renderer.domElement.setAttribute('aria-hidden', 'true');
             host.appendChild(renderer.domElement);
@@ -258,7 +258,7 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
                 const leaf = Boolean(item.node.is_leaf || (!item.children.length && !item.node.has_more));
                 const root = item.level === 0;
                 const stepIndex = queryPathIndex.has(item.pathKey) ? queryPathIndex.get(item.pathKey) : -1;
-                const baseColor = new THREE.Color(root ? '#b77958' : leaf ? '#b9d7c0' : '#a9c8dc');
+                const baseColor = new THREE.Color(root ? '#A65C8A' : leaf ? '#b9d7c0' : '#a9c8dc');
                 const activeTint = root ? ACTIVE_ROOT_TINT : leaf ? ACTIVE_LEAF_TINT : ACTIVE_INDEX_TINT;
                 const activeEmissive = root ? ACTIVE_ROOT_EMISSIVE : leaf ? ACTIVE_LEAF_EMISSIVE : ACTIVE_INDEX_EMISSIVE;
                 const texture = makeFaceTexture(item.node, item.level, leaf, root);

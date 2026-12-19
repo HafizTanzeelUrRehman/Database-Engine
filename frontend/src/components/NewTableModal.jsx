@@ -27,7 +27,7 @@ export default function NewTableModal({
                     <button 
                         type="button"
                         onClick={() => setShowNewTableModal(false)} 
-                        className="text-[#64748B] hover:text-table-text cursor-pointer"
+                        className="text-[#70616C] hover:text-table-text cursor-pointer"
                     >
                         <i className="fa-solid fa-xmark text-lg"></i>
                     </button>
@@ -117,7 +117,7 @@ export default function NewTableModal({
                         <button 
                             type="button" 
                             onClick={() => setShowNewTableModal(false)}
-                            className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-[#64748B] text-xs font-bold rounded-lg transition cursor-pointer"
+                            className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-[#70616C] text-xs font-bold rounded-lg transition cursor-pointer"
                         >
                             Cancel
                         </button>

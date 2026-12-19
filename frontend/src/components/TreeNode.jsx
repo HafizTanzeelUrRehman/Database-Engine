@@ -51,7 +51,7 @@ export default function TreeNode({ node, depth = 0, activeNodes = [], queryStart
             {connectors.length > 0 && (
                 <svg aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none overflow-visible z-0">
                     {connectors.map((line, index) => (
-                        <line key={index} {...line} stroke="#94a3b8" strokeWidth="2" />
+                        <line key={index} {...line} stroke="#746570" strokeWidth="2" />
                     ))}
                 </svg>
             )}

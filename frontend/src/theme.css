@@ -10,19 +10,19 @@
      Sidebar styled in clean White / Off-White with Camel accents for selected items.
      ========================================================================== */
   --sidepane-bg: #FFFFFF;                 /* Side pane main background (Clean White) */
-  --sidepane-header-bg: #F8FAFC;          /* Header, sub-bar & section background (Soft Slate-50) */
-  --sidepane-border: #E2E8F0;             /* Dividing borders between sidebar sections (Slate-200) */
-  --sidepane-text: #1E293B;               /* Primary sidebar text & table names (Slate-800) */
-  --sidepane-text-muted: #64748B;         /* Secondary text, subtitle & icons (Slate-500) */
+  --sidepane-header-bg: #FCFAFB;          /* Header, sub-bar & section background (Soft Slate-50) */
+  --sidepane-border: #E9E2E6;             /* Dividing borders between sidebar sections (Slate-200) */
+  --sidepane-text: #31252E;               /* Primary sidebar text & table names (Slate-800) */
+  --sidepane-text-muted: #70616C;         /* Secondary text, subtitle & icons (Slate-500) */
   --sidepane-input-bg: #F1F5F9;           /* Filter / search input field background (Slate-100) */
   --sidepane-hover-bg: #F1F5F9;           /* Hover row highlight on unselected tables & tabs */
   --sidepane-active-item-bg: #C19A6B;     /* Highlight for selected table & active tab (Camel) */
   --sidepane-active-item-text: #FFFFFF;   /* Text color on the active item (Crisp White) */
-  --sidepane-subtree-bg: #F8FAFC;         /* Columns, Indexes, FK subtree container */
+  --sidepane-subtree-bg: #FCFAFB;         /* Columns, Indexes, FK subtree container */
   --sidepane-subtree-border: #C19A6B;     /* Left vertical accent line of expanded subtree (Camel) */
-  --sidepane-status-bg: #F8FAFC;          /* Bottom active schema card background */
-  --sidepane-status-border: #E2E8F0;      /* Bottom active schema card border */
-  --sidepane-status-text: #1E293B;        /* Text inside bottom active schema card */
+  --sidepane-status-bg: #FCFAFB;          /* Bottom active schema card background */
+  --sidepane-status-border: #E9E2E6;      /* Bottom active schema card border */
+  --sidepane-status-text: #31252E;        /* Text inside bottom active schema card */
 
   /* ==========================================================================
      2. GLOBAL PRIMARY BUTTONS & CALLS TO ACTION
@@ -37,8 +37,8 @@
      Top navigation bar showing active schema, active table, and global actions.
      ========================================================================== */
   --navbar-bg: #FFFFFF;                   /* Navbar background */
-  --navbar-border: #E2E8F0;               /* Navbar bottom divider */
-  --navbar-text: #1E293B;                 /* Navbar title text */
+  --navbar-border: #E9E2E6;               /* Navbar bottom divider */
+  --navbar-text: #31252E;                 /* Navbar title text */
   --navbar-badge-bg: #F8EFE6;             /* Schema indicator badge background */
   --navbar-badge-border: #E2C8B0;         /* Schema indicator badge border */
   --navbar-badge-text: #6E472A;           /* Schema indicator badge text */
@@ -49,9 +49,9 @@
      The data table displaying persisted slotted-page records.
      ========================================================================== */
   --table-bg: #FFFFFF;                    /* Table card background */
-  --table-border: #E2E8F0;                /* Table card and cell borders */
-  --table-header-bg: #F8FAFC;             /* Column header background */
-  --table-text: #1E293B;                  /* Cell text color */
+  --table-border: #E9E2E6;                /* Table card and cell borders */
+  --table-header-bg: #FCFAFB;             /* Column header background */
+  --table-text: #31252E;                  /* Cell text color */
   --table-row-hover: rgba(248, 239, 230, 0.4); /* Row hover color */
   --table-accent: #8F5325;                /* Primary key text accent */
   --table-pk-badge-bg: #F8EFE6;           /* Primary key column badge background */
@@ -63,13 +63,13 @@
      Visual graph showing internal routing nodes and leaf slotted-page nodes.
      ========================================================================== */
   --tree-card-bg: #FFFFFF;                /* Visualizer container background */
-  --tree-canvas-bg: #F8FAFC;              /* Inner tree canvas background */
+  --tree-canvas-bg: #FCFAFB;              /* Inner tree canvas background */
   --tree-border: #D6B895;                 /* Border around tree nodes */
   --tree-connector: #D6B895;              /* Vertical lines linking parent to children */
   --tree-internal-bg: #C19A6B;            /* Internal routing node background (Camel) */
   --tree-internal-text: #FFFFFF;          /* Text inside internal routing node */
   --tree-leaf-bg: #FFFFFF;                /* Leaf node background */
-  --tree-leaf-text: #1E293B;              /* Text inside leaf node */
+  --tree-leaf-text: #31252E;              /* Text inside leaf node */
   --tree-key-badge-bg: #D6B895;           /* Key badge background inside leaf nodes */
   --tree-key-badge-text: #2C1810;         /* Key badge text inside leaf nodes */
 
@@ -90,8 +90,8 @@
      Point query, range query, and record insertion forms.
      ========================================================================== */
   --crud-card-bg: #FFFFFF;                /* Operations card background */
-  --crud-border: #E2E8F0;                 /* Operations card border */
-  --crud-input-border: #E2E8F0;           /* Form input border */
+  --crud-border: #E9E2E6;                 /* Operations card border */
+  --crud-input-border: #E9E2E6;           /* Form input border */
   --crud-input-focus: #D6B895;            /* Form input focus border */
   --crud-accent: #8F5325;                 /* Icons accent */
 
@@ -100,8 +100,8 @@
      Popup dialogs for creating databases/schemas and tables.
      ========================================================================== */
   --modal-card-bg: #FFFFFF;               /* Modal window background */
-  --modal-border: #E2E8F0;                /* Modal window border */
-  --modal-input-border: #E2E8F0;          /* Input border */
+  --modal-border: #E9E2E6;                /* Modal window border */
+  --modal-input-border: #E9E2E6;          /* Input border */
   --modal-input-focus: #D6B895;           /* Input focus border */
   --modal-chip-bg: #F8EFE6;               /* Quick suggestion chip background */
   --modal-chip-border: #E2C8B0;           /* Quick suggestion chip border */
@@ -122,8 +122,8 @@
      Data transfer panels for bulk JSON ingestion and disk backup.
      ========================================================================== */
   --import-card-bg: #FFFFFF;              /* Card background */
-  --import-textarea-bg: #F8FAFC;          /* Textarea background */
-  --import-textarea-border: #E2E8F0;      /* Textarea border */
+  --import-textarea-bg: #FCFAFB;          /* Textarea background */
+  --import-textarea-border: #E9E2E6;      /* Textarea border */
   --import-focus-border: #D6B895;         /* Textarea focus border */
 }
 
@@ -301,108 +301,103 @@
 /* Alternate graphite/orchid preset: graphite #393642, orchid #9B7BEA, tint #F5F1FA, canvas #F7F6F9. */
 :root {
   --sidepane-bg: #FFFFFF;
-  --sidepane-header-bg: #FBF9F7;
-  --sidepane-border: #E9E2DD;
-  --sidepane-text: #302927;
-  --sidepane-text-muted: #786D67;
-  --sidepane-input-bg: #F8F5F2;
-  --sidepane-hover-bg: #F7F1ED;
-  --sidepane-active-item-bg: #A85D46;
-  --sidepane-subtree-bg: #FBF9F7;
-  --sidepane-subtree-border: #B77958;
-  --sidepane-status-bg: #FBF9F7;
-  --sidepane-status-border: #E9E2DD;
-  --sidepane-status-text: #302927;
-  --btn-primary-bg: #A85D46;
-  --btn-primary-hover: #8F4936;
+  --sidepane-header-bg: #FCFAFB;
+  --sidepane-border: #EAE2E7;
+  --sidepane-text: #30252D;
+  --sidepane-text-muted: #685B64;
+  --sidepane-input-bg: #F9F6F8;
+  --sidepane-hover-bg: #F9F0F6;
+  --sidepane-active-item-bg: #843E70;
+  --sidepane-subtree-bg: #FCFAFB;
+  --sidepane-subtree-border: #A65C8A;
+  --sidepane-status-bg: #FCFAFB;
+  --sidepane-status-border: #EAE2E7;
+  --sidepane-status-text: #30252D;
+  --btn-primary-bg: #843E70;
+  --btn-primary-hover: #653052;
   --navbar-bg: #FFFFFF;
-  --navbar-border: #E9E2DD;
-  --navbar-text: #302927;
-  --navbar-badge-bg: #F7ECE7;
-  --navbar-badge-border: #E7CFC3;
-  --navbar-badge-text: #784332;
-  --navbar-accent-icon: #8F4936;
-  --table-border: #E9E2DD;
-  --table-header-bg: #FBF9F7;
-  --table-text: #302927;
-  --table-row-hover: rgba(247, 236, 231, .72);
-  --table-accent: #8F4936;
-  --table-pk-badge-bg: #F7ECE7;
-  --table-pk-badge-border: #E7CFC3;
-  --table-pk-badge-text: #784332;
+  --navbar-border: #EAE2E7;
+  --navbar-text: #30252D;
+  --navbar-badge-bg: #FAEFF6;
+  --navbar-badge-border: #EAD1E1;
+  --navbar-badge-text: #70345F;
+  --navbar-accent-icon: #653052;
+  --table-border: #EAE2E7;
+  --table-header-bg: #FCFAFB;
+  --table-text: #30252D;
+  --table-row-hover: rgba(250, 239, 246, .72);
+  --table-accent: #653052;
+  --table-pk-badge-bg: #FAEFF6;
+  --table-pk-badge-border: #EAD1E1;
+  --table-pk-badge-text: #70345F;
   --tree-border: #D8BBAA;
   --tree-connector: #BD8A70;
-  --tree-internal-bg: #A85D46;
+  --tree-internal-bg: #843E70;
   --tree-key-badge-bg: #EBD6CB;
   --tree-key-badge-text: #4B302A;
   --sql-editor-bg: #332723;
   --sql-editor-border: #62443B;
   --sql-editor-text: #F0D3C1;
-  --sql-editor-focus-border: #C88E70;
-  --sql-shortcut-badge-bg: #B77958;
+  --sql-editor-focus-border: #B06A98;
+  --sql-shortcut-badge-bg: #A65C8A;
   --sql-shortcut-badge-text: #FFFFFF;
-  --crud-border: #E9E2DD;
-  --crud-input-border: #E9E2DD;
-  --crud-input-focus: #C88E70;
-  --crud-accent: #8F4936;
-  --modal-border: #E9E2DD;
-  --modal-input-border: #E9E2DD;
-  --modal-input-focus: #C88E70;
-  --modal-chip-bg: #F7ECE7;
-  --modal-chip-border: #E7CFC3;
-  --modal-chip-text: #784332;
+  --crud-border: #EAE2E7;
+  --crud-input-border: #EAE2E7;
+  --crud-input-focus: #B06A98;
+  --crud-accent: #653052;
+  --modal-border: #EAE2E7;
+  --modal-input-border: #EAE2E7;
+  --modal-input-focus: #B06A98;
+  --modal-chip-bg: #FAEFF6;
+  --modal-chip-border: #EAD1E1;
+  --modal-chip-text: #70345F;
   --benchmark-border: #D8BBAA;
-  --benchmark-accent: #8F4936;
-  --benchmark-badge-bg: #F7ECE7;
-  --benchmark-bar-fill: #B77958;
+  --benchmark-accent: #653052;
+  --benchmark-badge-bg: #FAEFF6;
+  --benchmark-bar-fill: #A65C8A;
 }
 
-.sidepane-item-active { box-shadow: 0 5px 14px rgba(143, 73, 54, .18); }
-.btn-primary { border-radius: 10px; box-shadow: 0 3px 9px rgba(143, 73, 54, .12); }
-.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 15px rgba(143, 73, 54, .18); }
+.sidepane-item-active { box-shadow: 0 5px 14px rgba(103, 45, 85, .18); }
+.btn-primary { border-radius: 10px; box-shadow: 0 3px 9px rgba(103, 45, 85, .12); }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 15px rgba(103, 45, 85, .18); }
 
-.login-connection-settings { color: #786D67; font-size: 12px; }
+.login-connection-settings { color: #685B64; font-size: 12px; }
 .login-connection-settings summary { width: fit-content; cursor: pointer; font-weight: 600; }
 .login-connection-settings input {
-  width: 100%; border: 1px solid #E9E2DD; border-radius: 10px; background: #FBF9F7;
-  padding: 10px 12px 10px 36px; color: #302927; font: 500 12px 'JetBrains Mono', monospace;
+  width: 100%; border: 1px solid #EAE2E7; border-radius: 10px; background: #FCFAFB;
+  padding: 10px 12px 10px 36px; color: #30252D; font: 500 12px 'JetBrains Mono', monospace;
 }
-.login-connection-settings input:focus { outline: 2px solid rgba(168, 93, 70, .16); border-color: #A85D46; }
+.login-connection-settings input:focus { outline: 2px solid rgba(132, 62, 112, .16); border-color: #843E70; }
 
-.app-shell { background: #F7F4F1; }
+.app-shell { background: #FFFFFF; }
 .app-page-content { background: transparent; }
 .app-page-content .bg-white.border-table-border {
-  border-color: #E9E2DD;
-  box-shadow: 0 7px 22px rgba(62, 45, 37, .045), 0 1px 2px rgba(62, 45, 37, .025);
+  border-color: #EAE2E7;
+  box-shadow: 0 4px 14px rgba(57, 30, 48, .04), 0 1px 2px rgba(57, 30, 48, .025);
 }
 .app-page-content input:not([type="checkbox"]):focus,
 .app-page-content select:focus,
 .app-page-content textarea:focus {
-  border-color: #B77958;
-  outline: 2px solid rgba(168, 93, 70, .13);
+  border-color: #A65C8A;
+  outline: 2px solid rgba(132, 62, 112, .13);
   outline-offset: 0;
 }
-.login-shell {
-  background:
-    radial-gradient(ellipse at 16% 18%, rgba(190, 139, 116, .16), transparent 34%),
-    radial-gradient(ellipse at 88% 82%, rgba(121, 94, 116, .11), transparent 32%),
-    #F7F4F1;
-}
+.login-shell { background: #fff; }
 .login-card {
   border-radius: 24px;
-  border-color: #E9E2DD;
+  border-color: #EAE2E7;
   box-shadow: 0 28px 80px rgba(58, 43, 37, .11), 0 3px 12px rgba(58, 43, 37, .04);
 }
 .login-card input:not([type="checkbox"]) { min-height: 46px; }
 .login-card input:focus-visible, .login-card button:focus-visible, .login-connection-settings summary:focus-visible {
-  outline: 2px solid rgba(168, 93, 70, .42);
+  outline: 2px solid rgba(132, 62, 112, .42);
   outline-offset: 2px;
 }
-.sidepane-root { box-shadow: 8px 0 28px rgba(62, 45, 37, .035); }
-.btn-chip:hover { background-color: #F0E1DA; color: #55352E; }
+.sidepane-root { box-shadow: 8px 0 28px rgba(57, 30, 48, .035); }
+.btn-chip:hover { background-color: #F3DFEC; color: #562241; }
 
 :root {
-  --text-secondary: #685d56;
+  --text-secondary: #655661;
   --success-text: #246342;
   --success-bg: #edf7ef;
   --success-border: #b8d9c1;
@@ -416,8 +411,8 @@
 
 .btn-primary:disabled,
 .btn-primary:disabled:hover {
-  background: #c9a89a;
-  color: #5a3a30;
+  background: #EEDFE8;
+  color: #604054;
   opacity: 1;
   transform: none;
   box-shadow: none;
@@ -426,11 +421,11 @@
 
 .text-secondary { color: var(--text-secondary); }
 .quick-chip {
-  background: #f5f2ee;
-  border: 1px solid #ded7d0;
-  color: #514740;
+  background: #FCFAFB;
+  border: 1px solid #E6DCE3;
+  color: #564350;
 }
-.quick-chip:hover { background: #ebe6e0; color: #3a2a26; }
+.quick-chip:hover { background: #F7EAF2; color: #24263A; }
 .semantic-success {
   background: var(--success-bg);
   border: 1px solid var(--success-border);
@@ -448,14 +443,13 @@
 }
 button.semantic-error:hover { background: var(--error-text); color: white; }
 .type-tag {
-  background: #f1eeea;
-  border: 1px solid #ded7d0;
-  color: #594e47;
+  background: #F6F1F4;
+  border: 1px solid #E6DCE3;
+  color: #594854;
 }
 .nav-tab-active {
-  color: #82432f;
-  border-bottom-color: #a85d46;
-  background: #fff;
+  color: #74315F;
+  background: #F7E8F2;
 }
 
 @media (max-width: 768px) {

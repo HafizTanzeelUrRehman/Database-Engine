@@ -1,8 +1,8 @@
 .sql-highlight-editor {
-    --editor-bg: #282321;
-    --editor-border: #51433d;
-    --editor-text: #f0e4dc;
-    --editor-placeholder: #b6a69c;
+    --editor-bg: #202335;
+    --editor-border: #353B55;
+    --editor-text: #EDF0FA;
+    --editor-placeholder: #B7BDD1;
     --token-keyword: #8cbcff;
     --token-function: #d3aff5;
     --token-string: #f0aa88;
@@ -20,10 +20,10 @@
 }
 
 .sql-highlight-editor[data-theme="light"] {
-    --editor-bg: #fbfaf8;
-    --editor-border: #e5ddd7;
-    --editor-text: #3a2a26;
-    --editor-placeholder: #70665f;
+    --editor-bg: #FFFFFF;
+    --editor-border: #DDE1EC;
+    --editor-text: #24263A;
+    --editor-placeholder: #646C81;
     --token-keyword: #2455a4;
     --token-function: #8050a0;
     --token-string: #a34235;

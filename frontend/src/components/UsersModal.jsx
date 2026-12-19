@@ -113,25 +113,25 @@ export default function UsersModal({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-            <div className="bg-white border border-[#E2E8F0] rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="bg-white border border-[#E9E2E6] rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
                 {/* Header */}
-                <div className="p-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between">
+                <div className="p-4 border-b border-[#E9E2E6] bg-[#FCFAFB] flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
                         <div className="w-8 h-8 rounded-lg btn-primary flex items-center justify-center text-sm font-bold shadow-xs">
                             <i className="fa-solid fa-users-gear"></i>
                         </div>
                         <div>
-                            <h3 className="font-extrabold text-sm text-[#1E293B]">
+                            <h3 className="font-extrabold text-sm text-[#31252E]">
                                 Database User Management
                             </h3>
-                            <p className="text-[10px] text-[#64748B]">
+                            <p className="text-[10px] text-[#70616C]">
                                 Manage database users and access roles
                             </p>
                         </div>
                     </div>
                     <button
                         onClick={onClose}
-                        className="text-[#64748B] hover:text-[#1E293B] p-1.5 rounded-lg hover:bg-[#F1F5F9] transition cursor-pointer"
+                        className="text-[#70616C] hover:text-[#31252E] p-1.5 rounded-lg hover:bg-[#F1F5F9] transition cursor-pointer"
                     >
                         <i className="fa-solid fa-xmark text-sm"></i>
                     </button>
@@ -153,40 +153,40 @@ export default function UsersModal({
                     )}
 
                     {/* Create New User Form */}
-                    <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-4">
-                        <h4 className="text-xs font-extrabold text-[#1E293B] uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                            <i className="fa-solid fa-user-plus text-[#A85D46]"></i>
+                    <div className="bg-[#FCFAFB] border border-[#E9E2E6] rounded-xl p-4">
+                        <h4 className="text-xs font-extrabold text-[#31252E] uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                            <i className="fa-solid fa-user-plus text-[#843E70]"></i>
                             <span>Add New Database User</span>
                         </h4>
                         <form onSubmit={handleCreateUser} className="grid grid-cols-1 md:grid-cols-3 gap-3">
                             <div>
-                                <label className="block text-[11px] font-bold text-[#64748B] mb-1">Username</label>
+                                <label className="block text-[11px] font-bold text-[#70616C] mb-1">Username</label>
                                 <input
                                     type="text"
                                     required
                                     placeholder="Enter username"
                                     value={newUsername}
                                     onChange={(e) => setNewUsername(e.target.value)}
-                                    className="w-full bg-white border border-[#E9E2DD] rounded-lg px-2.5 py-1.5 text-xs text-[#302927] outline-none focus:border-[#A85D46]"
+                                    className="w-full bg-white border border-[#EAE2E7] rounded-lg px-2.5 py-1.5 text-xs text-[#30252D] outline-none focus:border-[#843E70]"
                                 />
                             </div>
                             <div>
-                                <label className="block text-[11px] font-bold text-[#64748B] mb-1">Password</label>
+                                <label className="block text-[11px] font-bold text-[#70616C] mb-1">Password</label>
                                 <input
                                     type="password"
                                     required
                                     placeholder="••••••••"
                                     value={newPassword}
                                     onChange={(e) => setNewPassword(e.target.value)}
-                                    className="w-full bg-white border border-[#E9E2DD] rounded-lg px-2.5 py-1.5 text-xs text-[#302927] outline-none focus:border-[#A85D46] font-mono"
+                                    className="w-full bg-white border border-[#EAE2E7] rounded-lg px-2.5 py-1.5 text-xs text-[#30252D] outline-none focus:border-[#843E70] font-mono"
                                 />
                             </div>
                             <div>
-                                <label className="block text-[11px] font-bold text-[#64748B] mb-1">Role</label>
+                                <label className="block text-[11px] font-bold text-[#70616C] mb-1">Role</label>
                                 <select
                                     value={newRole}
                                     onChange={(e) => setNewRole(e.target.value)}
-                                    className="w-full bg-white border border-[#E9E2DD] rounded-lg px-2.5 py-1.5 text-xs text-[#302927] outline-none focus:border-[#A85D46] font-medium"
+                                    className="w-full bg-white border border-[#EAE2E7] rounded-lg px-2.5 py-1.5 text-xs text-[#30252D] outline-none focus:border-[#843E70] font-medium"
                                 >
                                     <option value="read_write">Read / Write</option>
                                     <option value="read_only">Read Only</option>
@@ -208,27 +208,27 @@ export default function UsersModal({
                     {/* Users List */}
                     <div>
                         <div className="flex items-center justify-between mb-2">
-                            <h4 className="text-xs font-extrabold text-[#1E293B] uppercase tracking-wider flex items-center gap-1.5">
-                                <i className="fa-solid fa-users text-[#64748B]"></i>
+                            <h4 className="text-xs font-extrabold text-[#31252E] uppercase tracking-wider flex items-center gap-1.5">
+                                <i className="fa-solid fa-users text-[#70616C]"></i>
                                 <span>Registered Database Users ({users.length})</span>
                             </h4>
                             <button
                                 onClick={fetchUsers}
                                 title="Refresh Users"
-                                className="text-[11px] text-[#64748B] hover:text-[#1E293B] cursor-pointer"
+                                className="text-[11px] text-[#70616C] hover:text-[#31252E] cursor-pointer"
                             >
                                 <i className="fa-solid fa-arrows-rotate mr-1"></i> Refresh
                             </button>
                         </div>
 
                         {loading ? (
-                            <div className="text-center py-6 text-xs text-[#64748B]">
+                            <div className="text-center py-6 text-xs text-[#70616C]">
                                 <i className="fa-solid fa-spinner fa-spin mr-1.5"></i> Loading users...
                             </div>
                         ) : (
-                            <div className="border border-[#E2E8F0] rounded-xl overflow-hidden">
+                            <div className="border border-[#E9E2E6] rounded-xl overflow-hidden">
                                 <table className="w-full text-left text-xs">
-                                    <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-bold text-[#64748B] uppercase">
+                                    <thead className="bg-[#FCFAFB] border-b border-[#E9E2E6] text-[11px] font-bold text-[#70616C] uppercase">
                                         <tr>
                                             <th className="py-2.5 px-3">Username</th>
                                             <th className="py-2.5 px-3">Role</th>
@@ -236,11 +236,11 @@ export default function UsersModal({
                                             <th className="py-2.5 px-3 text-right">Actions</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-[#E2E8F0]">
+                                    <tbody className="divide-y divide-[#E9E2E6]">
                                         {users.map(u => (
-                                            <tr key={u.username} className="hover:bg-[#F8FAFC] transition">
-                                                <td className="py-2.5 px-3 font-bold text-[#1E293B] flex items-center gap-2">
-                                                    <i className={`fa-solid ${u.role === 'admin' ? 'fa-user-shield text-[#8F4936]' : 'fa-user text-slate-400'} text-xs`}></i>
+                                            <tr key={u.username} className="hover:bg-[#FCFAFB] transition">
+                                                <td className="py-2.5 px-3 font-bold text-[#31252E] flex items-center gap-2">
+                                                    <i className={`fa-solid ${u.role === 'admin' ? 'fa-user-shield text-[#653052]' : 'fa-user text-slate-400'} text-xs`}></i>
                                                     <span>{u.username}</span>
                                                     {u.username === currentUser?.username && (
                                                         <span className="text-[9px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded font-mono font-bold">You</span>
@@ -258,7 +258,7 @@ export default function UsersModal({
                                                     </span>
                                                 </td>
                                                 <td className="py-2.5 px-3">
-                                                    <span className="text-[10px] font-mono text-[#64748B]">
+                                                    <span className="text-[10px] font-mono text-[#70616C]">
                                                         {u.created_at || '—'}
                                                     </span>
                                                 </td>
@@ -282,10 +282,10 @@ export default function UsersModal({
                     </div>
                 </div>
 
-                <div className="p-3 border-t border-[#E2E8F0] bg-[#F8FAFC] flex justify-end">
+                <div className="p-3 border-t border-[#E9E2E6] bg-[#FCFAFB] flex justify-end">
                     <button
                         onClick={onClose}
-                        className="bg-white hover:bg-slate-100 text-[#1E293B] border border-[#E2E8F0] px-4 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer"
+                        className="bg-white hover:bg-slate-100 text-[#31252E] border border-[#E9E2E6] px-4 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer"
                     >
                         Close
                     </button>

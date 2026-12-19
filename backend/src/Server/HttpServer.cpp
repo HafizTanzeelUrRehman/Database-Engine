@@ -1257,32 +1257,20 @@ HttpResponse HttpServer::handle_benchmark(const string& table_name) {
         return res;
     }
 
-    // Retrieve all active tuples to collect valid primary keys
-    vector<Tuple> all_tuples = t->scan_all();
-    if (all_tuples.empty()) {
-        res.body = "{\"status\":\"empty\",\"table\":\"" + table_name + "\",\"message\":\"No active records found.\"}";
-        return res;
-    }
-
-    vector<int> keys;
-    keys.reserve(all_tuples.size());
-    int primary_key_index = t->get_schema().get_primary_key_index();
-    if (primary_key_index < 0) {
-        res.status_code = 400;
-        res.body = "{\"error\":\"Table has no primary key to benchmark\"}";
-        return res;
-    }
-    for (auto& tuple : all_tuples) {
-        keys.push_back(tuple.get_field(primary_key_index).get_value_int());
-    }
-
-    // Perform 100 sample lookups (sampling with replacement)
-    int num_queries = 100;
+    // Sample actual keys directly from the index, including sparse key ranges.
+    const bool skip_scan = count > 10000;
+    const int primary_key_index = t->get_schema().get_primary_key_index();
+    auto* leaf = t->get_index().get_root();
+    while (leaf && !leaf->is_leaf) leaf = leaf->children[0];
     vector<int> test_keys;
-    test_keys.reserve(num_queries);
-    for (int i = 0; i < num_queries; ++i) {
-        test_keys.push_back(keys[i % keys.size()]);
-    }
+    const int stride = max(1, count / 100);
+    int position = 0;
+    for (; leaf && test_keys.size() < 100; leaf = leaf->next_leaf)
+        for (int i = 0; i < leaf->num_keys && test_keys.size() < 100; ++i, ++position)
+            if (position % stride == 0) test_keys.push_back(leaf->keys[i]);
+    if (test_keys.empty() || primary_key_index < 0)
+        return {400, "Bad Request", "application/json", R"({"error":"No indexed keys available"})"};
+    const int num_queries = static_cast<int>(test_keys.size());
 
     // 1. Measure B+ Tree Point Query Lookup
     auto start_btr = chrono::high_resolution_clock::now();
@@ -1293,18 +1281,20 @@ HttpResponse HttpServer::handle_benchmark(const string& table_name) {
     auto end_btr = chrono::high_resolution_clock::now();
     double btr_avg_us = chrono::duration_cast<chrono::nanoseconds>(end_btr - start_btr).count() / (num_queries * 1000.0);
 
-    // 2. Measure Full Slotted-Page Table Scan (O(N))
-    auto start_scan = chrono::high_resolution_clock::now();
-    for (int k : test_keys) {
-        vector<Tuple> scanned = t->scan_all();
-        for (auto& tup : scanned) {
-            if (tup.get_field(primary_key_index).get_value_int() == k) break;
+    double scan_avg_us = 0;
+    if (!skip_scan) {
+        auto start_scan = chrono::steady_clock::now();
+        for (int k : test_keys) {
+            bool found = false;
+            t->visit_records([&](Tuple& row) {
+                if (row.get_field(primary_key_index).get_value_int() == k) found = true;
+                return true;
+            });
+            if (!found) throw runtime_error("Benchmark key missing");
         }
+        scan_avg_us = chrono::duration<double, micro>(chrono::steady_clock::now() - start_scan).count() / num_queries;
     }
-    auto end_scan = chrono::high_resolution_clock::now();
-    double scan_avg_us = chrono::duration_cast<chrono::nanoseconds>(end_scan - start_scan).count() / (num_queries * 1000.0);
-
-    double speedup = (btr_avg_us > 0) ? (scan_avg_us / btr_avg_us) : 1.0;
+    double speedup = btr_avg_us > 0 ? scan_avg_us / btr_avg_us : 0;
 
     BufferPoolManager* bpm = t->get_buffer_pool();
     size_t hits = bpm ? bpm->get_hit_count() : 0;
@@ -1323,8 +1313,9 @@ HttpResponse HttpServer::handle_benchmark(const string& table_name) {
         << "\"record_count\":" << count << ","
         << "\"sample_queries\":" << num_queries << ","
         << "\"btree_avg_us\":" << btr_avg_us << ","
-        << "\"table_scan_avg_us\":" << scan_avg_us << ","
-        << "\"speedup_factor\":" << speedup << ","
+        << "\"table_scan_avg_us\":" << (skip_scan ? "null" : to_string(scan_avg_us)) << ","
+        << "\"speedup_factor\":" << (skip_scan ? "null" : to_string(speedup)) << ","
+        << "\"scan_skipped\":" << (skip_scan ? "true," : "false,")
         << "\"btree_height\":" << btree_height << ","
         << "\"table_page_count\":" << table_page_count << ","
         << "\"buffer_pool\":{"
@@ -1399,6 +1390,13 @@ HttpResponse HttpServer::handle_query(const HttpRequest& req) {
 
     Catalog* request_catalog = db_manager ? db_manager->get_active_catalog() : catalog.load();
     QueryParser parser(request_catalog, db_manager, transaction_manager.get());
+    if (req.query_params.count("result_offset")) {
+        try {
+            parser.set_result_page(stoull(req.query_params.at("result_offset")));
+        } catch (...) {
+            return {400, "Bad Request", "application/json", R"({"success":false,"message":"Invalid result offset"})"};
+        }
+    }
     const auto query_start = chrono::steady_clock::now();
     QueryResult qr = parser.execute(sql, extract_token(req));
     if (qr.success && !qr.query_table.empty()) {

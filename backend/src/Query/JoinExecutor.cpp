@@ -469,15 +469,17 @@ QueryResult QueryParser::exec_join(const std::string& sql, bool explain) {
         });
     }
     const size_t matched_count = rows.size();
-    if (!count_only && rows.size() > limit) rows.resize(limit);
+    const size_t available = std::min(matched_count, limit);
+    const size_t begin_row = paged ? std::min(page_offset, available) : 0;
+    const size_t end_row = paged ? std::min(available, begin_row + 200) : available;
     std::ostringstream json;
     json << "[";
     if (count_only) {
         if (limit > 0) json << "{\"COUNT(*)\":" << matched_count << "}";
     }
     else {
-        for (size_t i = 0; i < rows.size(); ++i) {
-            if (i) json << ",";
+        for (size_t i = begin_row; i < end_row; ++i) {
+            if (i != begin_row) json << ",";
             json << "{";
             for (size_t j = 0; j < projection.size(); ++j) {
                 if (j) json << ",";
@@ -488,7 +490,9 @@ QueryResult QueryParser::exec_join(const std::string& sql, bool explain) {
     }
     json << "]";
     QueryResult result{true, std::to_string(matched_count) + " joined row(s) matched.", json.str(),
-                       static_cast<int>(count_only ? matched_count : rows.size()), scanned};
+                       static_cast<int>(count_only ? matched_count : end_row - begin_row), scanned};
+    result.result_truncated = !count_only && end_row < available;
+    result.result_limit = 200;
     result.query_table = first.table->get_schema().get_table_name();
     result.query_access_method = plan;
     return result;

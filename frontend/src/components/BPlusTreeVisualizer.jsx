@@ -150,9 +150,9 @@ export default function BPlusTreeVisualizer({
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                     <div>
                         <h2 className="font-extrabold text-lg text-table-text flex items-center gap-2"><i className="fa-solid fa-diagram-project table-accent-text" /> B+ Tree</h2>
-                        <p className="text-sm text-[#786D67] mt-1">Explore a table’s index and follow a search.</p>
+                        <p className="text-sm text-[#685B64] mt-1">Explore a table’s index and follow a search.</p>
                     </div>
-                    <label className="flex flex-col gap-1 text-xs font-bold text-[#64748B] min-w-56">
+                    <label className="flex flex-col gap-1 text-xs font-bold text-[#70616C] min-w-56">
                         Table
                         <select value={selectedTable || ''} onChange={event => onTableChange(event.target.value)} className="bg-white border border-table-border rounded-lg px-3 py-2 text-sm text-table-text">
                             <option value="">Select a table</option>
@@ -169,7 +169,7 @@ export default function BPlusTreeVisualizer({
                                 <input type="number" value={searchKey} onChange={event => setSearchKey(event.target.value)} placeholder="Primary key" className="flex-1 min-w-0 border border-table-border rounded-lg px-3 py-2 text-sm" />
                                 <button className="btn-primary px-4 py-2 rounded-lg text-sm font-bold" type="submit">Search</button>
                             </div>
-                            {searchResult && <pre className="mt-3 p-3 rounded-lg bg-[#F8FAFC] text-xs overflow-auto">{JSON.stringify(searchResult, null, 2)}</pre>}
+                            {searchResult && <pre className="mt-3 p-3 rounded-lg bg-[#FCFAFB] text-xs overflow-auto">{JSON.stringify(searchResult, null, 2)}</pre>}
                             {treeQuery?.type === 'point' && treeQuery.found !== undefined && <p className={`mt-2 text-xs font-semibold ${treeQuery.found ? 'text-emerald-700' : 'text-amber-700'}`}>{treeQuery.found ? `Key ${treeQuery.key} found in the highlighted leaf.` : `Key ${treeQuery.key} was not found; the highlighted path ends at its target leaf.`}</p>}
                         </form>
                         <form onSubmit={onRangeQuery} className="rounded-xl border border-table-border p-4">
@@ -190,7 +190,7 @@ export default function BPlusTreeVisualizer({
                 <div className="flex items-center justify-between gap-4 mb-4">
                     <div>
                         <h3 className="font-bold text-base text-table-text">{selectedTable || 'Table'} B+ Tree</h3>
-                        <p className="text-xs text-[#786D67] mt-1">{viewMode === '2d' ? 'Follow how the tree finds a record.' : 'Drag to rotate, scroll to zoom, or select a node to expand it.'}</p>
+                        <p className="text-xs text-[#685B64] mt-1">{viewMode === '2d' ? 'Follow how the tree finds a record.' : 'Drag to rotate, scroll to zoom, or select a node to expand it.'}</p>
                         {treeQuery?.type === 'insert' && <p className="mt-1 text-xs font-semibold text-emerald-700">Inserted key {treeQuery.key}; the animated route ends at its leaf page.</p>}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -201,7 +201,7 @@ export default function BPlusTreeVisualizer({
                         {viewMode === '2d' && <>
                             <div className="inline-flex items-center rounded-lg border border-table-border bg-white overflow-hidden">
                                 <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => changeZoom(zoom - 0.15)} disabled={zoom <= 0.35} className="px-3 py-2 text-sm font-bold text-table-text hover:bg-stone-50 disabled:opacity-40">−</button>
-                                <span className="min-w-14 text-center text-xs font-mono text-[#64748B]">{Math.round(zoom * 100)}%</span>
+                                <span className="min-w-14 text-center text-xs font-mono text-[#70616C]">{Math.round(zoom * 100)}%</span>
                                 <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => changeZoom(zoom + 0.15)} disabled={zoom >= 2.5} className="px-3 py-2 text-sm font-bold text-table-text hover:bg-stone-50 disabled:opacity-40">+</button>
                             </div>
                             <button type="button" onClick={() => changeZoom(1)} className="px-3 py-2 rounded-lg border border-table-border text-xs font-bold">Reset</button>
@@ -211,7 +211,7 @@ export default function BPlusTreeVisualizer({
                 </div>
                 <div
                     ref={treeViewportRef}
-                    className={`overflow-auto p-4 bg-[#F8FAFC] rounded-xl border border-table-border min-h-[180px] max-h-[72vh] ${viewMode === '2d' ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                    className={`overflow-auto p-4 bg-[#FCFAFB] rounded-xl border border-table-border min-h-[180px] max-h-[72vh] ${viewMode === '2d' ? 'cursor-grab active:cursor-grabbing' : ''}`}
                 >
                     {!selectedTable ? <EmptyState>Select a table to inspect its index.</EmptyState>
                         : !hasPrimaryKey ? <EmptyState>This table has no primary key index.</EmptyState>
@@ -228,5 +228,5 @@ export default function BPlusTreeVisualizer({
 }
 
 function EmptyState({ children }) {
-    return <div className="min-h-[250px] flex flex-col items-center justify-center text-center text-sm text-[#64748B]"><i className="fa-solid fa-tree text-4xl mb-3 text-stone-300" />{children}</div>;
+    return <div className="min-h-[250px] flex flex-col items-center justify-center text-center text-sm text-[#70616C]"><i className="fa-solid fa-tree text-4xl mb-3 text-stone-300" />{children}</div>;
 }

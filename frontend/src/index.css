@@ -6,8 +6,8 @@
 
 body {
   font-family: 'Plus Jakarta Sans', sans-serif;
-  background-color: var(--navbar-bg, #F8FAFC);
-  color: var(--table-text, #1E293B);
+  background-color: var(--navbar-bg, #FCFAFB);
+  color: var(--table-text, #31252E);
 }
 
 .font-mono {

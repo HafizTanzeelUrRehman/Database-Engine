@@ -96,17 +96,17 @@ export default function LoginPage({
     };
 
     return (
-        <div className="login-shell min-h-screen flex flex-col justify-center items-center p-4 selection:bg-[#A85D46] selection:text-white">
-            <div className="login-card w-full max-w-md bg-white border border-[#E9E2DD] rounded-2xl shadow-xl p-8 relative overflow-hidden">
+        <div className="login-shell min-h-screen flex flex-col justify-center items-center p-4 selection:bg-[#843E70] selection:text-white">
+            <div className="login-card w-full max-w-md bg-white border border-[#EAE2E7] rounded-2xl shadow-xl p-8 relative overflow-hidden">
                 {/* Accent top banner */}
-                <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#A85D46] via-[#B77958] to-[#654B5F]" />
+                <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#843E70] via-[#A65C8A] to-[#BF81A4]" />
 
                 {/* Header */}
                 <div className="text-center mb-7">
                     <div className="w-14 h-14 mx-auto mb-4 rounded-2xl btn-primary flex items-center justify-center text-2xl font-black shadow-lg shadow-black/10">
                         <i className="fa-solid fa-database"></i>
                     </div>
-                    <h1 className="text-2xl font-extrabold text-[#2F2927] tracking-tight">
+                    <h1 className="text-2xl font-extrabold text-[#30252D] tracking-tight">
                         {isSetupMode ? 'Create your account' : 'Welcome back'}
                     </h1>
                     <p className="text-sm text-[#766D68] mt-1.5">{isSetupMode ? 'Set up your database workspace.' : 'Sign in to manage your data.'}</p>
@@ -150,9 +150,9 @@ export default function LoginPage({
                                 value={username}
                                 onChange={(e) => setUsername(e.target.value)}
                                 placeholder="Enter username"
-                                className="w-full bg-[#FBF9F7] text-[#2F2927] border border-[#E8E1DC] rounded-xl pl-10 pr-3.5 py-3 text-sm font-medium outline-none focus:border-[#A85D46] focus:ring-2 focus:ring-[#A85D46]/15 transition"
+                                className="w-full bg-[#FCFAFB] text-[#30252D] border border-[#EAE2E7] rounded-xl pl-10 pr-3.5 py-3 text-sm font-medium outline-none focus:border-[#843E70] focus:ring-2 focus:ring-[#843E70]/15 transition"
                             />
-                            <i className="fa-solid fa-user absolute left-3 top-3 text-xs text-[#64748B]"></i>
+                            <i className="fa-solid fa-user absolute left-3 top-3 text-xs text-[#70616C]"></i>
                         </div>
                     </div>
 
@@ -167,9 +167,9 @@ export default function LoginPage({
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 placeholder="••••••••••••"
-                                className="w-full bg-[#FBF9F7] text-[#2F2927] border border-[#E8E1DC] rounded-xl pl-10 pr-3.5 py-3 text-sm font-medium outline-none focus:border-[#A85D46] focus:ring-2 focus:ring-[#A85D46]/15 transition font-mono"
+                                className="w-full bg-[#FCFAFB] text-[#30252D] border border-[#EAE2E7] rounded-xl pl-10 pr-3.5 py-3 text-sm font-medium outline-none focus:border-[#843E70] focus:ring-2 focus:ring-[#843E70]/15 transition font-mono"
                             />
-                            <i className="fa-solid fa-lock absolute left-3 top-3 text-xs text-[#64748B]"></i>
+                            <i className="fa-solid fa-lock absolute left-3 top-3 text-xs text-[#70616C]"></i>
                         </div>
                     </div>
 
@@ -185,11 +185,11 @@ export default function LoginPage({
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                     placeholder="••••••••••••"
-                                    className="w-full bg-[#FBF9F7] text-[#2F2927] border border-[#E9E2DD] rounded-xl pl-10 pr-3.5 py-3 text-sm font-medium outline-none focus:border-[#A85D46] focus:ring-2 focus:ring-[#A85D46]/15 transition font-mono"
+                                    className="w-full bg-[#FCFAFB] text-[#30252D] border border-[#EAE2E7] rounded-xl pl-10 pr-3.5 py-3 text-sm font-medium outline-none focus:border-[#843E70] focus:ring-2 focus:ring-[#843E70]/15 transition font-mono"
                                 />
-                                <i className="fa-solid fa-shield-check absolute left-3 top-3 text-xs text-[#64748B]"></i>
+                                <i className="fa-solid fa-shield-check absolute left-3 top-3 text-xs text-[#70616C]"></i>
                             </div>
-                            <p className="text-[10px] text-[#64748B] mt-1">Creates the initial admin account for this server.</p>
+                            <p className="text-[10px] text-[#70616C] mt-1">Creates the initial admin account for this server.</p>
                         </div>
                     )}
 

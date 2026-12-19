@@ -18,7 +18,7 @@ export default function CrudOperations({
     rangeResults
 }) {
     if (!selectedTable) {
-        return <div className="bg-white border border-table-border rounded-xl p-8 text-center text-sm text-[#64748B]">Select a table to use record operations.</div>;
+        return <div className="bg-white border border-table-border rounded-xl p-8 text-center text-sm text-[#70616C]">Select a table to use record operations.</div>;
     }
 
     return (
@@ -37,7 +37,7 @@ export default function CrudOperations({
                                 {col.is_primary_key ? (
                                     <span className="text-[10px] table-pk-badge px-1.5 py-0.5 rounded font-black font-mono">PRIMARY KEY</span>
                                 ) : (
-                                    <span className="text-[10px] text-[#64748B] font-mono">({col.type})</span>
+                                    <span className="text-[10px] text-[#70616C] font-mono">({col.type})</span>
                                 )}
                             </label>
                             <input 
@@ -130,11 +130,11 @@ export default function CrudOperations({
                     </form>
 
                     {rangeResults.length > 0 && (
-                        <div className="max-h-40 overflow-y-auto custom-scrollbar font-mono text-xs divide-y divide-table-border border border-table-border rounded-lg p-2 bg-[#F8FAFC]">
+                        <div className="max-h-40 overflow-y-auto custom-scrollbar font-mono text-xs divide-y divide-table-border border border-table-border rounded-lg p-2 bg-[#FCFAFB]">
                             {rangeResults.map((r, idx) => (
                                 <div key={idx} className="py-1 text-table-text flex items-center justify-between">
                                     <span className="font-bold table-accent-text">ID: {r.id}</span>
-                                    <span className="text-[#64748B]">{JSON.stringify(r)}</span>
+                                    <span className="text-[#70616C]">{JSON.stringify(r)}</span>
                                 </div>
                             ))}
                         </div>

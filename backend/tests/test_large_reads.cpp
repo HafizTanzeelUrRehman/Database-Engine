@@ -43,6 +43,13 @@ int main() {
     require(descending.json_data.find("\"id\":300000") != std::string::npos, "Descending order failed");
     auto preview = run("SELECT * FROM items");
     require(preview.rows_affected == 200 && preview.result_truncated, "Preview was not bounded");
+    parser.set_result_page(200);
+    auto more = run("SELECT id FROM items LIMIT 405 OFFSET 10");
+    require(more.result_truncated && more.rows_affected == 200 && more.json_data.find("{\"id\":211}") == 1, "Second page failed");
+    parser.set_result_page(400);
+    auto last = run("SELECT id FROM items LIMIT 405 OFFSET 10");
+    require(!last.result_truncated && last.rows_affected == 5, "Final page failed");
+    parser.set_result_page(0);
     auto count = run("SELECT COUNT(*) FROM items");
     require(count.json_data.find("300000") != std::string::npos, "Count failed");
     auto filtered = run("SELECT * FROM items WHERE category = 7 LIMIT 2");

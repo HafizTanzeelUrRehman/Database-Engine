@@ -24,13 +24,13 @@ export default function SqlConsole({
                         </div>
                         <div>
                             <h3 className="font-extrabold text-base text-table-text">SQL editor</h3>
-                            <p className="text-xs text-[#786D67]">Write and run queries for your selected database.</p>
+                            <p className="text-xs text-[#685B64]">Write and run queries for your selected database.</p>
                         </div>
                     </div>
 
                     {/* Quick Templates Buttons */}
                     <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
-                        <span className="text-[#64748B] text-[11px] font-sans font-semibold mr-1">Templates:</span>
+                        <span className="text-[#70616C] text-[11px] font-sans font-semibold mr-1">Templates:</span>
                         <button 
                             type="button" 
                             onClick={() => setSqlQuery(`SHOW DATABASES;`)}
@@ -106,16 +106,16 @@ export default function SqlConsole({
 
                 {/* Actions Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="text-xs text-[#64748B] flex items-center gap-2">
+                    <div className="text-xs text-[#70616C] flex items-center gap-2">
                         <i className="fa-solid fa-circle-info table-accent-text"></i>
-                        <span>Press <kbd className="px-1.5 py-0.5 rounded border border-table-border bg-[#FBF9F7]">Ctrl+Enter</kbd> to run</span>
+                        <span>Press <kbd className="px-1.5 py-0.5 rounded border border-table-border bg-[#FCFAFB]">Ctrl+Enter</kbd> to run</span>
                     </div>
 
                     <div className="flex items-center gap-2.5">
                         <button
                             type="button"
                             onClick={() => { setSqlQuery(""); setSqlResult(null); }}
-                            className="px-3.5 py-2 bg-stone-100 hover:bg-stone-200 text-[#64748B] text-xs font-bold rounded-lg transition cursor-pointer"
+                            className="px-3.5 py-2 bg-stone-100 hover:bg-stone-200 text-[#70616C] text-xs font-bold rounded-lg transition cursor-pointer"
                         >
                             Clear
                         </button>
@@ -154,7 +154,7 @@ export default function SqlConsole({
                             <span className={`text-xs font-extrabold ${sqlResult.success ? "text-emerald-900" : "text-rose-900"}`}>
                                 {sqlResult.success ? "Query Executed Successfully" : "SQL Execution Error"}
                             </span>
-                            <span className="text-xs text-[#64748B] font-mono">
+                            <span className="text-xs text-[#70616C] font-mono">
                                 — {sqlResult.message}
                             </span>
                         </div>
@@ -176,7 +176,7 @@ export default function SqlConsole({
                     {sqlResult.data && Array.isArray(sqlResult.data) && sqlResult.data.length > 0 && (
                         <div className="overflow-x-auto custom-scrollbar">
                             <table className="w-full text-left text-sm border-collapse">
-                                <thead className="bg-table-header text-[#64748B] uppercase text-xs tracking-wider border-b border-table-border font-mono">
+                                <thead className="bg-table-header text-[#70616C] uppercase text-xs tracking-wider border-b border-table-border font-mono">
                                     <tr>
                                         {Object.keys(sqlResult.data[0]).map(colKey => (
                                             <th key={colKey} className="px-6 py-3 font-bold text-table-text">
@@ -221,7 +221,7 @@ export default function SqlConsole({
                         </span>
                         <button 
                             onClick={() => setSqlHistory([])}
-                            className="text-[11px] text-[#64748B] hover:text-table-text font-bold cursor-pointer"
+                            className="text-[11px] text-[#70616C] hover:text-table-text font-bold cursor-pointer"
                         >
                             Clear History
                         </button>

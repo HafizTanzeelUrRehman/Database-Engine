@@ -34,13 +34,13 @@ export default function NewSchemaModal({
                         </div>
                         <div>
                             <h3 className="font-extrabold text-base text-table-text">Create a database</h3>
-                            <p className="text-xs text-[#786D67]">Give your workspace a name.</p>
+                            <p className="text-xs text-[#685B64]">Give your workspace a name.</p>
                         </div>
                     </div>
                     <button 
                         type="button"
                         onClick={onClose} 
-                        className="text-[#64748B] hover:text-table-text transition p-1 cursor-pointer"
+                        className="text-[#70616C] hover:text-table-text transition p-1 cursor-pointer"
                     >
                         <i className="fa-solid fa-xmark text-lg"></i>
                     </button>
@@ -60,11 +60,11 @@ export default function NewSchemaModal({
                             placeholder="Enter database name"
                             className="bg-white border border-modal-input-border input-theme-focus rounded-lg px-3.5 py-2 text-sm text-table-text outline-none font-mono"
                         />
-                        <span className="text-[11px] text-[#786D67]">You can switch to it from the sidebar after creation.</span>
+                        <span className="text-[11px] text-[#685B64]">You can switch to it from the sidebar after creation.</span>
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs text-[#64748B] font-semibold">Quick Suggestions:</span>
+                        <span className="text-xs text-[#70616C] font-semibold">Quick Suggestions:</span>
                         {['analytics', 'finance', 'inventory', 'warehouse'].map(s => (
                             <button
                                 key={s}
@@ -81,7 +81,7 @@ export default function NewSchemaModal({
                         <button 
                             type="button" 
                             onClick={onClose}
-                            className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-[#64748B] text-xs font-bold rounded-lg transition cursor-pointer"
+                            className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-[#70616C] text-xs font-bold rounded-lg transition cursor-pointer"
                         >
                             Cancel
                         </button>

@@ -58,6 +58,9 @@ private:
     DatabaseManager* db_manager{nullptr};
     TransactionManager* transaction_manager{nullptr};
 
+    bool paged = false;
+    size_t page_offset = 0;
+
     // Utility
     static std::string trim(const std::string& s);
     static std::string to_upper(const std::string& s);
@@ -90,6 +93,7 @@ public:
                          TransactionManager* transaction_mgr = nullptr)
         : catalog(cat), db_manager(db_mgr), transaction_manager(transaction_mgr) {}
 
+    void set_result_page(size_t offset) { paged = true; page_offset = offset; }
     void set_catalog(Catalog* cat) { catalog = cat; }
     void set_database_manager(DatabaseManager* db_mgr) { db_manager = db_mgr; }
     void set_transaction_manager(TransactionManager* manager) { transaction_manager = manager; }

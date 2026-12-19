@@ -120,6 +120,7 @@ export default function App() {
     // SQL Console states
     const [sqlQuery, setSqlQuery] = useState("");
     const [sqlResult, setSqlResult] = useState(null);
+    useEffect(() => setSqlResult(null), [activeSchema]);
     const [sqlExecuting, setSqlExecuting] = useState(false);
     const [sqlHistory, setSqlHistory] = useState([]);
 
@@ -522,6 +523,28 @@ export default function App() {
     }, [indexTable, tables]);
 
     // Handle SQL Query Execution
+    const loadResultPage = async (offset) => {
+        const previous = sqlResult;
+        if (sqlExecuting || !previous?.sourceSql || previous.database !== activeSchema) return;
+        setSqlExecuting(true);
+        try {
+            const response = await authFetch(`${API_BASE}/query?result_offset=${offset}`, {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ sql: previous.sourceSql })
+            });
+            const page = await response.json();
+            if (!response.ok || !page.success) {
+                addLog("Invalid SQL", "error");
+                return;
+            }
+            setSqlResult(current => current === previous ? {
+                ...page, sourceSql: previous.sourceSql, database: previous.database, offset
+            } : current);
+        } catch (err) {
+            setSqlResult(current => current === previous ? { ...previous, pageError: err.message } : current);
+        } finally { setSqlExecuting(false); }
+    };
+
     const executeSql = async (sqlToRun) => {
         const q = (sqlToRun !== undefined ? sqlToRun : sqlQuery).trim();
         if (!q) return;
@@ -532,7 +555,7 @@ export default function App() {
         const strippedSql = q.replace(/\/\*[\s\S]*?\*\/|--.*$/gm, '').trim();
         const isDestructive = /\b(DELETE\s+FROM|DROP\s+(?:TABLE|DATABASE|SCHEMA)|TRUNCATE\b)/i.test(strippedSql);
         if (safeMode && isDestructive) {
-            const msg = "Safe Mode is enabled. Disable Safe Mode in Settings (gear icon) to run DELETE or DROP queries.";
+            const msg = "Safe Mode blocked this query.";
             setSqlResult({ success: false, message: msg });
             addLog(msg, "warning");
             return;
@@ -540,13 +563,14 @@ export default function App() {
 
         setSqlExecuting(true);
         try {
-            const res = await authFetch(`${API_BASE}/query`, {
+            const res = await authFetch(`${API_BASE}/query?result_offset=0`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ sql: q })
             });
             const data = await res.json();
-            setSqlResult(data);
+            setSqlResult(!data.success ? null : /^\s*SELECT\b/i.test(q)
+                ? { ...data, sourceSql: q, database: activeSchema, offset: 0 } : data);
             if (data.success) {
                 if (/^\s*SELECT\b/i.test(strippedSql) && data.query_table && data.elapsed_us !== undefined) {
                     setPerformancePrompt({
@@ -590,11 +614,11 @@ export default function App() {
                     });
                 }
             } else {
-                addLog(`SQL Error: ${data.message}`, "error");
+                addLog("Invalid SQL", "error");
             }
         } catch (err) {
-            setSqlResult({ success: false, message: "Network error: " + err.message });
-            addLog("SQL Execution error: " + err.message, "error");
+            setSqlResult(null);
+            addLog("Could not reach the database.", "error");
         } finally {
             setSqlExecuting(false);
         }
@@ -853,7 +877,7 @@ export default function App() {
             if (res.ok && data.status === "success") {
                 setBenchmarkData(data);
                 setBenchmarkMessage("");
-                addLog(`Benchmark completed! B+ Tree: ${data.btree_avg_us}µs vs Scan: ${data.table_scan_avg_us}µs (${data.speedup_factor}x speedup)`, "success");
+                addLog(data.scan_skipped ? "Indexed benchmark complete. Sequential scan skipped above 10,000 rows." : `Benchmark completed! B+ Tree: ${data.btree_avg_us}µs vs Scan: ${data.table_scan_avg_us}µs (${data.speedup_factor}x speedup)`, "success");
             } else {
                 setBenchmarkData(null);
                 setBenchmarkMessage(data.message || data.error || "Benchmark data is unavailable.");
@@ -871,12 +895,12 @@ export default function App() {
     // 1. Loading Screen
     if (authLoading) {
         return (
-            <div className="min-h-screen bg-[#F7F4F1] flex flex-col items-center justify-center selection:bg-[#A85D46] selection:text-white">
+            <div className="min-h-screen bg-[#FFFFFF] flex flex-col items-center justify-center selection:bg-[#843E70] selection:text-white">
                 <div className="w-14 h-14 rounded-2xl btn-primary flex items-center justify-center text-2xl font-black shadow-lg shadow-black/10 animate-bounce mb-3.5">
                     <i className="fa-solid fa-database"></i>
                 </div>
-                <div className="text-xs font-bold text-[#1E293B] flex items-center gap-2 font-mono">
-                    <i className="fa-solid fa-spinner fa-spin text-[#A85D46]"></i>
+                <div className="text-xs font-bold text-[#31252E] flex items-center gap-2 font-mono">
+                    <i className="fa-solid fa-spinner fa-spin text-[#843E70]"></i>
                     <span>Connecting...</span>
                 </div>
             </div>
@@ -1013,6 +1037,7 @@ export default function App() {
                             sqlHistory={sqlHistory}
                             setSqlHistory={setSqlHistory}
                             executeSql={executeSql}
+                            loadResultPage={loadResultPage}
                         />
                     )}
 

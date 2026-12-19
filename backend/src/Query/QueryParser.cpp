@@ -1049,7 +1049,7 @@ QueryResult QueryParser::exec_select(const string& sql) {
         if (end != string::npos) lim_str = lim_str.substr(0, end);
         if (lim_str.empty() || lim_str.find_first_not_of("0123456789") != string::npos)
             return {false, "LIMIT must be a nonnegative integer.", "", 0};
-        try { limit = static_cast<int>(min<unsigned long long>(stoull(lim_str), 5001)); }
+        try { limit = static_cast<int>(min<unsigned long long>(stoull(lim_str), numeric_limits<int>::max())); }
         catch (...) { return {false, "LIMIT is too large.", "", 0}; }
     }
     size_t offset = 0;
@@ -1128,8 +1128,14 @@ QueryResult QueryParser::exec_select(const string& sql) {
     // Stream candidates from pages or indexes. Keep only the requested result window.
     constexpr size_t default_limit = 200;
     constexpr size_t max_result_limit = 5000;
-    const size_t take = limit < 0 ? default_limit : min(static_cast<size_t>(limit), max_result_limit);
-    const bool preview = limit < 0 || static_cast<size_t>(limit) > max_result_limit;
+    const size_t already = paged && !is_count ? page_offset : 0;
+    if (already > numeric_limits<size_t>::max() - offset)
+        return {false, "Invalid result offset.", "", 0};
+    offset += already;
+    const size_t remaining = limit < 0 ? numeric_limits<size_t>::max()
+        : static_cast<size_t>(limit) - min(already, static_cast<size_t>(limit));
+    const size_t take = min(remaining, paged || limit < 0 ? default_limit : max_result_limit);
+    const bool preview = remaining > take;
     int order_idx = -1;
     if (!order_col.empty()) {
         for (size_t i = 0; i < cols.size(); ++i)
@@ -1155,6 +1161,9 @@ QueryResult QueryParser::exec_select(const string& sql) {
             case FieldType::TYPE_BOOL: cmp = (a.get_value_bool() > b.get_value_bool()) - (a.get_value_bool() < b.get_value_bool()); break;
             case FieldType::TYPE_STRING: cmp = a.get_value_string().compare(b.get_value_string()); break;
         }
+        if (!cmp && primary_key_index >= 0)
+            return const_cast<Tuple&>(left).get_field(primary_key_index).get_value_int() <
+                   const_cast<Tuple&>(right).get_field(primary_key_index).get_value_int();
         return order_desc ? cmp > 0 : cmp < 0;
     };
     priority_queue<Tuple, vector<Tuple>, decltype(comes_before)> best(comes_before);
@@ -1301,7 +1310,7 @@ QueryResult QueryParser::exec_select(const string& sql) {
     oss << "]";
 
     string message = to_string(filtered.size()) + " row(s) returned.";
-    if (truncated) message += " Result capped; use LIMIT and OFFSET to browse more.";
+
     return finish_result({true, message, oss.str(), static_cast<int>(filtered.size()), rows_scanned});
 }
 
