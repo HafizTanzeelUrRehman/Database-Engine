@@ -5,6 +5,7 @@
 #include "Storage/Disk/disk_manager.h"
 #include "Storage/Buffer/BufferPoolManager.h"
 #include "Index/BPlusTree.h"
+#include "Index/SecondaryIndex.h"
 #include <vector>
 #include <string>
 #include <sstream>
@@ -31,6 +32,7 @@ private:
     std::unique_ptr<BufferPoolManager> buffer_pool;
     size_t buffer_pool_size{16};
     BPlusTree primary_index;
+    std::vector<std::unique_ptr<SecondaryIndex>> secondary_indexes;
     std::vector<int> page_ids;
     int current_page_id{-1};
     int record_count{0};
@@ -42,6 +44,7 @@ private:
     std::function<bool(int, std::string&)> delete_validator;
 
     int extract_primary_key(const std::vector<Field>& fields);
+    bool valid_index_values(const std::vector<Field>& fields) const;
 
 public:
     Table(Schema schema, DiskManager* dm, size_t buffer_pool_size = 16);
@@ -64,6 +67,16 @@ public:
     bool delete_record(int key, std::string* error = nullptr);
     bool update_record(int key, const std::vector<Field>& new_fields, std::string* error = nullptr);
     std::vector<Tuple> scan_all();
+    void visit_records(const std::function<bool(Tuple&)>& visitor, size_t offset = 0);
+    void visit_primary_range(int low, int high, const std::function<bool(Tuple&)>& visitor,
+                             bool reverse = false, size_t offset = 0);
+    bool create_secondary_index(const std::string& name, const std::string& column, std::string& error);
+    bool drop_secondary_index(const std::string& name);
+    SecondaryIndex* get_secondary_index(const std::string& name);
+    SecondaryIndex* index_for_column(int column_index);
+    std::vector<SecondaryIndex*> get_secondary_indexes();
+    std::vector<Tuple> search_secondary(SecondaryIndex& index, const SecondaryIndex::Key* low, bool include_low,
+                                       const SecondaryIndex::Key* high, bool include_high);
 
     // Metadata & inspection
     Schema& get_schema() { return schema; }

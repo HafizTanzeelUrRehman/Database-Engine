@@ -88,6 +88,25 @@ vector<RID> BPlusTree::range_search(int low, int high) {
     return range_search(low, high, 0, total_count);
 }
 
+void BPlusTree::visit_range(int low, int high, const std::function<bool(RID)>& visitor, bool reverse) {
+    if (low > high) return;
+    if (reverse) {
+        for (BPlusTreeNode* leaf = find_leaf(high); leaf; leaf = leaf->prev_leaf) {
+            for (int i = leaf->num_keys - 1; i >= 0; --i) {
+                if (leaf->keys[i] < low) return;
+                if (leaf->keys[i] <= high && !visitor(leaf->values[i])) return;
+            }
+        }
+        return;
+    }
+    for (BPlusTreeNode* leaf = find_leaf(low); leaf; leaf = leaf->next_leaf) {
+        for (int i = 0; i < leaf->num_keys; ++i) {
+            if (leaf->keys[i] > high) return;
+            if (leaf->keys[i] >= low && !visitor(leaf->values[i])) return;
+        }
+    }
+}
+
 vector<RID> BPlusTree::range_search(int low, int high, size_t limit, size_t& total_count) {
     vector<RID> results;
     total_count = 0;

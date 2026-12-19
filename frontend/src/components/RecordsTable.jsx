@@ -1,15 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useVerticalResize } from '../hooks/useVerticalResize.js';
+import SqlEditor from './SqlEditor.jsx';
 
 export default function RecordsTable({
     records,
     recordCount = records.length,
     recordsPage = 0,
-    recordsPageSize = 200,
+    recordsPageSize = 50,
     onRecordsPageChange,
     schema,
     selectedTable,
     safeMode,
+    editorTheme,
+    toggleEditorTheme,
     // SQL Console props (merged)
     sqlQuery,
     setSqlQuery,
@@ -21,6 +24,9 @@ export default function RecordsTable({
     executeSql
 }) {
     const [showSql, setShowSql] = useState(true);
+    const [resultPage, setResultPage] = useState(0);
+    const resultPageSize = 50;
+    useEffect(() => setResultPage(0), [sqlResult]);
     const sqlResize = useVerticalResize(160, 90, 550);
     const recordsResize = useVerticalResize(null, 140, 800);
 
@@ -40,7 +46,7 @@ export default function RecordsTable({
                     <div className="flex items-center gap-2.5">
                         <i className={`fa-solid fa-terminal text-xs ${showSql ? 'table-accent-text' : 'text-[#94A3B8]'}`}></i>
                         <span className="text-xs font-bold text-[#1E293B]">SQL Query</span>
-                        <span className="text-[10px] text-[#94A3B8] font-mono">Ctrl+Enter to run</span>
+                        <span className="text-[10px] text-secondary font-mono">Ctrl+Enter to run</span>
                     </div>
                     <i className={`fa-solid ${showSql ? 'fa-chevron-up' : 'fa-chevron-down'} text-[10px] text-[#94A3B8]`}></i>
                 </button>
@@ -49,7 +55,7 @@ export default function RecordsTable({
                     <div className="px-5 pb-4 border-t border-table-border">
                         {/* Quick Templates */}
                         <div className="flex flex-wrap items-center gap-1.5 py-3 text-xs font-mono">
-                            <span className="text-[#94A3B8] text-[10px] font-sans font-semibold mr-1">Quick:</span>
+                            <span className="text-secondary text-[10px] font-sans font-semibold mr-1">Quick:</span>
                             {[
                                 ...(selectedTable ? [
                                     { label: 'SELECT *', sql: `SELECT * FROM ${selectedTable};` },
@@ -66,7 +72,7 @@ export default function RecordsTable({
                                     key={t.label}
                                     type="button"
                                     onClick={() => setSqlQuery(t.sql)}
-                                    className="btn-chip px-2 py-1 rounded text-[10px] font-bold transition cursor-pointer"
+                                    className="quick-chip px-2 py-1 rounded text-[10px] font-bold transition cursor-pointer"
                                 >
                                     {t.label}
                                 </button>
@@ -75,8 +81,9 @@ export default function RecordsTable({
 
                         {/* Editor + Run */}
                         <div className="flex gap-3">
-                            <textarea
+                            <SqlEditor
                                 ref={sqlResize.containerRef}
+                                theme={editorTheme}
                                 value={sqlQuery}
                                 onChange={(e) => setSqlQuery(e.target.value)}
                                 onKeyDown={(e) => {
@@ -86,7 +93,6 @@ export default function RecordsTable({
                                     }
                                 }}
                                 placeholder="Enter SQL query..."
-                                className="flex-1 sql-terminal-editor font-mono text-sm rounded-lg p-3.5 shadow-inner resize-none custom-scrollbar"
                                 style={{ height: `${sqlResize.height}px` }}
                             />
                             <div className="flex flex-col gap-2 shrink-0">
@@ -94,7 +100,7 @@ export default function RecordsTable({
                                     type="button"
                                     disabled={sqlExecuting || !sqlQuery?.trim()}
                                     onClick={() => executeSql()}
-                                    className="btn-primary px-4 py-2 rounded-lg text-xs font-extrabold transition shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                                    className="btn-primary px-4 py-2 rounded-lg text-xs font-extrabold transition shadow-sm flex items-center gap-2 cursor-pointer"
                                 >
                                     {sqlExecuting ? (
                                         <><i className="fa-solid fa-spinner fa-spin"></i> Run</>
@@ -109,6 +115,15 @@ export default function RecordsTable({
                                 >
                                     Clear
                                 </button>
+                                <button
+                                    type="button"
+                                    onClick={toggleEditorTheme}
+                                    className="quick-chip px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer"
+                                    aria-label={`Switch SQL editor to ${editorTheme === 'dark' ? 'light' : 'dark'} mode`}
+                                >
+                                    <i aria-hidden="true" className={`fa-solid ${editorTheme === 'dark' ? 'fa-sun' : 'fa-moon'}`} />
+                                    {editorTheme === 'dark' ? 'Light mode' : 'Dark mode'}
+                                </button>
                             </div>
                         </div>
 
@@ -116,8 +131,8 @@ export default function RecordsTable({
                         {sqlResult && (
                             <div className={`mt-3 px-4 py-2.5 rounded-lg flex items-center gap-2 text-xs font-semibold ${
                                 sqlResult.success
-                                    ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-                                    : 'bg-rose-50 border border-rose-200 text-rose-800'
+                                    ? 'semantic-success'
+                                    : 'semantic-error'
                             }`}>
                                 <i className={`fa-solid ${sqlResult.success ? 'fa-circle-check' : 'fa-circle-xmark'}`}></i>
                                 <span>{sqlResult.message}</span>
@@ -130,7 +145,7 @@ export default function RecordsTable({
                         {/* Query History */}
                         {sqlHistory && sqlHistory.length > 0 && (
                             <div className="mt-3 flex flex-wrap gap-1.5">
-                                <span className="text-[10px] text-[#94A3B8] font-semibold self-center mr-1">History:</span>
+                                <span className="text-[10px] text-secondary font-semibold self-center mr-1">History:</span>
                                 {sqlHistory.slice(0, 8).map((h, i) => (
                                     <button
                                         key={i}
@@ -177,6 +192,11 @@ export default function RecordsTable({
                             <i className="fa-solid fa-xmark mr-1"></i>Dismiss
                         </button>
                     </div>
+                    {sqlResult.result_truncated && (
+                        <p className="px-5 py-2 text-xs text-secondary">
+                            Showing up to {sqlResult.result_limit.toLocaleString()} rows. Use LIMIT and OFFSET to browse more.
+                        </p>
+                    )}
                     <div className="overflow-x-auto custom-scrollbar">
                         <table className="w-full text-left text-sm border-collapse">
                             <thead className="bg-table-header text-[#64748B] uppercase text-xs tracking-wider border-b border-table-border font-mono">
@@ -187,7 +207,7 @@ export default function RecordsTable({
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-table-border font-mono text-xs">
-                                {sqlResult.data.map((row, rIdx) => (
+                                {sqlResult.data.slice(resultPage * resultPageSize, (resultPage + 1) * resultPageSize).map((row, rIdx) => (
                                     <tr key={rIdx} className="table-row-hover transition">
                                         {Object.keys(sqlResult.data[0]).map(colKey => (
                                             <td key={colKey} className="px-5 py-3 text-table-text">
@@ -209,6 +229,16 @@ export default function RecordsTable({
                             </tbody>
                         </table>
                     </div>
+                    {sqlResult.data.length > resultPageSize && (
+                        <div className="flex items-center gap-3 px-5 py-3 text-xs text-secondary">
+                            <button type="button" disabled={resultPage === 0} onClick={() => setResultPage(p => p - 1)}
+                                className="quick-chip rounded px-2 py-1 disabled:opacity-50">Previous</button>
+                            <span>Page {resultPage + 1} of {Math.ceil(sqlResult.data.length / resultPageSize)}</span>
+                            <button type="button" disabled={(resultPage + 1) * resultPageSize >= sqlResult.data.length}
+                                onClick={() => setResultPage(p => p + 1)}
+                                className="quick-chip rounded px-2 py-1 disabled:opacity-50">Next</button>
+                        </div>
+                    )}
                 </div>
             )}
 
@@ -220,7 +250,7 @@ export default function RecordsTable({
                         <h3 className="font-extrabold text-sm text-table-text">
                             {selectedTable || 'No table selected'}
                         </h3>
-                        <span className="text-[11px] text-[#94A3B8] font-mono">{recordCount === 0 ? 0 : recordsPage * recordsPageSize + 1}–{Math.min((recordsPage + 1) * recordsPageSize, recordCount)} of {recordCount} rows</span>
+                        <span className="text-[11px] text-secondary font-mono">{recordCount === 0 ? 0 : recordsPage * recordsPageSize + 1}–{Math.min((recordsPage + 1) * recordsPageSize, recordCount)} of {recordCount} rows</span>
                     </div>
                     <div className="flex items-center gap-3">
                         {recordCount > recordsPageSize && (
@@ -260,7 +290,7 @@ export default function RecordsTable({
                                                 {col.is_primary_key && (
                                                     <span className="text-[10px] table-pk-badge px-1.5 py-0.5 rounded font-extrabold">PK</span>
                                                 )}
-                                                <span className="text-[10px] text-[#64748B] font-semibold">({col.type})</span>
+                                                <span className="text-[10px] text-secondary font-semibold">({col.type})</span>
                                             </div>
                                         </th>
                                     ))}

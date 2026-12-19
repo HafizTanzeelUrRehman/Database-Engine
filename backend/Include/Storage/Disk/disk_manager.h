@@ -16,6 +16,7 @@ class DiskManager{
     fstream DB_file;
 
     int capacity = CAPACITY;
+    int next_page_id = 1;
 
 public:
 

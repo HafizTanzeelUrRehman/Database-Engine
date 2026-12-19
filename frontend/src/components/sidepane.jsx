@@ -276,11 +276,7 @@ export default function Sidepane({
                                                                     {col.is_primary_key && (
                                                                         <span className="bg-amber-100 text-amber-800 border border-amber-300 px-1 rounded text-[9px] font-bold">PK</span>
                                                                     )}
-                                                                    <span className={`px-1 rounded text-[9px] font-bold ${
-                                                                        col.type === 'INT' ? 'bg-[#F7ECE7] text-[#784332] border border-[#E7CFC3]' :
-                                                                        col.type === 'DOUBLE' ? 'bg-[#F1EAF1] text-[#674F68] border border-[#DFD0DF]' :
-                                                                        col.type === 'BOOL' ? 'bg-[#F3EEE5] text-[#7B623D] border border-[#E7D9C1]' : 'bg-[#F3F0ED] text-[#6E625B] border border-[#E4DCD6]'
-                                                                    }`}>
+                                                                    <span className="type-tag px-1 rounded text-[9px] font-bold">
                                                                         {col.type}
                                                                     </span>
                                                                     {!col.is_nullable && (
@@ -307,23 +303,20 @@ export default function Sidepane({
                                                         <span>Indexes</span>
                                                     </div>
                                                     <span className="text-[10px] sidepane-badge px-1.5 py-0.2 rounded font-mono font-medium border border-sidepane-border">
-                                                        {pkCol ? 1 : 0}
+                                                        {tbl.indexes?.length ?? (pkCol ? 1 : 0)}
                                                     </span>
                                                 </div>
 
                                                 {idxExpanded && (
                                                     <div className="pl-5 space-y-1 pt-0.5 pb-1 text-[11px]">
-                                                        {pkCol ? (
-                                                            <div className="flex items-center justify-between text-[11px] py-0.5">
-                                                                <div className="flex items-center gap-1.5 truncate text-[#8F4936] font-semibold">
-                                                                    <i className="fa-solid fa-bolt-lightning text-amber-700 text-[10px]"></i>
-                                                                    <span>PRIMARY</span>
-                                                                </div>
+                                                        {tbl.indexes?.length ? tbl.indexes.map(index => (
+                                                            <div key={index.name} className="flex items-center justify-between text-[11px] py-0.5 gap-2">
+                                                                <span className="truncate font-semibold">{index.name}</span>
                                                                 <span className="text-[9px] font-mono font-bold opacity-80">
-                                                                    B+ Tree ({pkCol.name})
+                                                                    {index.type} ({index.column})
                                                                 </span>
                                                             </div>
-                                                        ) : (
+                                                        )) : (
                                                             <div className="text-[10px] opacity-60 italic">No index defined</div>
                                                         )}
                                                     </div>

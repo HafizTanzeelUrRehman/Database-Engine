@@ -9,10 +9,54 @@
 #include <thread>
 #include <mutex>
 #include <unordered_map>
+#include <queue>
 
 using namespace std;
 
 namespace {
+bool secondary_bounds(SecondaryIndex* index, const WhereClause& where,
+                      SecondaryIndex::Key& low, bool& has_low, bool& include_low,
+                      SecondaryIndex::Key& high, bool& has_high, bool& include_high) {
+    if (!index || !where.has_where) return false;
+    const string& op = where.op;
+    if (op != "=" && op != "<" && op != "<=" && op != ">" && op != ">=" && op != "BETWEEN") return false;
+    if (index->get_type() == FieldType::TYPE_BOOL && op != "=") return false;
+    auto parse = [&](const string& text, SecondaryIndex::Key& key) {
+        try {
+            switch (index->get_type()) {
+                case FieldType::TYPE_INT: {
+                    size_t used = 0; int value = stoi(text, &used);
+                    if (used != text.size()) return false;
+                    key = value; return true;
+                }
+                case FieldType::TYPE_DOUBLE: {
+                    size_t used = 0; double value = stod(text, &used);
+                    if (used != text.size() || !isfinite(value)) return false;
+                    key = value; return true;
+                }
+                case FieldType::TYPE_BOOL: {
+                    string value = text;
+                    transform(value.begin(), value.end(), value.begin(), ::toupper);
+                    if (value != "TRUE" && value != "FALSE" && value != "1" && value != "0") return false;
+                    key = value == "TRUE" || value == "1"; return true;
+                }
+                case FieldType::TYPE_STRING: key = text; return true;
+            }
+        } catch (const std::exception&) { return false; }
+        return false;
+    };
+    SecondaryIndex::Key first;
+    if (!parse(where.value, first)) return false;
+    has_low = op == "=" || op == ">" || op == ">=" || op == "BETWEEN";
+    has_high = op == "=" || op == "<" || op == "<=" || op == "BETWEEN";
+    include_low = op != ">";
+    include_high = op != "<";
+    if (has_low) low = first;
+    if (has_high) high = first;
+    if (op == "BETWEEN" && !parse(where.value2, high)) return false;
+    return true;
+}
+
 struct OptimizerPlan {
     bool use_primary_index{false};
     double estimated_rows{0};
@@ -142,8 +186,8 @@ vector<string> QueryParser::split_tokens(const string& sql) {
                 current.clear();
             }
             string op(1, c);
-            if (i + 1 < sql.size() && sql[i + 1] == '=') {
-                op += '=';
+            if (i + 1 < sql.size() && (sql[i + 1] == '=' || (c == '<' && sql[i + 1] == '>'))) {
+                op += sql[i + 1];
                 i++;
             }
             tokens.push_back(op);
@@ -239,12 +283,30 @@ QueryResult QueryParser::execute(const string& sql, const string& client_id) {
             }
             return {false, error, "", 0};
         }
+        if (is_read) {
+            for (size_t i = 0; i + 1 < statement_tokens.size(); ++i) {
+                if (to_upper(statement_tokens[i]) != "JOIN") continue;
+                const string& joined_name = statement_tokens[i + 1];
+                bool unused_owner = false;
+                if (!transaction_manager->begin_statement(client_id, schema_name, joined_name,
+                        catalog ? catalog->get_table(joined_name) : nullptr, false, unused_owner, error)) {
+                    string rollback_error;
+                    transaction_manager->finish_statement(client_id, owns_transaction, false, rollback_error);
+                    return {false, rollback_error.empty() ? error : rollback_error, "", 0};
+                }
+            }
+        }
     }
 
     QueryResult result;
 
     try {
-    if (upper.rfind("CREATE DATABASE", 0) == 0 || upper.rfind("CREATE  DATABASE", 0) == 0 ||
+    if (upper.rfind("CREATE INDEX", 0) == 0 || upper.rfind("DROP INDEX", 0) == 0 ||
+        upper.rfind("SHOW INDEXES", 0) == 0) {
+        if (transaction_manager && transaction_manager->is_active(client_id) && upper.rfind("SHOW", 0) != 0)
+            result = {false, "Finish the active transaction before changing indexes.", "", 0};
+        else result = exec_index_command(trimmed);
+    } else if (upper.rfind("CREATE DATABASE", 0) == 0 || upper.rfind("CREATE  DATABASE", 0) == 0 ||
         upper.rfind("CREATE SCHEMA", 0) == 0 || upper.rfind("CREATE  SCHEMA", 0) == 0) {
         result = exec_create_database(trimmed);
     } else if (upper.rfind("DROP DATABASE", 0) == 0 || upper.rfind("DROP SCHEMA", 0) == 0) {
@@ -272,7 +334,7 @@ QueryResult QueryParser::execute(const string& sql, const string& client_id) {
     } else if (upper.rfind("DESCRIBE", 0) == 0 || upper.rfind("DESC ", 0) == 0) {
         result = exec_describe(trimmed);
     } else {
-        result = {false, "Unknown SQL command. Supported: BEGIN, COMMIT, ROLLBACK, SET TRANSACTION ISOLATION LEVEL, CREATE DATABASE, DROP DATABASE, SHOW DATABASES, USE, CREATE TABLE, DROP TABLE, INSERT INTO, SELECT, UPDATE, DELETE FROM, SHOW TABLES, DESCRIBE", "", 0};
+        result = {false, "Unknown SQL command. Supported: BEGIN, COMMIT, ROLLBACK, SET TRANSACTION ISOLATION LEVEL, CREATE DATABASE, DROP DATABASE, SHOW DATABASES, USE, CREATE TABLE, DROP TABLE, CREATE INDEX, DROP INDEX, SHOW INDEXES, INSERT INTO, SELECT, UPDATE, DELETE FROM, SHOW TABLES, DESCRIBE", "", 0};
     }
     } catch (const std::exception& error) {
         result = {false, string("Statement failed: ") + error.what(), "", 0};
@@ -291,6 +353,47 @@ QueryResult QueryParser::execute(const string& sql, const string& client_id) {
         }
     }
     return result;
+}
+
+QueryResult QueryParser::exec_index_command(const string& sql) {
+    static const regex create_pattern(R"(^CREATE\s+INDEX\s+([A-Za-z_][A-Za-z_0-9]*)\s+ON\s+([A-Za-z_][A-Za-z_0-9]*)\s*\(\s*([A-Za-z_][A-Za-z_0-9]*)\s*\)$)", regex::icase);
+    static const regex drop_pattern(R"(^DROP\s+INDEX\s+([A-Za-z_][A-Za-z_0-9]*)$)", regex::icase);
+    static const regex show_pattern(R"(^SHOW\s+INDEXES(?:\s+FROM\s+([A-Za-z_][A-Za-z_0-9]*))?$)", regex::icase);
+    smatch match;
+    string error;
+    if (regex_match(sql, match, create_pattern)) {
+        if (!catalog->create_index(match[1], match[2], match[3], error)) return {false, error, "", 0};
+        return {true, "Index '" + match[1].str() + "' created.", "", 0};
+    }
+    if (regex_match(sql, match, drop_pattern)) {
+        if (!catalog->drop_index(match[1], error)) return {false, error, "", 0};
+        return {true, "Index '" + match[1].str() + "' dropped.", "", 0};
+    }
+    if (regex_match(sql, match, show_pattern)) {
+        vector<string> tables = match[1].matched ? vector<string>{match[1].str()} : catalog->list_tables();
+        ostringstream json;
+        json << "[";
+        int count = 0;
+        for (const string& name : tables) {
+            Table* table = catalog->get_table(name);
+            if (!table) return {false, "Table '" + name + "' does not exist.", "", 0};
+            auto columns = table->get_schema().get_columns();
+            int pk = table->get_schema().get_primary_key_index();
+            if (pk >= 0) {
+                if (count++) json << ",";
+                json << "{\"table\":\"" << name << "\",\"name\":\"PRIMARY\",\"column\":\""
+                     << columns[pk].name << "\",\"is_primary\":true}";
+            }
+            for (SecondaryIndex* index : table->get_secondary_indexes()) {
+                if (count++) json << ",";
+                json << "{\"table\":\"" << name << "\",\"name\":\"" << index->get_name()
+                     << "\",\"column\":\"" << index->get_column() << "\",\"is_primary\":false}";
+            }
+        }
+        json << "]";
+        return {true, to_string(count) + " index(es) found.", json.str(), count};
+    }
+    return {false, "Expected CREATE INDEX name ON table (column), DROP INDEX name, or SHOW INDEXES [FROM table].", "", 0};
 }
 
 // ==================== CREATE TABLE ====================
@@ -728,6 +831,7 @@ WhereClause QueryParser::parse_where(const string& clause_str) {
 
 bool QueryParser::evaluate_where(const WhereClause& wc, Field& field, FieldType type) {
     if (!wc.has_where) return true;
+    if (field.get_is_null()) return false;
 
     if (type == FieldType::TYPE_INT) {
         int fval = field.get_value_int();
@@ -762,6 +866,9 @@ bool QueryParser::evaluate_where(const WhereClause& wc, Field& field, FieldType 
         if (wc.op == "!=" || wc.op == "<>") return fval != cval;
         if (wc.op == "<") return fval < cval;
         if (wc.op == ">") return fval > cval;
+        if (wc.op == "<=") return fval <= cval;
+        if (wc.op == ">=") return fval >= cval;
+        if (wc.op == "BETWEEN") return fval >= cval && fval <= wc.value2;
     } else if (type == FieldType::TYPE_BOOL) {
         bool fval = field.get_value_bool();
         string uv = to_upper(wc.value);
@@ -778,6 +885,8 @@ QueryResult QueryParser::exec_explain(const string& sql) {
     if (to_upper(query).rfind("SELECT", 0) != 0) {
         return {false, "EXPLAIN currently supports SELECT statements", "", 0};
     }
+    for (const string& token : split_tokens(query))
+        if (to_upper(token) == "JOIN") return exec_join(query, true);
 
     string upper = to_upper(query);
     size_t from_pos = upper.find(" FROM ");
@@ -814,7 +923,12 @@ QueryResult QueryParser::exec_explain(const string& sql) {
     OptimizerPlan plan = choose_access_plan(table, where, where_column_index);
     size_t table_rows = static_cast<size_t>(table->get_record_count());
 
-    string access = plan.use_primary_index ? "B+ tree range scan" : "table scan";
+    SecondaryIndex::Key low, high;
+    bool has_low = false, has_high = false, include_low = true, include_high = true;
+    SecondaryIndex* secondary = table->index_for_column(where_column_index);
+    bool use_secondary = secondary_bounds(secondary, where, low, has_low, include_low, high, has_high, include_high);
+    string access = use_secondary ? "secondary B+ tree scan (" + secondary->get_name() + ")" :
+                    plan.use_primary_index ? "B+ tree range scan" : "table scan";
     ostringstream json;
     json << "[{\"plan\":\"" << access << "\",\"table\":\"" << table_name
          << "\",\"estimated_rows\":" << static_cast<size_t>(plan.estimated_rows)
@@ -833,6 +947,8 @@ QueryResult QueryParser::exec_explain(const string& sql) {
 // SELECT * FROM employees LIMIT 10
 
 QueryResult QueryParser::exec_select(const string& sql) {
+    for (const string& token : split_tokens(sql))
+        if (to_upper(token) == "JOIN") return exec_join(sql);
     string upper = to_upper(sql);
 
     // Check for COUNT(*)
@@ -885,8 +1001,10 @@ QueryResult QueryParser::exec_select(const string& sql) {
         size_t bound = string::npos;
         size_t ob_pos = upper_where.find(" ORDER ");
         size_t lim_pos = upper_where.find(" LIMIT ");
+        size_t off_pos = upper_where.find(" OFFSET ");
         if (ob_pos != string::npos) bound = ob_pos;
         if (lim_pos != string::npos && (bound == string::npos || lim_pos < bound)) bound = lim_pos;
+        if (off_pos != string::npos && (bound == string::npos || off_pos < bound)) bound = off_pos;
 
         if (bound != string::npos) {
             remaining_after_where = trim(where_str.substr(bound));
@@ -927,12 +1045,25 @@ QueryResult QueryParser::exec_select(const string& sql) {
     size_t lim_pos3 = to_upper(remaining_after_where).find("LIMIT ");
     if (lim_pos3 != string::npos) {
         string lim_str = trim(remaining_after_where.substr(lim_pos3 + 6));
-        try { limit = stoi(lim_str); } catch (...) {}
+        size_t end = lim_str.find_first_of(" \t\r\n");
+        if (end != string::npos) lim_str = lim_str.substr(0, end);
+        if (lim_str.empty() || lim_str.find_first_not_of("0123456789") != string::npos)
+            return {false, "LIMIT must be a nonnegative integer.", "", 0};
+        try { limit = static_cast<int>(min<unsigned long long>(stoull(lim_str), 5001)); }
+        catch (...) { return {false, "LIMIT is too large.", "", 0}; }
+    }
+    size_t offset = 0;
+    size_t offset_pos = to_upper(remaining_after_where).find("OFFSET ");
+    if (offset_pos != string::npos) {
+        string value = trim(remaining_after_where.substr(offset_pos + 7));
+        if (value.empty() || value.find_first_not_of("0123456789") != string::npos)
+            return {false, "OFFSET must be a nonnegative integer.", "", 0};
+        try { offset = stoull(value); }
+        catch (...) { return {false, "OFFSET must be a nonnegative integer.", "", 0}; }
     }
 
     // Execute: scan all records and filter
     vector<ColumnDef> cols = tbl->get_schema().get_columns();
-    vector<Tuple> all_tuples;
 
     // Find WHERE column index
     int wc_col_idx = -1;
@@ -953,6 +1084,11 @@ QueryResult QueryParser::exec_select(const string& sql) {
     int primary_key_index = tbl->get_schema().get_primary_key_index();
     OptimizerPlan plan = choose_access_plan(tbl, wc, wc_col_idx);
     bool use_primary_index = plan.use_primary_index;
+    SecondaryIndex* secondary = tbl->index_for_column(wc_col_idx);
+    SecondaryIndex::Key secondary_low, secondary_high;
+    bool has_low = false, has_high = false, include_low = true, include_high = true;
+    bool use_secondary = secondary_bounds(secondary, wc, secondary_low, has_low, include_low,
+                                          secondary_high, has_high, include_high);
     int low_key = numeric_limits<int>::min();
     int high_key = numeric_limits<int>::max();
     if (use_primary_index && wc.op == "=") {
@@ -976,6 +1112,7 @@ QueryResult QueryParser::exec_select(const string& sql) {
 
     auto attach_index_metadata = [&](QueryResult result) {
         result.query_table = table_name;
+        if (use_secondary) result.secondary_index_name = secondary->get_name();
         if (use_primary_index && primary_key_index >= 0 && primary_key_index < static_cast<int>(cols.size())) {
             result.used_primary_index = true;
             result.index_table = table_name;
@@ -988,89 +1125,117 @@ QueryResult QueryParser::exec_select(const string& sql) {
         return result;
     };
 
-    if (use_primary_index && wc.op == "=") {
-        Tuple match({});
-        if (tbl->search_by_key(low_key, match)) all_tuples.push_back(match);
-    } else if (use_primary_index) {
-        all_tuples = tbl->range_search(low_key, high_key);
-    } else {
-        all_tuples = tbl->scan_all();
-    }
-    int rows_scanned = static_cast<int>(all_tuples.size());
-
-    // Split large scans into chunks so independent row checks can run at once
-    vector<Tuple> filtered;
-    if (all_tuples.size() >= 2048) {
-        size_t worker_count = min<size_t>(4, max<size_t>(2, thread::hardware_concurrency()));
-        size_t chunk_size = (all_tuples.size() + worker_count - 1) / worker_count;
-        vector<future<vector<Tuple>>> workers;
-        for (size_t worker = 0; worker < worker_count; ++worker) {
-            size_t begin = worker * chunk_size;
-            size_t end = min(all_tuples.size(), begin + chunk_size);
-            if (begin >= end) break;
-            workers.push_back(async(launch::async, [this, &all_tuples, wc, wc_col_idx,
-                                                    wc_col_type, begin, end]() {
-                vector<Tuple> matches;
-                for (size_t row = begin; row < end; ++row) {
-                    if (wc.has_where) {
-                        Field field = all_tuples[row].get_field(wc_col_idx);
-                        if (!evaluate_where(wc, field, wc_col_type)) continue;
-                    }
-                    matches.push_back(all_tuples[row]);
-                }
-                return matches;
-            }));
-        }
-        for (auto& worker : workers) {
-            vector<Tuple> matches = worker.get();
-            filtered.insert(filtered.end(), matches.begin(), matches.end());
-        }
-    } else {
-        for (auto& tuple : all_tuples) {
-            if (wc.has_where) {
-                Field field = tuple.get_field(wc_col_idx);
-                if (!evaluate_where(wc, field, wc_col_type)) continue;
-            }
-            filtered.push_back(tuple);
-        }
-    }
-
-    // ORDER BY
+    // Stream candidates from pages or indexes. Keep only the requested result window.
+    constexpr size_t default_limit = 200;
+    constexpr size_t max_result_limit = 5000;
+    const size_t take = limit < 0 ? default_limit : min(static_cast<size_t>(limit), max_result_limit);
+    const bool preview = limit < 0 || static_cast<size_t>(limit) > max_result_limit;
+    int order_idx = -1;
     if (!order_col.empty()) {
-        int order_idx = -1;
-        FieldType order_type = FieldType::TYPE_INT;
-        for (size_t ci = 0; ci < cols.size(); ci++) {
-            if (to_upper(cols[ci].name) == to_upper(order_col)) {
-                order_idx = (int)ci;
-                order_type = cols[ci].type;
-                break;
-            }
-        }
-        if (order_idx >= 0) {
-            sort(filtered.begin(), filtered.end(), [order_idx, order_type, order_desc](Tuple& a, Tuple& b) {
-                Field fa = a.get_field(order_idx);
-                Field fb = b.get_field(order_idx);
-                bool less = false;
-                if (order_type == FieldType::TYPE_INT) less = fa.get_value_int() < fb.get_value_int();
-                else if (order_type == FieldType::TYPE_DOUBLE) less = fa.get_value_double() < fb.get_value_double();
-                else if (order_type == FieldType::TYPE_STRING) less = fa.get_value_string() < fb.get_value_string();
-                return order_desc ? !less : less;
-            });
-        }
+        for (size_t i = 0; i < cols.size(); ++i)
+            if (to_upper(cols[i].name) == to_upper(order_col)) order_idx = static_cast<int>(i);
+        if (order_idx < 0) return {false, "Order column '" + order_col + "' not found.", "", 0};
     }
+    const bool primary_order = !is_count && order_idx >= 0 && order_idx == primary_key_index;
+    if (primary_order) use_secondary = false;
+    const bool needs_sort = !is_count && order_idx >= 0 && !primary_order;
+    if (needs_sort && offset > 10000)
+        return {false, "Large offsets with non-primary ORDER BY are unsupported; narrow the query.", "", 0};
 
-    // LIMIT
-    if (limit > 0 && (int)filtered.size() > limit) {
-        filtered.erase(filtered.begin() + limit, filtered.end());
+    auto comes_before = [&](const Tuple& left, const Tuple& right) {
+        Field a = const_cast<Tuple&>(left).get_field(order_idx);
+        Field b = const_cast<Tuple&>(right).get_field(order_idx);
+        if (a.get_is_null() != b.get_is_null())
+            return order_desc ? !a.get_is_null() : a.get_is_null();
+        if (a.get_is_null()) return false;
+        int cmp = 0;
+        switch (cols[order_idx].type) {
+            case FieldType::TYPE_INT: cmp = (a.get_value_int() > b.get_value_int()) - (a.get_value_int() < b.get_value_int()); break;
+            case FieldType::TYPE_DOUBLE: cmp = (a.get_value_double() > b.get_value_double()) - (a.get_value_double() < b.get_value_double()); break;
+            case FieldType::TYPE_BOOL: cmp = (a.get_value_bool() > b.get_value_bool()) - (a.get_value_bool() < b.get_value_bool()); break;
+            case FieldType::TYPE_STRING: cmp = a.get_value_string().compare(b.get_value_string()); break;
+        }
+        return order_desc ? cmp > 0 : cmp < 0;
+    };
+    priority_queue<Tuple, vector<Tuple>, decltype(comes_before)> best(comes_before);
+    vector<Tuple> filtered;
+    size_t matched = 0;
+    int rows_scanned = 0;
+    bool truncated = false;
+    size_t skip = offset;
+    const size_t window = needs_sort ? offset + take + (preview ? 1 : 0) : 0;
+    auto consume = [&](Tuple& tuple) {
+        if (rows_scanned < numeric_limits<int>::max()) ++rows_scanned;
+        if (wc.has_where) {
+            Field field = tuple.get_field(wc_col_idx);
+            if (!evaluate_where(wc, field, wc_col_type)) return true;
+        }
+        ++matched;
+        if (is_count) return true;
+        if (needs_sort) {
+            if (window && best.size() < window) best.push(tuple);
+            else if (window && comes_before(tuple, best.top())) { best.pop(); best.push(tuple); }
+            return true;
+        }
+        if (skip) { --skip; return true; }
+        if (filtered.size() < take) {
+            filtered.push_back(tuple);
+            return preview || filtered.size() < take;
+        }
+        truncated = true;
+        return false;
+    };
+    if (is_count && !wc.has_where) {
+        matched = static_cast<size_t>(max(0, tbl->get_record_count()));
+    } else if (!is_count && take == 0) {
+        // LIMIT 0 requires no scan.
+    } else if (primary_order && !wc.has_where) {
+        skip = 0;
+        tbl->visit_primary_range(numeric_limits<int>::min(), numeric_limits<int>::max(),
+                                 consume, order_desc, offset);
+    } else if (!wc.has_where && !needs_sort && !primary_order && !is_count) {
+        skip = 0;
+        tbl->visit_records(consume, offset);
+    } else if (use_secondary) {
+        secondary->visit_lookup(has_low ? &secondary_low : nullptr, include_low,
+                                has_high ? &secondary_high : nullptr, include_high, [&](int key) {
+            Tuple tuple({});
+            return !tbl->search_by_key(key, tuple) || consume(tuple);
+        });
+    } else if (use_primary_index && wc.op == "=") {
+        Tuple tuple({});
+        if (tbl->search_by_key(low_key, tuple)) consume(tuple);
+    } else if (use_primary_index) {
+        tbl->visit_primary_range(low_key, high_key, consume, primary_order && order_desc);
+    } else if (primary_order) {
+        tbl->visit_primary_range(numeric_limits<int>::min(), numeric_limits<int>::max(), consume, order_desc);
+    } else {
+        tbl->visit_records(consume);
     }
-
-    // COUNT(*)
     if (is_count) {
-        ostringstream oss;
-        oss << "[{\"COUNT(*)\":" << filtered.size() << "}]";
-        return attach_index_metadata({true, "COUNT = " + to_string(filtered.size()), oss.str(),
-                                      static_cast<int>(filtered.size()), rows_scanned});
+        ostringstream json;
+        if (limit == 0 || offset) json << "[]";
+        else json << "[{\"COUNT(*)\":" << matched << "}]";
+        return attach_index_metadata({true, "COUNT = " + to_string(matched), json.str(),
+                                      static_cast<int>(min<size_t>(matched, numeric_limits<int>::max())), rows_scanned});
     }
+    if (needs_sort) {
+        truncated = preview && matched > offset && matched - offset > take;
+        vector<Tuple> ordered;
+        ordered.reserve(best.size());
+        while (!best.empty()) { ordered.push_back(best.top()); best.pop(); }
+        sort(ordered.begin(), ordered.end(), comes_before);
+        if (offset < ordered.size()) {
+            size_t end = min(ordered.size(), offset + take);
+            filtered.assign(ordered.begin() + offset, ordered.begin() + end);
+        }
+    }
+    auto finish_result = [&](QueryResult result) {
+        result = attach_index_metadata(std::move(result));
+        result.result_truncated = truncated;
+        result.result_limit = take;
+        return result;
+    };
 
     // Determine output columns
     vector<int> out_col_indices;
@@ -1135,8 +1300,9 @@ QueryResult QueryParser::exec_select(const string& sql) {
     }
     oss << "]";
 
-    return attach_index_metadata({true, to_string(filtered.size()) + " row(s) returned.", oss.str(),
-                                  static_cast<int>(filtered.size()), rows_scanned});
+    string message = to_string(filtered.size()) + " row(s) returned.";
+    if (truncated) message += " Result capped; use LIMIT and OFFSET to browse more.";
+    return finish_result({true, message, oss.str(), static_cast<int>(filtered.size()), rows_scanned});
 }
 
 // ==================== UPDATE ====================
@@ -1446,6 +1612,9 @@ string QueryParser::result_to_json(const QueryResult& res) {
     if (res.rows_scanned >= 0) {
         oss << ",\"rows_scanned\":" << res.rows_scanned;
     }
+    if (res.result_truncated) {
+        oss << ",\"result_truncated\":true,\"result_limit\":" << res.result_limit;
+    }
     if (res.elapsed_us >= 0) oss << ",\"elapsed_us\":" << res.elapsed_us;
     if (!res.json_data.empty()) {
         oss << ",\"data\":" << res.json_data;
@@ -1465,7 +1634,14 @@ string QueryParser::result_to_json(const QueryResult& res) {
     if (res.success && !res.query_table.empty()) {
         oss << ",\"query_table\":";
         write_json_string(res.query_table);
-        oss << ",\"access_method\":\"" << (res.used_primary_index ? "B+ Tree" : "Table scan") << "\"";
+        oss << ",\"access_method\":";
+        write_json_string(!res.query_access_method.empty() ? res.query_access_method :
+                          !res.secondary_index_name.empty() ? "Secondary B+ Tree" :
+                          res.used_primary_index ? "B+ Tree" : "Table scan");
+        if (!res.secondary_index_name.empty()) {
+            oss << ",\"secondary_index\":";
+            write_json_string(res.secondary_index_name);
+        }
     }
     if (res.success && res.used_primary_index) {
         oss << ",\"used_primary_index\":true,\"index_table\":";

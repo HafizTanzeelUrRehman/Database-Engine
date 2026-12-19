@@ -48,6 +48,7 @@ private:
     };
 
     std::string wal_path;
+    bool wal_enabled{true};
     mutable std::mutex state_mutex;
     std::unordered_map<std::string, std::shared_ptr<Transaction>> sessions;
     std::unordered_map<std::string, IsolationLevel> session_defaults;
@@ -74,7 +75,10 @@ private:
                          const std::unordered_map<uint64_t, std::unordered_set<uint64_t>>& graph);
 
 public:
-    explicit TransactionManager(std::string wal_file_path);
+    explicit TransactionManager(std::string wal_file_path, bool enabled = true);
+    bool is_wal_enabled() const { return wal_enabled; }
+    // Caller must hold the exclusive database guard and have no active transactions.
+    bool configure_wal(bool enabled, DatabaseManager& database, std::string& error);
     std::unique_lock<std::mutex> lock_session(const std::string& client_id);
     std::shared_lock<std::shared_mutex> lock_data_request();
     std::unique_lock<std::shared_mutex> lock_catalog_change();

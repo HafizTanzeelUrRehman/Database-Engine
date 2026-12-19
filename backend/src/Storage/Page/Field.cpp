@@ -26,7 +26,8 @@ Field::Field(FieldType type, bool value){
 Field::Field(FieldType type, const char* value){
     this->field_type = FieldType(type);
     this->size = strlen(value) + 1;
-    this->VALUE_STRING = new char[this->size];
+    this->string_storage = std::shared_ptr<char[]>(new char[this->size]);
+    this->VALUE_STRING = this->string_storage.get();
     strcpy(const_cast<char*>(this->VALUE_STRING), value);
     this->is_null = false;
 }
@@ -36,10 +37,12 @@ Field::Field(FieldType type){
     this->field_type = type;
     this->is_null = true;
 
-    this->VALUE_BOOL = false;
-    this->VALUE_DOUBLE = 0.0;
-    this->VALUE_INT = 0;
-    this->VALUE_STRING = "";
+    switch (type) {
+        case FieldType::TYPE_INT: VALUE_INT = 0; size = sizeof(int); break;
+        case FieldType::TYPE_DOUBLE: VALUE_DOUBLE = 0; size = sizeof(double); break;
+        case FieldType::TYPE_BOOL: VALUE_BOOL = false; size = sizeof(bool); break;
+        case FieldType::TYPE_STRING: VALUE_STRING = ""; size = 1; break;
+    }
 }
 
 string get_type_as_string(FieldType type){
@@ -155,6 +158,7 @@ void Field::serialize_field(char* buffer){
 }
 
 void Field::deserialize_field(char* buffer){
+    string_storage.reset();
     char type = buffer[0];
     int offset{1};
 
@@ -187,7 +191,8 @@ void Field::deserialize_field(char* buffer){
             break;
         case 'S':
             this->field_type = FieldType::TYPE_STRING;
-            VALUE_STRING = new char[this->size + 1];
+            string_storage = std::shared_ptr<char[]>(new char[this->size + 1]);
+            VALUE_STRING = string_storage.get();
             memcpy((void*)VALUE_STRING, buffer + offset, size);
             ((char*)VALUE_STRING)[size] = '\0';
             offset += size;

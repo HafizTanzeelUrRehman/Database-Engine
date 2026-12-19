@@ -33,6 +33,8 @@ struct QueryResult {
     int rows_affected{0};
     int rows_scanned{-1};
     std::string query_table;
+    std::string secondary_index_name;
+    std::string query_access_method;
     long long elapsed_us{-1};
     bool used_primary_index{false};
     std::string index_table;
@@ -43,6 +45,8 @@ struct QueryResult {
     int index_high{0};
     std::string inserted_table;
     std::vector<int> inserted_index_keys;
+    bool result_truncated{false};
+    size_t result_limit{0};
 };
 
 class DatabaseManager;
@@ -62,9 +66,11 @@ private:
 
     // Parsers
     QueryResult exec_create_table(const std::string& sql);
+    QueryResult exec_index_command(const std::string& sql);
     QueryResult exec_drop_table(const std::string& sql);
     QueryResult exec_insert(const std::string& sql);
     QueryResult exec_select(const std::string& sql);
+    QueryResult exec_join(const std::string& sql, bool explain = false);
     QueryResult exec_explain(const std::string& sql);
     QueryResult exec_update(const std::string& sql);
     QueryResult exec_delete(const std::string& sql);

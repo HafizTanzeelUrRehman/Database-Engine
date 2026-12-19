@@ -4,6 +4,7 @@
 #include<cstring>
 #include<cassert>
 #include"iomanip"
+#include<memory>
 
 using namespace std;
 
@@ -21,6 +22,8 @@ class Field{
         double VALUE_DOUBLE;
         const char* VALUE_STRING;
     };
+    // Copies share ownership of string bytes read from pages.
+    std::shared_ptr<char[]> string_storage;
 
     //meta data
     bool is_null;

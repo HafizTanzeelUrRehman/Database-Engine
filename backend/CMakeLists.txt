@@ -23,6 +23,7 @@ set(CORE_SOURCES
     src/Catalog/DatabaseManager.cpp
     src/Transaction/TransactionManager.cpp
     src/Query/QueryParser.cpp
+    src/Query/JoinExecutor.cpp
     src/Auth/SHA256.cpp
     src/Auth/AuthManager.cpp
 )
@@ -40,10 +41,13 @@ endif()
 # Main HTTP REST Server Executable
 add_executable(server src/Server/HttpServer.cpp src/main.cpp)
 target_link_libraries(server PRIVATE dbengine_core ${EXTRA_LIBS} Threads::Threads)
-if(WIN32 AND NOT CMAKE_CURRENT_BINARY_DIR STREQUAL CMAKE_SOURCE_DIR)
+option(DBENGINE_SYNC_ROOT_SERVER "Copy the server executable to the workspace root" ON)
+if(WIN32 AND DBENGINE_SYNC_ROOT_SERVER AND NOT CMAKE_CURRENT_BINARY_DIR STREQUAL CMAKE_SOURCE_DIR)
     add_custom_command(TARGET server POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            $<TARGET_FILE:server> ${CMAKE_SOURCE_DIR}/server${CMAKE_EXECUTABLE_SUFFIX}
+        COMMAND ${CMAKE_COMMAND}
+            "-DSOURCE=$<TARGET_FILE:server>"
+            "-DDESTINATION=${CMAKE_SOURCE_DIR}/server${CMAKE_EXECUTABLE_SUFFIX}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/SyncServer.cmake"
         VERBATIM)
 endif()
 
@@ -68,3 +72,10 @@ add_test(NAME TestQueryParser COMMAND test_query_parser)
 add_executable(test_auth ${CORE_SOURCES} tests/test_auth.cpp)
 target_link_libraries(test_auth PRIVATE ${EXTRA_LIBS})
 add_test(NAME TestAuth COMMAND test_auth)
+
+add_executable(test_wal_settings tests/test_wal_settings.cpp)
+target_link_libraries(test_wal_settings PRIVATE dbengine_core ${EXTRA_LIBS} Threads::Threads)
+add_test(NAME TestWalSettings COMMAND test_wal_settings)
+
+add_executable(test_large_reads EXCLUDE_FROM_ALL tests/test_large_reads.cpp)
+target_link_libraries(test_large_reads PRIVATE dbengine_core ${EXTRA_LIBS} Threads::Threads)

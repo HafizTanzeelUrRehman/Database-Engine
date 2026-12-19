@@ -5,12 +5,18 @@
 #include <filesystem>
 #include <algorithm>
 #include <stdexcept>
+#include <fstream>
 
 using namespace std;
 
 DatabaseManager::DatabaseManager(string dir) : base_dir(std::move(dir)) {
     if (!filesystem::exists(base_dir)) {
         filesystem::create_directories(base_dir);
+    }
+    {
+        ifstream settings(base_dir + "/wal.settings");
+        char value = '1';
+        if (settings >> value) wal_enabled = value != '0';
     }
 
     // Scan for existing schema subdirectories
@@ -30,9 +36,18 @@ DatabaseManager::DatabaseManager(string dir) : base_dir(std::move(dir)) {
         if (schema_exists("test")) active_schema = "test";
     }
 
-    if (!TransactionManager::recover(base_dir + "/transactions.wal", *this)) {
+    if (wal_enabled && !TransactionManager::recover(base_dir + "/transactions.wal", *this)) {
         throw runtime_error("Transaction log recovery could not restore the database");
     }
+}
+
+bool DatabaseManager::persist_wal_enabled(bool enabled) {
+    ofstream settings(base_dir + "/wal.settings", ios::trunc);
+    settings << (enabled ? '1' : '0') << '\n';
+    settings.flush();
+    if (!settings.good()) return false;
+    wal_enabled = enabled;
+    return true;
 }
 
 bool DatabaseManager::create_schema(const string& name) {

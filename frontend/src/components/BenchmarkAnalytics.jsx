@@ -21,6 +21,7 @@ export default function BenchmarkAnalytics({
                         {[
                             ['Table', queryPerformance.table],
                             ['Access method', queryPerformance.method],
+                            ...(queryPerformance.index ? [['Index', queryPerformance.index]] : []),
                             ['Engine time', `${(queryPerformance.elapsed / 1000).toFixed(3)} ms`],
                             ['Rows examined', queryPerformance.scanned],
                             ['Rows matched', queryPerformance.returned]

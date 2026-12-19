@@ -10,6 +10,24 @@ Table::Table(Schema schema, DiskManager* dm, size_t buffer_pool_size)
     : schema(std::move(schema)), disk_manager(dm), buffer_pool_size(buffer_pool_size) {
     if (disk_manager != nullptr) {
         buffer_pool = make_unique<BufferPoolManager>(buffer_pool_size, disk_manager);
+        page_ids = disk_manager->get_all_pages_ids();
+        sort(page_ids.begin(), page_ids.end());
+        if (!page_ids.empty()) {
+            current_page_id = page_ids.back();
+            for (int pid : page_ids) {
+                Page* page = buffer_pool->fetch_page(pid);
+                if (!page) throw runtime_error("Could not reopen table pages");
+                for (int slot = 0; slot < page->get_total_slots(); ++slot) {
+                    Tuple tuple({});
+                    if (page->get_tuple(slot, tuple)) {
+                        primary_index.insert(extract_primary_key(tuple.get_tuple_fields()), RID{pid, slot});
+                        record_count++;
+                    }
+                }
+                buffer_pool->unpin_page(pid, false);
+            }
+            return;
+        }
         Page* init_page = buffer_pool->new_page(&current_page_id);
         if (init_page) {
             page_ids.push_back(current_page_id);
@@ -30,9 +48,79 @@ int Table::extract_primary_key(const vector<Field>& fields) {
     return record_count + 1;
 }
 
+bool Table::valid_index_values(const vector<Field>& fields) const {
+    for (const auto& index : secondary_indexes) {
+        int pos = index->get_column_index();
+        if (pos < 0 || pos >= static_cast<int>(fields.size())) return false;
+        Field field = fields[pos];
+        if (field.get_is_null()) continue;
+        SecondaryIndex::Key key;
+        if (!SecondaryIndex::field_key(field, key)) return false;
+    }
+    return true;
+}
+
+bool Table::create_secondary_index(const string& name, const string& column, string& error) {
+    if (get_secondary_index(name)) { error = "Index already exists."; return false; }
+    int pos = schema.get_column_index(column);
+    if (pos < 0) { error = "Column '" + column + "' does not exist."; return false; }
+    if (schema.get_primary_key_index() == pos) { error = "The primary key already has an index."; return false; }
+    if (index_for_column(pos)) { error = "This column already has a secondary index."; return false; }
+    auto index = make_unique<SecondaryIndex>(name, column, pos, schema.get_column(pos).type);
+    for (Tuple& row : scan_all()) {
+        Field field = row.get_field(pos);
+        SecondaryIndex::Key key;
+        if (!field.get_is_null() && !SecondaryIndex::field_key(field, key)) {
+            error = "Cannot index a non-finite number.";
+            return false;
+        }
+        index->insert(field, extract_primary_key(row.get_tuple_fields()));
+    }
+    secondary_indexes.push_back(std::move(index));
+    return true;
+}
+
+bool Table::drop_secondary_index(const string& name) {
+    auto it = find_if(secondary_indexes.begin(), secondary_indexes.end(),
+        [&](const auto& index) { return index->get_name() == name; });
+    if (it == secondary_indexes.end()) return false;
+    secondary_indexes.erase(it);
+    return true;
+}
+
+SecondaryIndex* Table::get_secondary_index(const string& name) {
+    for (auto& index : secondary_indexes) if (index->get_name() == name) return index.get();
+    return nullptr;
+}
+
+SecondaryIndex* Table::index_for_column(int column_index) {
+    for (auto& index : secondary_indexes) if (index->get_column_index() == column_index) return index.get();
+    return nullptr;
+}
+
+vector<SecondaryIndex*> Table::get_secondary_indexes() {
+    vector<SecondaryIndex*> result;
+    for (auto& index : secondary_indexes) result.push_back(index.get());
+    return result;
+}
+
+vector<Tuple> Table::search_secondary(SecondaryIndex& index, const SecondaryIndex::Key* low, bool include_low,
+                                       const SecondaryIndex::Key* high, bool include_high) {
+    vector<Tuple> result;
+    for (int key : index.lookup(low, include_low, high, include_high)) {
+        Tuple row({});
+        if (search_by_key(key, row)) result.push_back(row);
+    }
+    return result;
+}
+
 bool Table::insert_record(const vector<Field>& fields, string* error_out) {
     Tuple tuple(fields);
     if (!schema.validate_tuple(tuple)) {
+        return false;
+    }
+    if (!valid_index_values(fields)) {
+        if (error_out) *error_out = "Indexed values must be finite.";
         return false;
     }
     if (!restoring_records && record_validator) {
@@ -87,6 +175,7 @@ bool Table::insert_record(const vector<Field>& fields, string* error_out) {
     // Insert into B+ Tree index
     RID rid{current_page_id, slot_num};
     primary_index.insert(pk, rid);
+    for (auto& index : secondary_indexes) index->insert(fields[index->get_column_index()], pk);
 
     record_count++;
     statistics_valid = false;
@@ -206,6 +295,8 @@ bool Table::delete_record(int key, string* error_out) {
         return false;
     }
 
+    Tuple old_row({});
+    if (!secondary_indexes.empty() && !search_by_key(key, old_row)) return false;
     Page* page = buffer_pool->fetch_page(rid.page_id);
     if (!page) return false;
 
@@ -213,6 +304,7 @@ bool Table::delete_record(int key, string* error_out) {
     buffer_pool->unpin_page(rid.page_id, ok);
 
     if (ok) {
+        for (auto& index : secondary_indexes) index->erase(old_row.get_field(index->get_column_index()), key);
         primary_index.remove(key);
         record_count--;
         statistics_valid = false;
@@ -224,6 +316,10 @@ bool Table::delete_record(int key, string* error_out) {
 bool Table::update_record(int key, const vector<Field>& new_fields, string* error_out) {
     Tuple new_tuple(new_fields);
     if (!schema.validate_tuple(new_tuple)) {
+        return false;
+    }
+    if (!valid_index_values(new_fields)) {
+        if (error_out) *error_out = "Indexed values must be finite.";
         return false;
     }
     if (!restoring_records && update_validator) {
@@ -248,6 +344,8 @@ bool Table::update_record(int key, const vector<Field>& new_fields, string* erro
         if (new_key != key && primary_index.search(new_key, duplicate_rid)) return false;
     }
 
+    Tuple old_row({});
+    if (!secondary_indexes.empty() && !search_by_key(key, old_row)) return false;
     Page* page = buffer_pool->fetch_page(rid.page_id);
     if (!page) return false;
 
@@ -261,6 +359,10 @@ bool Table::update_record(int key, const vector<Field>& new_fields, string* erro
     if (new_key != key || new_slot != rid.slot_num) {
         primary_index.remove(key);
         primary_index.insert(new_key, RID{rid.page_id, new_slot});
+    }
+    for (auto& index : secondary_indexes) {
+        index->erase(old_row.get_field(index->get_column_index()), key);
+        index->insert(new_fields[index->get_column_index()], new_key);
     }
 
     statistics_valid = false;
@@ -284,6 +386,48 @@ vector<Tuple> Table::scan_all() {
         }
     }
     return results;
+}
+
+void Table::visit_records(const std::function<bool(Tuple&)>& visitor, size_t offset) {
+    for (int pid : page_ids) {
+        Page* page = buffer_pool->fetch_page(pid);
+        if (!page) continue;
+        if (offset >= static_cast<size_t>(page->get_num_tuples())) {
+            offset -= static_cast<size_t>(page->get_num_tuples());
+            buffer_pool->unpin_page(pid, false);
+            continue;
+        }
+        bool keep_going = true;
+        try {
+            for (int slot = 0; slot < page->get_total_slots(); ++slot) {
+                Tuple tuple({});
+                if (!page->get_tuple(slot, tuple)) continue;
+                if (offset) { --offset; continue; }
+                if (!visitor(tuple)) {
+                    keep_going = false;
+                    break;
+                }
+            }
+        } catch (...) {
+            buffer_pool->unpin_page(pid, false);
+            throw;
+        }
+        buffer_pool->unpin_page(pid, false);
+        if (!keep_going) return;
+    }
+}
+
+void Table::visit_primary_range(int low, int high, const std::function<bool(Tuple&)>& visitor,
+                                bool reverse, size_t offset) {
+    primary_index.visit_range(low, high, [&](RID rid) {
+        if (offset) { --offset; return true; }
+        Page* page = buffer_pool->fetch_page(rid.page_id);
+        if (!page) return true;
+        Tuple tuple({});
+        bool found = page->get_tuple(rid.slot_num, tuple);
+        buffer_pool->unpin_page(rid.page_id, false);
+        return !found || visitor(tuple);
+    }, reverse);
 }
 
 static string field_to_json_val(Field& f) {
@@ -337,23 +481,7 @@ static string decode_json_string(const string& value) {
 }
 
 string Table::records_to_json() {
-    vector<Tuple> records = scan_all();
-    vector<ColumnDef> cols = schema.get_columns();
-
-    ostringstream oss;
-    oss << "[";
-    for (size_t i = 0; i < records.size(); i++) {
-        if (i > 0) oss << ",";
-        oss << "{";
-        vector<Field> fields = records[i].get_tuple_fields();
-        for (size_t c = 0; c < cols.size() && c < fields.size(); c++) {
-            if (c > 0) oss << ",";
-            oss << "\"" << cols[c].name << "\":" << field_to_json_val(fields[c]);
-        }
-        oss << "}";
-    }
-    oss << "]";
-    return oss.str();
+    return records_to_json(0, 0);
 }
 
 string Table::records_to_json(size_t offset, size_t limit) {
@@ -367,6 +495,13 @@ string Table::records_to_json(size_t offset, size_t limit) {
     for (int page_id : page_ids) {
         Page* page = buffer_pool->fetch_page(page_id);
         if (!page) continue;
+        // Skip whole pages using their live-row count without decoding tuples.
+        const size_t page_rows = static_cast<size_t>(page->get_num_tuples());
+        if (active_index < offset && page_rows <= offset - active_index) {
+            active_index += page_rows;
+            buffer_pool->unpin_page(page_id, false);
+            continue;
+        }
         for (int slot = 0; slot < page->get_total_slots(); ++slot) {
             Tuple tuple({});
             if (!page->get_tuple(slot, tuple)) continue;
@@ -425,6 +560,12 @@ string Table::schema_to_json() {
             << "\"is_primary\":true,"
             << "\"order\":4,"
             << "\"height\":" << primary_index.get_height() << "}";
+    }
+    for (const auto& index : secondary_indexes) {
+        if (!pk_col.empty() || index.get() != secondary_indexes.front().get()) oss << ",";
+        oss << "{\"name\":\"" << index->get_name()
+            << "\",\"type\":\"B+ Tree\",\"column\":\"" << index->get_column()
+            << "\",\"is_primary\":false,\"order\":16,\"height\":" << index->height() << "}";
     }
     oss << "],";
     oss << "\"foreign_keys\":[";
@@ -575,6 +716,7 @@ bool Table::replace_records_json(const string& records_json) {
     buffer_pool.reset();
     if (!disk_manager->reset()) return false;
     primary_index.clear();
+    for (auto& index : secondary_indexes) index->clear();
     page_ids.clear();
     current_page_id = -1;
     record_count = 0;

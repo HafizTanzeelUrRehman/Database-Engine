@@ -6,6 +6,7 @@
 
 #include"Storage/Disk/disk_manager.h"
 #include<filesystem>
+#include<algorithm>
 
 #ifdef _WIN32
 #include <fcntl.h>
@@ -32,6 +33,20 @@ DiskManager::DiskManager(const string& file_name){
         cout << "File created and resized to " << new_size << " bytes" << endl;
     }else {
         cout << "File opened successfully" << endl;
+        capacity = static_cast<int>(std::filesystem::file_size(file_name) / PAGE_SIZE);
+        // Page zero is reserved. Allocated pages are written sequentially.
+        for (int slot = 1; slot < capacity; ++slot) {
+            PageHeader header{};
+            DB_file.seekg(static_cast<std::streamoff>(slot) * PAGE_SIZE);
+            DB_file.read(reinterpret_cast<char*>(&header), sizeof(header));
+            if (!DB_file || header.page_id == 0) break;
+            if (header.page_id > 0) {
+                pages_dir[header.page_id] = static_cast<size_t>(slot) * PAGE_SIZE;
+                next_page_id = std::max(next_page_id, header.page_id + 1);
+            }
+            next_page_id = std::max(next_page_id, slot + 1);
+        }
+        DB_file.clear();
     }
 
 }
@@ -106,26 +121,10 @@ void DiskManager::resizeFile(){
 
 
 size_t DiskManager::allocate_page(){
-    //check if there is enough space in the file
-    //if not, then resize
-    if(this->pages_dir.size() + 1 >= this->capacity){
+    if(next_page_id >= capacity){
         resizeFile();
     }
-
-    //calc the page_id
-    // create a new page with this page_id
-    int page_id = this->pages_dir.size() + 1;
-    Page* new_page = new Page(page_id);
-
-    //then write it on the file
-    size_t offset = page_id * PAGE_SIZE;
-
-    DB_file.seekp(offset);
-    DB_file.write(new_page->getData(), PAGE_SIZE);
-    DB_file.flush();
-
-    delete new_page;
-    return offset;
+    return static_cast<size_t>(next_page_id++) * PAGE_SIZE;
 }
 
 bool DiskManager::has_page(int page_id){
@@ -133,10 +132,10 @@ bool DiskManager::has_page(int page_id){
 }
 
 int DiskManager::allocate_new_page_id(){
-    if(this->pages_dir.size() + 1 >= (size_t)this->capacity){
+    if(next_page_id >= capacity){
         resizeFile();
     }
-    int page_id = (int)this->pages_dir.size() + 1;
+    int page_id = next_page_id++;
     size_t offset = (size_t)page_id * PAGE_SIZE;
 
     Page new_page(page_id);
@@ -183,6 +182,7 @@ bool DiskManager::sync() {
 bool DiskManager::reset() {
     DB_file.close();
     pages_dir.clear();
+    next_page_id = 1;
     std::ofstream fresh(file_name, std::ios::binary | std::ios::trunc);
     if (!fresh) return false;
     fresh.close();

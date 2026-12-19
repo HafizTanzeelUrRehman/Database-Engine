@@ -63,7 +63,8 @@ std::string table_key(const std::string& schema_name, const std::string& table_n
 }
 }
 
-TransactionManager::TransactionManager(std::string path) : wal_path(std::move(path)) {
+TransactionManager::TransactionManager(std::string path, bool enabled)
+    : wal_path(std::move(path)), wal_enabled(enabled) {
     std::filesystem::path parent = std::filesystem::path(wal_path).parent_path();
     if (!parent.empty()) std::filesystem::create_directories(parent);
 
@@ -100,6 +101,44 @@ TransactionManager::TransactionManager(std::string path) : wal_path(std::move(pa
         if (!input.good()) break;
     }
     next_transaction_id = largest_id + 1;
+}
+
+bool TransactionManager::configure_wal(bool enabled, DatabaseManager& database, std::string& error) {
+    if (enabled == wal_enabled) return true;
+    if (has_active_transactions()) {
+        error = "Finish active transactions before changing WAL mode";
+        return false;
+    }
+    // Flush the current committed pages before retiring the old recovery log.
+    for (const auto& schema_name : database.list_schemas()) {
+        Catalog* catalog = database.get_catalog(schema_name);
+        if (!catalog) continue;
+        for (const auto& table_name : catalog->list_tables()) {
+            Table* table = catalog->get_table(table_name);
+            if (!table || !table->flush_storage()) {
+                error = "Could not flush database pages; WAL mode was unchanged";
+                return false;
+            }
+        }
+    }
+    {
+        std::ofstream log(wal_path, std::ios::binary | std::ios::trunc);
+        log.flush();
+        if (!log.good()) {
+            error = "Could not checkpoint the transaction log";
+            return false;
+        }
+    }
+    if (!sync_file(wal_path)) {
+        error = "Could not flush the checkpointed log";
+        return false;
+    }
+    if (!database.persist_wal_enabled(enabled)) {
+        error = "Could not save the WAL setting";
+        return false;
+    }
+    wal_enabled = enabled;
+    return true;
 }
 
 std::unique_lock<std::mutex> TransactionManager::lock_session(const std::string& client_id) {
@@ -271,6 +310,7 @@ void TransactionManager::release_all(const std::shared_ptr<Transaction>& transac
 
 bool TransactionManager::append_snapshot(uint8_t type, const TableSnapshot& snapshot,
                                          uint64_t transaction_id) {
+    if (!wal_enabled) return true;
     std::lock_guard<std::mutex> guard(wal_mutex);
     std::ofstream output(wal_path, std::ios::binary | std::ios::app);
     if (!output) return false;
@@ -308,6 +348,7 @@ bool TransactionManager::append_snapshot(uint8_t type, const TableSnapshot& snap
 }
 
 bool TransactionManager::append_marker(uint8_t type, uint64_t transaction_id) {
+    if (!wal_enabled) return true;
     std::lock_guard<std::mutex> guard(wal_mutex);
     std::ofstream output(wal_path, std::ios::binary | std::ios::app);
     if (!output) return false;
@@ -410,7 +451,7 @@ bool TransactionManager::commit(const std::string& client_id, std::string& error
         return false;
     }
 
-    for (const auto& entry : transaction->before_images) {
+    if (wal_enabled) for (const auto& entry : transaction->before_images) {
         TableSnapshot after = entry.second;
         after.records_json = after.table->records_to_json();
         // Save the finished table before writing the commit marker
@@ -436,6 +477,10 @@ bool TransactionManager::commit(const std::string& client_id, std::string& error
         sessions.erase(client_id);
     }
     if (!pages_flushed) {
+        if (!wal_enabled) {
+            error = "Database pages could not be flushed with WAL disabled; check the stored data";
+            return false;
+        }
         std::cerr << "Committed pages will be restored from the write-ahead log during recovery" << std::endl;
     }
     return true;

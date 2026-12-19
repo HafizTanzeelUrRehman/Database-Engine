@@ -31,6 +31,9 @@ public:
     Table* get_table(const std::string& name);
     std::vector<std::string> list_tables() const;
     bool table_exists(const std::string& name) const;
+    bool create_index(const std::string& name, const std::string& table, const std::string& column, std::string& error);
+    bool drop_index(const std::string& name, std::string& error);
+    Table* find_index_table(const std::string& name);
     int get_table_count() const { return static_cast<int>(tables.size()); }
 
     // Constraint-aware record operations shared by SQL and backend callers.

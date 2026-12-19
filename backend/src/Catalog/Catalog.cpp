@@ -11,6 +11,7 @@ using namespace std;
 
 namespace {
 constexpr uint32_t CATALOG_MAGIC = 0x43415431;
+constexpr uint32_t CATALOG_MAGIC_INDEXES = 0x43415432;
 
 template <typename T>
 bool read_number(istream& input, T& value) {
@@ -59,7 +60,7 @@ bool Catalog::save_metadata() const {
     const filesystem::path temporary = filesystem::path(base_dir) / ".catalog.tmp";
     ofstream output(temporary, ios::binary | ios::trunc);
     if (!output) return false;
-    write_number(output, CATALOG_MAGIC);
+    write_number(output, CATALOG_MAGIC_INDEXES);
     write_number(output, static_cast<uint32_t>(tables.size()));
     for (const auto& entry : tables) {
         write_name(output, entry.first);
@@ -78,6 +79,12 @@ bool Catalog::save_metadata() const {
             write_name(output, key.referenced_table);
             write_name(output, key.referenced_column);
         }
+        auto indexes = entry.second->get_secondary_indexes();
+        write_number(output, static_cast<uint32_t>(indexes.size()));
+        for (const auto* index : indexes) {
+            write_name(output, index->get_name());
+            write_name(output, index->get_column());
+        }
     }
     output.close();
     if (!output) return false;
@@ -91,10 +98,16 @@ void Catalog::load_metadata() {
     if (!filesystem::exists(path)) return;
     ifstream input(path, ios::binary);
     uint32_t magic = 0, count = 0;
-    if (!read_number(input, magic) || magic != CATALOG_MAGIC || !read_number(input, count) || count > 10000)
+    if (!read_number(input, magic) || (magic != CATALOG_MAGIC && magic != CATALOG_MAGIC_INDEXES) ||
+        !read_number(input, count) || count > 10000)
         throw runtime_error("Invalid catalog metadata: " + path.string());
 
-    struct Definition { string name; vector<ColumnDef> columns; vector<ForeignKeyDef> keys; };
+    struct Definition {
+        string name;
+        vector<ColumnDef> columns;
+        vector<ForeignKeyDef> keys;
+        vector<pair<string, string>> indexes;
+    };
     vector<Definition> definitions;
     for (uint32_t i = 0; i < count; ++i) {
         Definition definition;
@@ -120,6 +133,17 @@ void Catalog::load_metadata() {
                 !read_name(input, key.referenced_column)) throw runtime_error("Invalid catalog foreign key metadata");
             definition.keys.push_back(key);
         }
+        if (magic == CATALOG_MAGIC_INDEXES) {
+            uint32_t index_count = 0;
+            if (!read_number(input, index_count) || index_count > 10000)
+                throw runtime_error("Invalid catalog index metadata");
+            for (uint32_t j = 0; j < index_count; ++j) {
+                string name, column;
+                if (!read_name(input, name) || !read_name(input, column))
+                    throw runtime_error("Invalid catalog index metadata");
+                definition.indexes.emplace_back(name, column);
+            }
+        }
         definitions.push_back(std::move(definition));
     }
     loading_metadata = true;
@@ -127,6 +151,11 @@ void Catalog::load_metadata() {
         bool progress = false;
         for (auto it = definitions.begin(); it != definitions.end();) {
             if (create_table(it->name, it->columns, it->keys)) {
+                for (const auto& index : it->indexes) {
+                    string error;
+                    if (!create_index(index.first, it->name, index.second, error))
+                        throw runtime_error("Cannot restore index: " + error);
+                }
                 it = definitions.erase(it);
                 progress = true;
             } else ++it;
@@ -235,6 +264,42 @@ vector<string> Catalog::list_tables() const {
 
 bool Catalog::table_exists(const string& name) const {
     return tables.find(name) != tables.end();
+}
+
+Table* Catalog::find_index_table(const string& name) {
+    for (auto& entry : tables)
+        if (entry.second->get_secondary_index(name)) return entry.second.get();
+    return nullptr;
+}
+
+bool Catalog::create_index(const string& name, const string& table_name, const string& column, string& error) {
+    if (name.empty() || name == "PRIMARY" || find_index_table(name)) {
+        error = "Index name already exists or is reserved.";
+        return false;
+    }
+    Table* table = get_table(table_name);
+    if (!table) { error = "Table '" + table_name + "' does not exist."; return false; }
+    if (!table->create_secondary_index(name, column, error)) return false;
+    if (!save_metadata()) {
+        table->drop_secondary_index(name);
+        error = "Could not save index metadata.";
+        return false;
+    }
+    return true;
+}
+
+bool Catalog::drop_index(const string& name, string& error) {
+    Table* table = find_index_table(name);
+    if (!table) { error = "Index '" + name + "' does not exist."; return false; }
+    string column = table->get_secondary_index(name)->get_column();
+    table->drop_secondary_index(name);
+    if (!save_metadata()) {
+        string ignored;
+        table->create_secondary_index(name, column, ignored);
+        error = "Could not save index metadata.";
+        return false;
+    }
+    return true;
 }
 
 bool Catalog::validate_record(const string& table_name, const vector<Field>& fields, string& error) {

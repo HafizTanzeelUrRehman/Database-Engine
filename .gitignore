@@ -1,2 +1,40 @@
-frontend/node_modules/
-backend/build/
+# Runtime databases, recovery logs and account files
+/data/
+/backend/data/
+/datasets/
+*.db
+*.db-*
+*.wal
+.catalog
+.catalog.tmp
+wal.settings
+auth.json
+*.sqlite*
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Generated builds and dependencies
+build/
+node_modules/
+/frontend/dist/
+/public/assets/
+/public/index.html
+*.exe
+*.exe.build-new
+*.obj
+*.a
+*.dll
+*.o
+*.pdb
+*.pyc
+__pycache__/
+large-read-check-*/
+wal-settings-check-*/
+
+# Local IDE settings
+.idea/
+.vscode/

@@ -10,6 +10,8 @@ import NewTableModal from './components/NewTableModal.jsx';
 import NewSchemaModal from './components/NewSchemaModal.jsx';
 import LoginPage from './components/LoginPage.jsx';
 import UsersModal from './components/UsersModal.jsx';
+import { jsonFileBatches } from './utils/jsonBatches.js';
+import { validateImportRows } from './utils/validateImportRows.js';
 
 const getDefaultApiBase = () => {
     const savedHost = sessionStorage.getItem('db_server_host');
@@ -70,11 +72,14 @@ export default function App() {
     // Tables & records state
     const [tables, setTables] = useState([]);
     const [selectedTable, setSelectedTable] = useState("");
+    const selectedTableRef = useRef(selectedTable);
+    selectedTableRef.current = selectedTable;
     const [schema, setSchema] = useState(null);
     const [records, setRecords] = useState([]);
     const [recordCount, setRecordCount] = useState(0);
     const [recordsPage, setRecordsPage] = useState(0);
-    const recordsPageSize = 200;
+    const recordsPageSize = 50;
+    const recordsRequestRef = useRef(null);
     const [treeData, setTreeData] = useState(null);
     const [indexTable, setIndexTable] = useState("");
     const indexTableRef = useRef(indexTable);
@@ -88,6 +93,13 @@ export default function App() {
     const [loading, setLoading] = useState(false);
     const [logs, setLogs] = useState([]);
     const [safeMode, setSafeMode] = useState(() => localStorage.getItem('db_safe_mode') !== 'false');
+    const [editorTheme, setEditorTheme] = useState(() => {
+        try { return localStorage.getItem('sql-editor-theme') === 'light' ? 'light' : 'dark'; }
+        catch { return 'dark'; }
+    });
+    const [walEnabled, setWalEnabled] = useState(null);
+    const [walBusy, setWalBusy] = useState(false);
+    const [walError, setWalError] = useState('');
 
     // Form states
     const [searchKey, setSearchKey] = useState("");
@@ -427,12 +439,17 @@ export default function App() {
     // Fetch records and schema for selected table
     const fetchTableData = async (tbl, page = recordsPage) => {
         if (!tbl) return;
+        recordsRequestRef.current?.abort();
+        const controller = new AbortController();
+        recordsRequestRef.current = controller;
         setLoading(true);
         try {
             // Records
             const offset = page * recordsPageSize;
-            const recRes = await authFetch(`${API_BASE}/tables/${tbl}/records?offset=${offset}&limit=${recordsPageSize}`);
+            const recRes = await authFetch(`${API_BASE}/tables/${tbl}/records?offset=${offset}&limit=${recordsPageSize}`, { signal: controller.signal });
             const recData = await recRes.json();
+            if (controller.signal.aborted || selectedTableRef.current !== tbl) return;
+            if (!recRes.ok) throw new Error(recData.error || 'Could not load records.');
             if (recData && recData.records) {
                 setRecords(recData.records);
                 setRecordCount(recData.count || 0);
@@ -445,9 +462,12 @@ export default function App() {
                 setSchema({ columns: found.columns });
             }
         } catch (err) {
-            addLog("Error loading table data: " + err.message, "error");
+            if (err.name !== 'AbortError') addLog("Error loading table data: " + err.message, "error");
         } finally {
-            setLoading(false);
+            if (recordsRequestRef.current === controller) {
+                recordsRequestRef.current = null;
+                setLoading(false);
+            }
         }
     };
 
@@ -472,6 +492,9 @@ export default function App() {
             setBenchmarkData(null);
             setBenchmarkMessage("");
         } else {
+            recordsRequestRef.current?.abort();
+            recordsRequestRef.current = null;
+            setLoading(false);
             setRecords([]);
             if (!selectedTable) {
                 setRecordCount(0);
@@ -528,7 +551,8 @@ export default function App() {
                 if (/^\s*SELECT\b/i.test(strippedSql) && data.query_table && data.elapsed_us !== undefined) {
                     setPerformancePrompt({
                         table: data.query_table, query: q, method: data.access_method,
-                        elapsed: data.elapsed_us, scanned: data.rows_scanned, returned: data.rows_affected
+                        elapsed: data.elapsed_us, scanned: data.rows_scanned, returned: data.rows_affected,
+                        index: data.secondary_index
                     });
                 }
                 addLog(`SQL: ${data.message}`, "success");
@@ -539,7 +563,8 @@ export default function App() {
                     upper.includes("USE ")) {
                     const cur = await fetchSchemas();
                     await fetchTablesForSchema(cur);
-                } else if (upper.includes("CREATE TABLE") || upper.includes("DROP TABLE")) {
+                } else if (upper.includes("CREATE TABLE") || upper.includes("DROP TABLE") ||
+                           upper.includes("CREATE INDEX") || upper.includes("DROP INDEX")) {
                     await fetchTablesForSchema(activeSchema);
                 }
                 if (upper.includes("INSERT") || upper.includes("UPDATE") || upper.includes("DELETE") || upper.includes("CREATE") || upper.includes("DROP")) {
@@ -705,24 +730,70 @@ export default function App() {
     };
 
     // Handle Import JSON
-    const handleImport = async () => {
-        if (!importText) return;
-        try {
-            const res = await authFetch(`${API_BASE}/tables/${selectedTable}/import`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: importText
-            });
-            const data = await res.json();
-            if (res.ok) {
-                addLog(`JSON Imported: ${data.message || 'success'}`, "success");
-                setImportText("");
-                fetchTableData(selectedTable);
-            } else {
-                addLog(data.error || "Import failed", "error");
+    const handleImport = async (file = null, onProgress = () => {}, shouldCancel = () => false) => {
+        if (!selectedTable || (!file && !importText.trim())) {
+            return { ok: false, message: "Select a table and provide JSON records." };
+        }
+        let imported = 0;
+        const columns = tables.find(table => table.table_name === selectedTable)?.columns;
+        const sendBatch = async (body, expected) => {
+            let res;
+            try {
+                res = await authFetch(`${API_BASE}/tables/${selectedTable}/import`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body
+                });
+            } catch {
+                throw new Error("The server did not confirm the last batch. Check the table before retrying because some rows may have been inserted.");
             }
+            let data;
+            try {
+                data = await res.json();
+            } catch {
+                throw new Error("The server returned an unreadable response. Check the table before retrying the last batch.");
+            }
+            if (!res.ok) throw new Error(data.error || "Import failed.");
+            if (typeof data.count !== "number") throw new Error("The server did not report an imported row count.");
+            imported += data.count;
+            onProgress(imported);
+            if (expected !== undefined && data.count !== expected) {
+                throw new Error("The server inserted " + data.count + " of " + expected + " records in the last batch. Check for duplicate primary keys and table constraints.");
+            }
+        };
+        const cancelled = () => ({
+            ok: false,
+            cancelled: true,
+            message: "Import cancelled. " + imported.toLocaleString() + " records were confirmed inserted."
+        });
+        try {
+            if (file) {
+                for await (const batch of jsonFileBatches(file)) {
+                    if (shouldCancel()) return cancelled();
+                    validateImportRows(batch, columns, imported + 1);
+                    await sendBatch(JSON.stringify(batch), batch.length);
+                    if (shouldCancel()) return cancelled();
+                }
+            } else {
+                const rows = JSON.parse(importText);
+                validateImportRows(rows, columns);
+                for (let offset = 0; offset < rows.length; offset += 1000) {
+                    if (shouldCancel()) return cancelled();
+                    const batch = rows.slice(offset, offset + 1000);
+                    await sendBatch(JSON.stringify(batch), batch.length);
+                    if (shouldCancel()) return cancelled();
+                }
+            }
+            if (!imported) throw new Error("The JSON contains no records.");
+            setImportText("");
+            addLog("JSON imported: " + imported + " records.", "success");
+            return { ok: true, message: "Imported " + imported.toLocaleString() + " records." };
         } catch (err) {
-            addLog("Import error: " + err.message, "error");
+            const message = (imported ? imported.toLocaleString() + " records were confirmed inserted. " : "Import failed. ") + err.message;
+            addLog("Import error: " + message, "error");
+            return { ok: false, message };
+        } finally {
+            if (imported > 0 && selectedTableRef.current === selectedTable) fetchTableData(selectedTable);
         }
     };
 
@@ -832,6 +903,45 @@ export default function App() {
         });
     };
 
+    const toggleEditorTheme = () => {
+        const next = editorTheme === 'dark' ? 'light' : 'dark';
+        setEditorTheme(next);
+        try { localStorage.setItem('sql-editor-theme', next); } catch {}
+    };
+
+    const loadWalSetting = async () => {
+        setWalBusy(true);
+        setWalError('');
+        try {
+            const res = await authFetch(`${API_BASE}/settings/wal`);
+            const data = await res.json();
+            if (!res.ok || typeof data.enabled !== 'boolean') throw new Error(data.error || 'WAL setting unavailable.');
+            setWalEnabled(data.enabled);
+        } catch (err) {
+            setWalEnabled(null);
+            setWalError(err.message || 'Could not load WAL setting.');
+        } finally { setWalBusy(false); }
+    };
+
+    const changeWalSetting = async (enabled) => {
+        setWalBusy(true);
+        setWalError('');
+        try {
+            const res = await authFetch(`${API_BASE}/settings/wal`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ enabled })
+            });
+            const data = await res.json();
+            if (!res.ok || typeof data.enabled !== 'boolean') throw new Error(data.error || 'Could not change WAL setting.');
+            setWalEnabled(data.enabled);
+            return true;
+        } catch (err) {
+            setWalError(err.message || 'Could not change WAL setting.');
+            return false;
+        } finally { setWalBusy(false); }
+    };
+
     return (
         <div className="app-shell h-screen overflow-hidden flex bg-navbar-bg">
             {/* SIDEBAR: Schemas & Tables Only */}
@@ -866,6 +976,13 @@ export default function App() {
                     onOpenUsersModal={() => setShowUsersModal(true)}
                     safeMode={safeMode}
                     onToggleSafeMode={toggleSafeMode}
+                    editorTheme={editorTheme}
+                    onToggleEditorTheme={toggleEditorTheme}
+                    walEnabled={walEnabled}
+                    walBusy={walBusy}
+                    walError={walError}
+                    onLoadWal={loadWalSetting}
+                    onChangeWal={changeWalSetting}
                     benchmarkData={benchmarkData}
                     runBenchmark={runBenchmark}
                 />
@@ -886,6 +1003,8 @@ export default function App() {
                             schema={schema}
                             selectedTable={selectedTable}
                             safeMode={safeMode}
+                            editorTheme={editorTheme}
+                            toggleEditorTheme={toggleEditorTheme}
                             sqlQuery={sqlQuery}
                             setSqlQuery={setSqlQuery}
                             sqlResult={sqlResult}
@@ -926,7 +1045,7 @@ export default function App() {
                     )}
 
                     {/* TAB: JSON Import / Export */}
-                    {activeTab === "import_export" && (
+                    <div hidden={activeTab !== "import_export"}>
                         <ImportExport
                             importText={importText}
                             setImportText={setImportText}
@@ -935,7 +1054,7 @@ export default function App() {
                             selectedTable={selectedTable}
                             records={records}
                         />
-                    )}
+                    </div>
 
                     {/* TAB: Benchmark & Analytics */}
                     {activeTab === "benchmark" && (

@@ -1,0 +1,97 @@
+.sql-highlight-editor {
+    --editor-bg: #282321;
+    --editor-border: #51433d;
+    --editor-text: #f0e4dc;
+    --editor-placeholder: #b6a69c;
+    --token-keyword: #8cbcff;
+    --token-function: #d3aff5;
+    --token-string: #f0aa88;
+    --token-number: #9cd5bb;
+    --token-comment: #a5b49b;
+    --token-identifier: #d3aff5;
+    --token-operator: #d5c5df;
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    background: var(--editor-bg);
+    box-shadow: inset 0 1px 3px rgb(48 39 35 / 7%);
+}
+
+.sql-highlight-editor[data-theme="light"] {
+    --editor-bg: #fbfaf8;
+    --editor-border: #e5ddd7;
+    --editor-text: #3a2a26;
+    --editor-placeholder: #70665f;
+    --token-keyword: #2455a4;
+    --token-function: #8050a0;
+    --token-string: #a34235;
+    --token-number: #08766d;
+    --token-comment: #577347;
+    --token-identifier: #8050a0;
+    --token-operator: #60546d;
+}
+
+.sql-highlight-layer,
+.sql-highlight-input {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0.875rem;
+    border: 1px solid var(--editor-border);
+    border-radius: inherit;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.5rem;
+    letter-spacing: normal;
+    tab-size: 4;
+    white-space: pre;
+}
+
+.sql-highlight-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    color: var(--editor-text);
+}
+
+.sql-highlight-input {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    resize: none;
+    overflow: auto;
+    background: transparent;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    caret-color: var(--editor-text);
+}
+
+.sql-highlight-input::placeholder {
+    color: var(--editor-placeholder);
+    -webkit-text-fill-color: var(--editor-placeholder);
+}
+
+.sql-highlight-input::selection {
+    background: rgb(149 172 221 / 38%);
+}
+
+.sql-token-keyword { color: var(--token-keyword); }
+.sql-token-function { color: var(--token-function); }
+.sql-token-string { color: var(--token-string); }
+.sql-token-number { color: var(--token-number); }
+.sql-token-comment { color: var(--token-comment); }
+.sql-token-identifier { color: var(--token-identifier); }
+.sql-token-operator { color: var(--token-operator); }
+
+@media (forced-colors: active) {
+    .sql-highlight-layer { visibility: hidden; }
+    .sql-highlight-input {
+        color: CanvasText;
+        -webkit-text-fill-color: CanvasText;
+        caret-color: CanvasText;
+    }
+}

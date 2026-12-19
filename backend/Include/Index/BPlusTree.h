@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstring>
 #include <cstddef>
+#include <functional>
 
 // Configurable order. ORDER=4 means max 3 keys per node (MAX_KEYS = ORDER-1).
 #ifndef BPLUS_TREE_ORDER
@@ -83,6 +84,7 @@ public:
     bool remove(int key);
     std::vector<RID> range_search(int low, int high);
     std::vector<RID> range_search(int low, int high, std::size_t limit, std::size_t& total_count);
+    void visit_range(int low, int high, const std::function<bool(RID)>& visitor, bool reverse = false);
     void print_tree();
     int get_height();
     BPlusTreeNode* get_root();

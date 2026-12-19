@@ -401,6 +401,63 @@
 .sidepane-root { box-shadow: 8px 0 28px rgba(62, 45, 37, .035); }
 .btn-chip:hover { background-color: #F0E1DA; color: #55352E; }
 
+:root {
+  --text-secondary: #685d56;
+  --success-text: #246342;
+  --success-bg: #edf7ef;
+  --success-border: #b8d9c1;
+  --warning-text: #805400;
+  --warning-bg: #fff5df;
+  --warning-border: #e4cb91;
+  --error-text: #a12536;
+  --error-bg: #fff0f1;
+  --error-border: #edb8bf;
+}
+
+.btn-primary:disabled,
+.btn-primary:disabled:hover {
+  background: #c9a89a;
+  color: #5a3a30;
+  opacity: 1;
+  transform: none;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.text-secondary { color: var(--text-secondary); }
+.quick-chip {
+  background: #f5f2ee;
+  border: 1px solid #ded7d0;
+  color: #514740;
+}
+.quick-chip:hover { background: #ebe6e0; color: #3a2a26; }
+.semantic-success {
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  color: var(--success-text);
+}
+.semantic-warning {
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  color: var(--warning-text);
+}
+.semantic-error {
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+  color: var(--error-text);
+}
+button.semantic-error:hover { background: var(--error-text); color: white; }
+.type-tag {
+  background: #f1eeea;
+  border: 1px solid #ded7d0;
+  color: #594e47;
+}
+.nav-tab-active {
+  color: #82432f;
+  border-bottom-color: #a85d46;
+  background: #fff;
+}
+
 @media (max-width: 768px) {
   .app-page-content { padding: 18px !important; }
 }

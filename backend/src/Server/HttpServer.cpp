@@ -41,7 +41,8 @@ HttpServer::HttpServer(int p, DatabaseManager* db_mgr, string static_folder, Aut
     : port(p), db_manager(db_mgr), auth_manager(auth_mgr), static_dir(std::move(static_folder)) {
     catalog = db_manager ? db_manager->get_active_catalog() : nullptr;
     if (db_manager) {
-        transaction_manager = make_unique<TransactionManager>(db_manager->get_base_dir() + "/transactions.wal");
+        transaction_manager = make_unique<TransactionManager>(
+            db_manager->get_base_dir() + "/transactions.wal", db_manager->is_wal_enabled());
     }
 #ifdef _WIN32
     WSADATA wsaData;
@@ -241,6 +242,7 @@ HttpResponse HttpServer::route_request(const HttpRequest& req) {
         bool catalog_change = req.method == "POST" &&
                               (req.path == "/api/schemas" || req.path == "/api/tables" ||
                                req.path == "/api/schemas/use");
+        if (req.method == "PUT" && req.path == "/api/settings/wal") catalog_change = true;
         if (req.method == "DELETE" && req.path.rfind("/api/schemas/", 0) == 0) {
             catalog_change = true;
         }
@@ -253,6 +255,8 @@ HttpResponse HttpServer::route_request(const HttpRequest& req) {
             transform(upper_body.begin(), upper_body.end(), upper_body.begin(), ::toupper);
             catalog_change = upper_body.find("CREATE TABLE") != string::npos ||
                              upper_body.find("DROP TABLE") != string::npos ||
+                             upper_body.find("CREATE INDEX") != string::npos ||
+                             upper_body.find("DROP INDEX") != string::npos ||
                              upper_body.find("CREATE DATABASE") != string::npos ||
                              upper_body.find("DROP DATABASE") != string::npos ||
                              upper_body.find("CREATE SCHEMA") != string::npos ||
@@ -274,6 +278,33 @@ HttpResponse HttpServer::route_request(const HttpRequest& req) {
     if (db_manager) catalog = db_manager->get_active_catalog();
 
     // API Routes:
+    if (req.path == "/api/settings/wal" && (req.method == "GET" || req.method == "PUT")) {
+        if (!transaction_manager || !db_manager) {
+            res.status_code = 503;
+            res.body = "{\"error\":\"Database settings are unavailable\"}";
+            return res;
+        }
+        if (req.method == "PUT") {
+            size_t key = req.body.find("\"enabled\"");
+            size_t colon = key == string::npos ? string::npos : req.body.find(':', key + 9);
+            size_t value = colon == string::npos ? string::npos : req.body.find_first_not_of(" \t\r\n", colon + 1);
+            bool enabled = value != string::npos && req.body.compare(value, 4, "true") == 0;
+            bool disabled = value != string::npos && req.body.compare(value, 5, "false") == 0;
+            if (!enabled && !disabled) {
+                res.status_code = 400;
+                res.body = "{\"error\":\"Expected a boolean enabled setting\"}";
+                return res;
+            }
+            string error;
+            if (!transaction_manager->configure_wal(enabled, *db_manager, error)) {
+                res.status_code = 409;
+                res.body = "{\"error\":\"" + error + "\"}";
+                return res;
+            }
+        }
+        res.body = string("{\"enabled\":") + (transaction_manager->is_wal_enabled() ? "true}" : "false}");
+        return res;
+    }
     // GET /api/schemas
     if (req.method == "GET" && req.path == "/api/schemas") {
         return handle_get_schemas(req);
@@ -977,7 +1008,9 @@ HttpResponse HttpServer::handle_get_records(const string& table_name, size_t off
     }
 
     const size_t count = static_cast<size_t>(max(0, t->get_record_count()));
-    const string records = limit ? t->records_to_json(offset, limit) : t->records_to_json();
+    // Record browsing always returns a bounded page. Export uses its own endpoint.
+    const size_t page_limit = limit ? min(limit, static_cast<size_t>(500)) : 50;
+    const string records = t->records_to_json(offset, page_limit);
     res.body = "{\"status\":\"success\",\"table\":\"" + table_name + "\",\"count\":" +
                to_string(count) + ",\"offset\":" + to_string(offset) + ",\"records\":" + records + "}";
     return res;
