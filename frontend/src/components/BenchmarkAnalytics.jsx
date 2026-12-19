@@ -1,6 +1,7 @@
 import React from 'react';
 
 export default function BenchmarkAnalytics({
+    queryPerformance,
     benchmarkData,
     benchmarkLoading,
     benchmarkMessage,
@@ -9,6 +10,29 @@ export default function BenchmarkAnalytics({
 }) {
     return (
         <div className="flex flex-col gap-6">
+            {queryPerformance && (
+                <section className="bg-white border border-table-border rounded-xl p-6 shadow-sm">
+                    <h3 className="font-extrabold text-base text-table-text flex items-center gap-2">
+                        <i className="fa-solid fa-chart-line table-accent-text" /> Last accepted query
+                    </h3>
+                    <p className="mt-2 text-xs text-[#64748B]">Recorded during execution. Viewing these statistics does not run the query again.</p>
+                    <pre className="mt-4 rounded-lg bg-[#F8FAFC] border border-table-border p-3 text-xs text-table-text whitespace-pre-wrap break-words">{queryPerformance.query}</pre>
+                    <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3">
+                        {[
+                            ['Table', queryPerformance.table],
+                            ['Access method', queryPerformance.method],
+                            ['Engine time', `${(queryPerformance.elapsed / 1000).toFixed(3)} ms`],
+                            ['Rows examined', queryPerformance.scanned],
+                            ['Rows matched', queryPerformance.returned]
+                        ].map(([label, value]) => (
+                            <div key={label} className="rounded-lg border border-table-border bg-[#F8FAFC] p-3">
+                                <div className="text-xs text-[#64748B]">{label}</div>
+                                <div className="mt-1 font-mono font-bold text-table-text break-words">{value ?? '—'}</div>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            )}
             {/* Header Controls */}
             <div className="bg-white border border-[#E2E8F0] rounded-xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
@@ -17,7 +41,7 @@ export default function BenchmarkAnalytics({
                         Query performance
                     </h3>
                     <p className="text-xs text-[#64748B] mt-1">
-                        Compare indexed lookups with a full table scan for the selected table.
+                        Run a separate benchmark to compare indexed lookups with full table scans for the selected table.
                     </p>
                 </div>
 

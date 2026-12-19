@@ -40,6 +40,12 @@ endif()
 # Main HTTP REST Server Executable
 add_executable(server src/Server/HttpServer.cpp src/main.cpp)
 target_link_libraries(server PRIVATE dbengine_core ${EXTRA_LIBS} Threads::Threads)
+if(WIN32 AND NOT CMAKE_CURRENT_BINARY_DIR STREQUAL CMAKE_SOURCE_DIR)
+    add_custom_command(TARGET server POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_FILE:server> ${CMAKE_SOURCE_DIR}/server${CMAKE_EXECUTABLE_SUFFIX}
+        VERBATIM)
+endif()
 
 # Unit Tests
 enable_testing()

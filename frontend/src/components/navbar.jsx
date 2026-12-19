@@ -131,9 +131,6 @@ export default function Navbar({
                         key={tab.id}
                         onClick={() => {
                             setActiveTab(tab.id);
-                            if (tab.id === 'benchmark' && !benchmarkData && runBenchmark) {
-                                runBenchmark();
-                            }
                         }}
                         className={`px-4 py-2.5 text-xs font-bold flex items-center gap-2 transition border-b-2 cursor-pointer ${
                             activeTab === tab.id

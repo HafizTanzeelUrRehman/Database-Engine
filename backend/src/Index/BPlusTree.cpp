@@ -23,6 +23,17 @@ BPlusTreeNode::BPlusTreeNode(bool leaf)
 
 BPlusTree::BPlusTree() : root(nullptr) {}
 
+bool BPlusTree::key_bounds(int& minimum, int& maximum) const {
+    const BPlusTreeNode* left = root;
+    const BPlusTreeNode* right = root;
+    while (left && !left->is_leaf) left = left->children[0];
+    while (right && !right->is_leaf) right = right->children[right->num_keys];
+    if (!left || !right || left->num_keys == 0 || right->num_keys == 0) return false;
+    minimum = left->keys[0];
+    maximum = right->keys[right->num_keys - 1];
+    return true;
+}
+
 BPlusTree::~BPlusTree() {
     destroy_tree(root);
 }

@@ -10,6 +10,7 @@
 #include <sstream>
 #include <memory>
 #include <unordered_set>
+#include <functional>
 
 struct ColumnStatistics {
     size_t distinct_values{0};
@@ -35,6 +36,10 @@ private:
     int record_count{0};
     mutable bool statistics_valid{false};
     mutable TableStatistics statistics_cache;
+    bool restoring_records{false};
+    std::function<bool(const std::vector<Field>&, std::string&)> record_validator;
+    std::function<bool(int, const std::vector<Field>&, std::string&)> update_validator;
+    std::function<bool(int, std::string&)> delete_validator;
 
     int extract_primary_key(const std::vector<Field>& fields);
 
@@ -42,13 +47,22 @@ public:
     Table(Schema schema, DiskManager* dm, size_t buffer_pool_size = 16);
     ~Table() = default;
 
+    void set_constraint_validators(
+        std::function<bool(const std::vector<Field>&, std::string&)> insert_check,
+        std::function<bool(int, const std::vector<Field>&, std::string&)> update_check,
+        std::function<bool(int, std::string&)> delete_check) {
+        record_validator = std::move(insert_check);
+        update_validator = std::move(update_check);
+        delete_validator = std::move(delete_check);
+    }
+
     // CRUD Operations
-    bool insert_record(const std::vector<Field>& fields);
+    bool insert_record(const std::vector<Field>& fields, std::string* error = nullptr);
     bool search_by_key(int key, Tuple& result);
     std::vector<Tuple> range_search(int low_key, int high_key);
     std::vector<Tuple> range_search(int low_key, int high_key, std::size_t limit, std::size_t& total_count);
-    bool delete_record(int key);
-    bool update_record(int key, const std::vector<Field>& new_fields);
+    bool delete_record(int key, std::string* error = nullptr);
+    bool update_record(int key, const std::vector<Field>& new_fields, std::string* error = nullptr);
     std::vector<Tuple> scan_all();
 
     // Metadata & inspection

@@ -2,8 +2,8 @@
 #include <cstring>
 #include <stdexcept>
 
-Schema::Schema(string name, vector<ColumnDef> cols)
-    : table_name(std::move(name)), columns(std::move(cols)) {}
+Schema::Schema(string name, vector<ColumnDef> cols, vector<ForeignKeyDef> fks)
+    : table_name(std::move(name)), columns(std::move(cols)), foreign_keys(std::move(fks)) {}
 
 int Schema::get_column_index(const string& col_name) {
     for (int i = 0; i < (int)columns.size(); i++) {
@@ -42,6 +42,10 @@ string Schema::get_table_name() {
 
 vector<ColumnDef> Schema::get_columns() {
     return columns;
+}
+
+vector<ForeignKeyDef> Schema::get_foreign_keys() {
+    return foreign_keys;
 }
 
 bool Schema::validate_tuple(const Tuple& tuple) {

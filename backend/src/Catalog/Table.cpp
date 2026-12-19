@@ -30,10 +30,15 @@ int Table::extract_primary_key(const vector<Field>& fields) {
     return record_count + 1;
 }
 
-bool Table::insert_record(const vector<Field>& fields) {
+bool Table::insert_record(const vector<Field>& fields, string* error_out) {
     Tuple tuple(fields);
     if (!schema.validate_tuple(tuple)) {
         return false;
+    }
+    if (!restoring_records && record_validator) {
+        string local_error;
+        string& error = error_out ? *error_out : local_error;
+        if (!record_validator(fields, error)) return false;
     }
 
     int pk = extract_primary_key(fields);
@@ -190,7 +195,12 @@ vector<Tuple> Table::range_search(int low_key, int high_key, size_t limit, size_
     return results;
 }
 
-bool Table::delete_record(int key) {
+bool Table::delete_record(int key, string* error_out) {
+    if (!restoring_records && delete_validator) {
+        string local_error;
+        string& error = error_out ? *error_out : local_error;
+        if (!delete_validator(key, error)) return false;
+    }
     RID rid;
     if (!primary_index.search(key, rid)) {
         return false;
@@ -211,15 +221,31 @@ bool Table::delete_record(int key) {
     return false;
 }
 
-bool Table::update_record(int key, const vector<Field>& new_fields) {
+bool Table::update_record(int key, const vector<Field>& new_fields, string* error_out) {
     Tuple new_tuple(new_fields);
     if (!schema.validate_tuple(new_tuple)) {
         return false;
+    }
+    if (!restoring_records && update_validator) {
+        string local_error;
+        string& error = error_out ? *error_out : local_error;
+        if (!update_validator(key, new_fields, error)) return false;
     }
 
     RID rid;
     if (!primary_index.search(key, rid)) {
         return false;
+    }
+
+    const int primary_key_index = schema.get_primary_key_index();
+    int new_key = key;
+    if (primary_key_index >= 0 && primary_key_index < static_cast<int>(new_fields.size())) {
+        Field new_primary_key = new_fields[primary_key_index];
+        if (new_primary_key.get_is_null() ||
+            new_primary_key.get_field_type() != FieldType::TYPE_INT) return false;
+        new_key = new_primary_key.get_value_int();
+        RID duplicate_rid;
+        if (new_key != key && primary_index.search(new_key, duplicate_rid)) return false;
     }
 
     Page* page = buffer_pool->fetch_page(rid.page_id);
@@ -232,9 +258,9 @@ bool Table::update_record(int key, const vector<Field>& new_fields) {
         return false;
     }
 
-    if (new_slot != rid.slot_num) {
+    if (new_key != key || new_slot != rid.slot_num) {
         primary_index.remove(key);
-        primary_index.insert(key, RID{rid.page_id, new_slot});
+        primary_index.insert(new_key, RID{rid.page_id, new_slot});
     }
 
     statistics_valid = false;
@@ -401,7 +427,15 @@ string Table::schema_to_json() {
             << "\"height\":" << primary_index.get_height() << "}";
     }
     oss << "],";
-    oss << "\"foreign_keys\":[]";
+    oss << "\"foreign_keys\":[";
+    const vector<ForeignKeyDef> foreign_keys = schema.get_foreign_keys();
+    for (size_t i = 0; i < foreign_keys.size(); ++i) {
+        if (i) oss << ",";
+        oss << "{\"column\":\"" << foreign_keys[i].column_name
+            << "\",\"referenced_table\":\"" << foreign_keys[i].referenced_table
+            << "\",\"referenced_column\":\"" << foreign_keys[i].referenced_column << "\"}";
+    }
+    oss << "]";
     oss << "}";
     return oss.str();
 }
@@ -531,6 +565,12 @@ bool Table::flush_storage() {
 
 bool Table::replace_records_json(const string& records_json) {
     if (!disk_manager) return false;
+
+    struct RestoreGuard {
+        bool& flag;
+        explicit RestoreGuard(bool& value) : flag(value) { flag = true; }
+        ~RestoreGuard() { flag = false; }
+    } restore_guard(restoring_records);
 
     buffer_pool.reset();
     if (!disk_manager->reset()) return false;

@@ -32,6 +32,8 @@ struct QueryResult {
     std::string json_data;   // JSON result for SELECTs
     int rows_affected{0};
     int rows_scanned{-1};
+    std::string query_table;
+    long long elapsed_us{-1};
     bool used_primary_index{false};
     std::string index_table;
     std::string index_column;

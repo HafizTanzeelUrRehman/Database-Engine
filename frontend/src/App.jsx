@@ -81,6 +81,8 @@ export default function App() {
     indexTableRef.current = indexTable;
     const [treeQuery, setTreeQuery] = useState(null);
     const [indexPrompt, setIndexPrompt] = useState(null);
+    const [performancePrompt, setPerformancePrompt] = useState(null);
+    const [queryPerformance, setQueryPerformance] = useState(null);
     const pendingIndexVisualizationRef = useRef(null);
     const [activeTab, setActiveTab] = useState("records");
     const [loading, setLoading] = useState(false);
@@ -501,6 +503,7 @@ export default function App() {
         const q = (sqlToRun !== undefined ? sqlToRun : sqlQuery).trim();
         if (!q) return;
         setIndexPrompt(null);
+        setPerformancePrompt(null);
 
         // Safe Mode guard: block destructive DELETE / DROP / TRUNCATE queries when enabled
         const strippedSql = q.replace(/\/\*[\s\S]*?\*\/|--.*$/gm, '').trim();
@@ -522,6 +525,12 @@ export default function App() {
             const data = await res.json();
             setSqlResult(data);
             if (data.success) {
+                if (/^\s*SELECT\b/i.test(strippedSql) && data.query_table && data.elapsed_us !== undefined) {
+                    setPerformancePrompt({
+                        table: data.query_table, query: q, method: data.access_method,
+                        elapsed: data.elapsed_us, scanned: data.rows_scanned, returned: data.rows_affected
+                    });
+                }
                 addLog(`SQL: ${data.message}`, "success");
                 setSqlHistory(prev => [q, ...prev.filter(item => item !== q)].slice(0, 15));
                 const upper = q.toUpperCase();
@@ -601,6 +610,14 @@ export default function App() {
         }
     };
 
+    const showQueryPerformance = () => {
+        if (!performancePrompt) return;
+        setQueryPerformance(performancePrompt);
+        setPerformancePrompt(null);
+        setIndexPrompt(null);
+        setActiveTab('benchmark');
+    };
+
     // Quick query trigger from Sidepane tree
     const handleQuickQuery = (sql) => {
         setSqlQuery(sql);
@@ -612,11 +629,16 @@ export default function App() {
     const handleSearch = async (e, table = selectedTable) => {
         e.preventDefault();
         if (!searchKey || !table) return;
+        setPerformancePrompt(null);
         setTreeQuery({ type: "point", key: Number(searchKey), startedAt: Date.now() });
         fetchTreeData(table, { key: searchKey });
         try {
             const res = await authFetch(`${API_BASE}/tables/${table}/records/${searchKey}`);
             const data = await res.json();
+            if (data.elapsed_us !== undefined) setPerformancePrompt({
+                table, query: `Point lookup: ${searchKey}`, method: 'B+ Tree', elapsed: data.elapsed_us,
+                scanned: res.ok ? 1 : 0, returned: res.ok ? 1 : 0
+            });
             if (res.ok) {
                 setSearchResult(data.record);
                 setTreeQuery(current => current?.type === "point" ? { ...current, found: true } : current);
@@ -635,6 +657,7 @@ export default function App() {
     const handleRangeSearch = async (e, table = selectedTable) => {
         e.preventDefault();
         if (!table) return;
+        setPerformancePrompt(null);
         setTreeQuery({ type: "range", low: rangeLow === "" ? 0 : Number(rangeLow), high: rangeHigh === "" ? 1000000 : Number(rangeHigh), startedAt: Date.now() });
         fetchTreeData(table, { range: {
             low: rangeLow === "" ? 0 : rangeLow,
@@ -648,6 +671,11 @@ export default function App() {
             const res = await authFetch(`${API_BASE}/tables/${table}/range?${q.toString()}`);
             const data = await res.json();
             if (res.ok) {
+                if (data.elapsed_us !== undefined) setPerformancePrompt({
+                    table, query: `Range lookup: ${rangeLow || 0} to ${rangeHigh || 1000000}`,
+                    method: 'B+ Tree', elapsed: data.elapsed_us, scanned: data.rows_scanned,
+                    returned: data.count
+                });
                 setRangeResults(data.records || []);
                 setTreeQuery(current => current?.type === "range" ? { ...current, count: data.count ?? (data.records || []).length, truncated: data.truncated } : current);
                 addLog(`Range query on '${table}' matched ${data.count ?? data.records.length} records.`, "success");
@@ -912,6 +940,7 @@ export default function App() {
                     {/* TAB: Benchmark & Analytics */}
                     {activeTab === "benchmark" && (
                         <BenchmarkAnalytics
+                            queryPerformance={queryPerformance}
                             benchmarkData={benchmarkData}
                             benchmarkLoading={benchmarkLoading}
                             benchmarkMessage={benchmarkMessage}
@@ -928,12 +957,31 @@ export default function App() {
                 </main>
             </div>
 
+            {(indexPrompt || performancePrompt) && <div className="fixed bottom-5 right-5 z-[120] flex flex-col gap-3 items-end">
+            {performancePrompt && (
+                <aside role="dialog" aria-live="polite" aria-label="View query performance"
+                    className="w-[min(390px,calc(100vw-2.5rem))] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl shadow-slate-900/15">
+                    <div className="flex items-start gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+                            <i className="fa-solid fa-gauge-high" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                            <h3 className="text-sm font-extrabold text-slate-800">View query performance?</h3>
+                            <p className="mt-1 text-xs leading-5 text-slate-600">Show the statistics collected for this query on {performancePrompt.table}. No query will be rerun.</p>
+                            <div className="mt-3 flex justify-end gap-2">
+                                <button type="button" onClick={() => setPerformancePrompt(null)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600">Not now</button>
+                                <button type="button" onClick={showQueryPerformance} className="rounded-lg bg-slate-800 px-3 py-2 text-xs font-bold text-white">View stats</button>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            )}
             {indexPrompt && (
                 <aside
                     role="dialog"
                     aria-live="polite"
                     aria-label="Visualize B+ Tree operation"
-                    className="fixed bottom-5 right-5 z-[120] w-[min(390px,calc(100vw-2.5rem))] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl shadow-slate-900/15"
+                    className="w-[min(390px,calc(100vw-2.5rem))] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl shadow-slate-900/15"
                 >
                     <div className="flex items-start gap-3">
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
@@ -972,6 +1020,7 @@ export default function App() {
                     </div>
                 </aside>
             )}
+            </div>}
 
             {/* New Table Modal */}
             <NewTableModal

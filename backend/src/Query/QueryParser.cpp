@@ -22,7 +22,8 @@ mutex plan_cache_mutex;
 unordered_map<string, OptimizerPlan> query_plan_cache;
 
 OptimizerPlan choose_access_plan(Table* table, const WhereClause& where, int where_column_index) {
-    const TableStatistics& stats = table->get_statistics();
+    TableStatistics stats;
+    stats.row_count = static_cast<size_t>(table->get_record_count());
     OptimizerPlan plan;
     plan.estimated_rows = static_cast<double>(stats.row_count);
     int primary_key_index = table->get_schema().get_primary_key_index();
@@ -31,6 +32,16 @@ OptimizerPlan choose_access_plan(Table* table, const WhereClause& where, int whe
         primary_key_index >= static_cast<int>(columns.size()) ||
         where_column_index != primary_key_index ||
         columns[primary_key_index].type != FieldType::TYPE_INT) return plan;
+
+    stats.columns.resize(columns.size());
+    int minimum = 0, maximum = 0;
+    if (table->get_index().key_bounds(minimum, maximum)) {
+        auto& key = stats.columns[primary_key_index];
+        key.minimum = minimum;
+        key.maximum = maximum;
+        key.distinct_values = stats.row_count;
+        key.has_numeric_values = true;
+    }
 
     const ColumnStatistics& key_stats = stats.columns[primary_key_index];
     string cache_key = table->get_schema().get_table_name() + "|" +
@@ -64,7 +75,7 @@ OptimizerPlan choose_access_plan(Table* table, const WhereClause& where, int whe
             ? 0.0 : stats.row_count * min(1.0, (high - low + 1.0) / span);
         plan.use_primary_index = true;
     }
-    plan.use_primary_index = plan.use_primary_index && plan.estimated_rows <= stats.row_count * 0.6;
+    plan.use_primary_index = plan.use_primary_index && (where.op == "=" || plan.estimated_rows <= stats.row_count * 0.6);
 
     {
         lock_guard<mutex> lock(plan_cache_mutex);
@@ -324,8 +335,31 @@ QueryResult QueryParser::exec_create_table(const string& sql) {
     if (!current.empty()) col_defs.push_back(trim(current));
 
     vector<ColumnDef> columns;
+    vector<ForeignKeyDef> foreign_keys;
     for (auto& def : col_defs) {
         vector<string> parts = split_tokens(def);
+        for (const string& part : parts) {
+            if (to_upper(part) == "ON")
+                return {false, "Only RESTRICT behavior is supported for foreign keys; ON DELETE/UPDATE actions are not supported yet.", "", 0};
+        }
+        size_t constraint_offset = 0;
+        if (parts.size() >= 2 && to_upper(parts[0]) == "CONSTRAINT") constraint_offset = 2;
+        if (parts.size() > constraint_offset && to_upper(parts[constraint_offset]) == "FOREIGN") {
+            size_t i = constraint_offset + 1;
+            if (i >= parts.size() || to_upper(parts[i++]) != "KEY" || i >= parts.size() || parts[i++] != "(" ||
+                i >= parts.size()) return {false, "Invalid FOREIGN KEY constraint syntax.", "", 0};
+            string local_col = parts[i++];
+            if (i >= parts.size() || parts[i++] != ")" || i >= parts.size() || to_upper(parts[i++]) != "REFERENCES" ||
+                i >= parts.size()) return {false, "Expected REFERENCES table(column) in FOREIGN KEY constraint.", "", 0};
+            string ref_table = parts[i++];
+            if (i >= parts.size() || parts[i++] != "(" || i >= parts.size())
+                return {false, "Expected referenced column in FOREIGN KEY constraint.", "", 0};
+            string ref_column = parts[i++];
+            if (i >= parts.size() || parts[i] != ")")
+                return {false, "Expected ')' after referenced column.", "", 0};
+            foreign_keys.push_back({local_col, ref_table, ref_column});
+            continue;
+        }
         if (parts.size() < 2) {
             return {false, "Syntax error in column definition: '" + def + "'", "", 0};
         }
@@ -344,6 +378,7 @@ QueryResult QueryParser::exec_create_table(const string& sql) {
 
         bool is_pk = false;
         bool is_nullable = true;
+        string inline_ref_table, inline_ref_column;
         // Check remaining parts for PRIMARY KEY, NOT NULL
         for (size_t i = 2; i < parts.size(); i++) {
             string up = to_upper(parts[i]);
@@ -358,10 +393,15 @@ QueryResult QueryParser::exec_create_table(const string& sql) {
                     is_nullable = false;
                     i++;
                 }
+            } else if (up == "REFERENCES" && i + 4 < parts.size() && parts[i + 2] == "(" && parts[i + 4] == ")") {
+                inline_ref_table = parts[i + 1];
+                inline_ref_column = parts[i + 3];
+                i += 4;
             }
         }
 
         columns.push_back({col_name, ftype, is_pk, is_nullable});
+        if (!inline_ref_table.empty()) foreign_keys.push_back({col_name, inline_ref_table, inline_ref_column});
     }
 
     if (columns.empty()) {
@@ -377,7 +417,27 @@ QueryResult QueryParser::exec_create_table(const string& sql) {
         return {false, "Table must have at least one PRIMARY KEY column (INT type)", "", 0};
     }
 
-    if (catalog->create_table(table_name, columns)) {
+    for (const ForeignKeyDef& fk : foreign_keys) {
+        auto local = find_if(columns.begin(), columns.end(), [&](const ColumnDef& col) { return to_upper(col.name) == to_upper(fk.column_name); });
+        Table* parent = catalog->get_table(fk.referenced_table);
+        if (local == columns.end()) return {false, "Foreign key column '" + fk.column_name + "' does not exist.", "", 0};
+        ColumnDef target;
+        if (to_upper(fk.referenced_table) == to_upper(table_name)) {
+            auto local_target = find_if(columns.begin(), columns.end(), [&](const ColumnDef& col) { return to_upper(col.name) == to_upper(fk.referenced_column); });
+            if (local_target == columns.end()) return {false, "Referenced column '" + fk.referenced_column + "' does not exist in '" + table_name + "'.", "", 0};
+            target = *local_target;
+        } else {
+            if (!parent) return {false, "Referenced table '" + fk.referenced_table + "' does not exist.", "", 0};
+            int target_idx = parent->get_schema().get_column_index(fk.referenced_column);
+            if (target_idx < 0) return {false, "Referenced column '" + fk.referenced_column + "' does not exist in '" + fk.referenced_table + "'.", "", 0};
+            target = parent->get_schema().get_column(target_idx);
+        }
+        if (!target.is_primary_key) return {false, "Foreign keys must reference a PRIMARY KEY column.", "", 0};
+        if (target.type != FieldType::TYPE_INT) return {false, "Foreign keys currently support INT primary keys only.", "", 0};
+        if (local->type != target.type) return {false, "Foreign key column and referenced primary key must have the same type.", "", 0};
+    }
+
+    if (catalog->create_table(table_name, columns, foreign_keys)) {
         return {true, "Table '" + table_name + "' created successfully with " + to_string(columns.size()) + " columns.", "", 0};
     }
     return {false, "Failed to create table '" + table_name + "'. It may already exist.", "", 0};
@@ -398,6 +458,16 @@ QueryResult QueryParser::exec_drop_table(const string& sql) {
     }
     if (!catalog->get_table(table_name)) {
         return {false, "Table '" + table_name + "' not found.", "", 0};
+    }
+    for (const string& candidate_name : catalog->list_tables()) {
+        if (to_upper(candidate_name) == to_upper(table_name)) continue;
+        Table* candidate = catalog->get_table(candidate_name);
+        if (!candidate) continue;
+        for (const ForeignKeyDef& fk : candidate->get_schema().get_foreign_keys()) {
+            if (to_upper(fk.referenced_table) == to_upper(table_name)) {
+                return {false, "Cannot drop table '" + table_name + "': table '" + candidate_name + "' has a foreign key that references it.", "", 0};
+            }
+        }
     }
     if (transaction_manager && db_manager &&
         !transaction_manager->record_table_drop(db_manager->get_active_schema(), table_name)) {
@@ -487,6 +557,7 @@ QueryResult QueryParser::exec_insert(const string& sql) {
     // Parse value list(s): (v1, v2, v3) or (v1, v2), (v3, v4)
     int total_inserted = 0;
     vector<int> inserted_index_keys;
+    vector<vector<Field>> pending_rows;
     int primary_key_index = tbl->get_schema().get_primary_key_index();
     size_t pos = 0;
     while (pos < rest.size()) {
@@ -588,13 +659,22 @@ QueryResult QueryParser::exec_insert(const string& sql) {
             }
         }
 
+        pending_rows.push_back(std::move(fields));
+    }
+
+    for (vector<Field>& fields : pending_rows) {
+        string fk_error;
+        if (!catalog->validate_record(table_name, fields, fk_error)) return {false, fk_error, "", 0};
+    }
+    for (vector<Field>& fields : pending_rows) {
         int inserted_key = 0;
         bool has_indexed_key = primary_key_index >= 0 &&
                                primary_key_index < static_cast<int>(fields.size()) &&
                                fields[primary_key_index].get_field_type() == FieldType::TYPE_INT &&
                                !fields[primary_key_index].get_is_null();
         if (has_indexed_key) inserted_key = fields[primary_key_index].get_value_int();
-        if (tbl->insert_record(fields)) {
+        string insert_error;
+        if (catalog->insert_record(table_name, fields, insert_error)) {
             total_inserted++;
             if (has_indexed_key) inserted_index_keys.push_back(inserted_key);
         }
@@ -732,7 +812,7 @@ QueryResult QueryParser::exec_explain(const string& sql) {
         }
     }
     OptimizerPlan plan = choose_access_plan(table, where, where_column_index);
-    size_t table_rows = table->get_statistics().row_count;
+    size_t table_rows = static_cast<size_t>(table->get_record_count());
 
     string access = plan.use_primary_index ? "B+ tree range scan" : "table scan";
     ostringstream json;
@@ -879,9 +959,7 @@ QueryResult QueryParser::exec_select(const string& sql) {
         low_key = stoi(wc.value);
         high_key = low_key;
     } else if (use_primary_index && primary_key_index >= 0) {
-        const ColumnStatistics& key_stats = tbl->get_statistics().columns[primary_key_index];
-        low_key = static_cast<int>(max<double>(numeric_limits<int>::min(), key_stats.minimum));
-        high_key = static_cast<int>(min<double>(numeric_limits<int>::max(), key_stats.maximum));
+        tbl->get_index().key_bounds(low_key, high_key);
         int first = stoi(wc.value);
         if (wc.op == "BETWEEN") {
             low_key = max(low_key, first);
@@ -897,6 +975,7 @@ QueryResult QueryParser::exec_select(const string& sql) {
     }
 
     auto attach_index_metadata = [&](QueryResult result) {
+        result.query_table = table_name;
         if (use_primary_index && primary_key_index >= 0 && primary_key_index < static_cast<int>(cols.size())) {
             result.used_primary_index = true;
             result.index_table = table_name;
@@ -1199,8 +1278,11 @@ QueryResult QueryParser::exec_update(const string& sql) {
         }
 
         int pk = (pk_idx >= 0) ? old_fields[pk_idx].get_value_int() : 0;
-        if (tbl->update_record(pk, new_fields)) {
+        string update_error;
+        if (catalog->update_record(table_name, pk, new_fields, update_error)) {
             updated++;
+        } else if (update_error.find("Foreign key") != string::npos || update_error.find("referenced key") != string::npos) {
+            return {false, update_error, "", updated};
         }
     }
 
@@ -1268,7 +1350,9 @@ QueryResult QueryParser::exec_delete(const string& sql) {
     }
 
     for (int k : keys_to_del) {
-        if (tbl->delete_record(k)) deleted++;
+        string delete_error;
+        if (catalog->delete_record(table_name, k, delete_error)) deleted++;
+        else if (delete_error.find("referenced row") != string::npos) return {false, delete_error, "", deleted};
     }
 
     return {true, to_string(deleted) + " row(s) deleted from '" + table_name + "'.", "", deleted};
@@ -1362,6 +1446,7 @@ string QueryParser::result_to_json(const QueryResult& res) {
     if (res.rows_scanned >= 0) {
         oss << ",\"rows_scanned\":" << res.rows_scanned;
     }
+    if (res.elapsed_us >= 0) oss << ",\"elapsed_us\":" << res.elapsed_us;
     if (!res.json_data.empty()) {
         oss << ",\"data\":" << res.json_data;
     }
@@ -1377,6 +1462,11 @@ string QueryParser::result_to_json(const QueryResult& res) {
         }
         oss << "\"";
     };
+    if (res.success && !res.query_table.empty()) {
+        oss << ",\"query_table\":";
+        write_json_string(res.query_table);
+        oss << ",\"access_method\":\"" << (res.used_primary_index ? "B+ Tree" : "Table scan") << "\"";
+    }
     if (res.success && res.used_primary_index) {
         oss << ",\"used_primary_index\":true,\"index_table\":";
         write_json_string(res.index_table);

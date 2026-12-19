@@ -79,6 +79,7 @@ public:
 
     void insert(int key, RID rid);
     bool search(int key, RID& result);
+    bool key_bounds(int& minimum, int& maximum) const;
     bool remove(int key);
     std::vector<RID> range_search(int low, int high);
     std::vector<RID> range_search(int low, int high, std::size_t limit, std::size_t& total_count);

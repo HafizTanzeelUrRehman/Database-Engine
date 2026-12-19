@@ -899,7 +899,41 @@ HttpResponse HttpServer::handle_create_table(const HttpRequest& req) {
         return res;
     }
 
-    if (target_cat->create_table(table_name, columns)) {
+    vector<ForeignKeyDef> foreign_keys;
+    size_t fk_pos = body.find("\"foreign_keys\"");
+    if (fk_pos != string::npos) {
+        size_t array_start = body.find('[', fk_pos);
+        size_t array_end = array_start == string::npos ? string::npos : body.find(']', array_start);
+        if (array_start != string::npos && array_end != string::npos) {
+            auto read_json_string = [](const string& object, const string& key) -> string {
+                size_t pos = object.find("\"" + key + "\"");
+                if (pos == string::npos) return "";
+                size_t start = object.find('"', pos + key.size() + 2);
+                if (start == string::npos) return "";
+                size_t end = object.find('"', start + 1);
+                return end == string::npos ? "" : object.substr(start + 1, end - start - 1);
+            };
+            size_t pos = array_start;
+            while ((pos = body.find('{', pos)) != string::npos && pos < array_end) {
+                size_t end = body.find('}', pos);
+                if (end == string::npos || end > array_end) break;
+                string object = body.substr(pos, end - pos + 1);
+                string column = read_json_string(object, "column");
+                if (column.empty()) column = read_json_string(object, "column_name");
+                string referenced_table = read_json_string(object, "referenced_table");
+                string referenced_column = read_json_string(object, "referenced_column");
+                if (column.empty() || referenced_table.empty() || referenced_column.empty()) {
+                    res.status_code = 400;
+                    res.body = "{\"error\":\"Each foreign key needs column, referenced_table, and referenced_column\"}";
+                    return res;
+                }
+                foreign_keys.push_back({column, referenced_table, referenced_column});
+                pos = end + 1;
+            }
+        }
+    }
+
+    if (target_cat->create_table(table_name, columns, foreign_keys)) {
         res.body = "{\"status\":\"success\",\"message\":\"Table created successfully\",\"table\":\"" + table_name + "\"}";
     } else {
         res.status_code = 400;
@@ -984,7 +1018,10 @@ HttpResponse HttpServer::handle_get_record_by_key(const string& table_name, int 
     }
 
     Tuple found({});
-    if (t->search_by_key(key, found)) {
+    const auto search_start = chrono::steady_clock::now();
+    const bool found_record = t->search_by_key(key, found);
+    const auto elapsed_us = chrono::duration_cast<chrono::microseconds>(chrono::steady_clock::now() - search_start).count();
+    if (found_record) {
         vector<Field> fields = found.get_tuple_fields();
         vector<ColumnDef> cols = t->get_schema().get_columns();
         ostringstream oss;
@@ -998,11 +1035,11 @@ HttpResponse HttpServer::handle_get_record_by_key(const string& table_name, int 
             else if (fields[c].get_field_type() == FieldType::TYPE_BOOL) oss << (fields[c].get_value_bool() ? "true" : "false");
             else oss << "\"" << fields[c].get_value_string() << "\"";
         }
-        oss << "}}";
+        oss << "},\"elapsed_us\":" << elapsed_us << "}";
         res.body = oss.str();
     } else {
         res.status_code = 404;
-        res.body = "{\"error\":\"Record with key " + to_string(key) + " not found\"}";
+        res.body = "{\"error\":\"Record with key " + to_string(key) + " not found\",\"elapsed_us\":" + to_string(elapsed_us) + "}";
     }
     return res;
 }
@@ -1057,8 +1094,10 @@ HttpResponse HttpServer::handle_range_search(const string& table_name, int low, 
         return res;
     }
 
+    const auto search_start = chrono::steady_clock::now();
     size_t total_count = 0;
     vector<Tuple> matches = limit ? t->range_search(low, high, limit, total_count) : t->range_search(low, high);
+    const auto elapsed_us = chrono::duration_cast<chrono::microseconds>(chrono::steady_clock::now() - search_start).count();
     if (!limit) total_count = matches.size();
     vector<ColumnDef> cols = t->get_schema().get_columns();
 
@@ -1079,7 +1118,7 @@ HttpResponse HttpServer::handle_range_search(const string& table_name, int low, 
         }
         oss << "}";
     }
-    oss << "]}";
+    oss << "],\"elapsed_us\":" << elapsed_us << ",\"rows_scanned\":" << matches.size() << "}";
     res.body = oss.str();
     return res;
 }
@@ -1327,7 +1366,11 @@ HttpResponse HttpServer::handle_query(const HttpRequest& req) {
 
     Catalog* request_catalog = db_manager ? db_manager->get_active_catalog() : catalog.load();
     QueryParser parser(request_catalog, db_manager, transaction_manager.get());
+    const auto query_start = chrono::steady_clock::now();
     QueryResult qr = parser.execute(sql, extract_token(req));
+    if (qr.success && !qr.query_table.empty()) {
+        qr.elapsed_us = chrono::duration_cast<chrono::microseconds>(chrono::steady_clock::now() - query_start).count();
+    }
     res.status_code = qr.success ? 200 : 400;
     res.body = parser.result_to_json(qr);
     return res;
