@@ -92,6 +92,13 @@ export default function App() {
     const [activeTab, setActiveTab] = useState("records");
     const [loading, setLoading] = useState(false);
     const [logs, setLogs] = useState([]);
+    const [appearance, setAppearance] = useState(() =>
+        localStorage.getItem('db_appearance') === 'classic' ? 'classic' : 'studio'
+    );
+    React.useLayoutEffect(() => {
+        document.documentElement.dataset.appearance = appearance;
+        localStorage.setItem('db_appearance', appearance);
+    }, [appearance]);
     const [safeMode, setSafeMode] = useState(() => localStorage.getItem('db_safe_mode') !== 'false');
     const [editorTheme, setEditorTheme] = useState(() => {
         try { return localStorage.getItem('sql-editor-theme') === 'light' ? 'light' : 'dark'; }
@@ -1000,6 +1007,8 @@ export default function App() {
                     onOpenUsersModal={() => setShowUsersModal(true)}
                     safeMode={safeMode}
                     onToggleSafeMode={toggleSafeMode}
+                    appearance={appearance}
+                    setAppearance={setAppearance}
                     editorTheme={editorTheme}
                     onToggleEditorTheme={toggleEditorTheme}
                     walEnabled={walEnabled}

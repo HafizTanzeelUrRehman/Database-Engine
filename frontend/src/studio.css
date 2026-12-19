@@ -1,0 +1,130 @@
+/* Classic inherits the original theme without any overrides. */
+:root[data-appearance="studio"] {
+  --ink: #27242e;
+  --line: #e4e2e7;
+  --accent: #704080;
+  --tint: #f3edf7;
+  --text-secondary: #625e69;
+  --sidepane-bg: #f8f8f9;
+  --sidepane-header-bg: var(--sidepane-bg);
+  --sidepane-border: var(--line);
+  --sidepane-text: var(--ink);
+  --sidepane-text-muted: var(--text-secondary);
+  --sidepane-input-bg: white;
+  --sidepane-hover-bg: #efedf1;
+  --sidepane-active-item-bg: #553563;
+  --sidepane-subtree-bg: transparent;
+  --sidepane-subtree-border: #ccc3d1;
+  --sidepane-status-bg: var(--sidepane-bg);
+  --sidepane-status-border: var(--line);
+  --sidepane-status-text: var(--ink);
+  --btn-primary-bg: var(--accent);
+  --btn-primary-hover: #542c63;
+  --navbar-border: var(--line);
+  --navbar-text: var(--ink);
+  --navbar-accent-icon: var(--accent);
+  --table-border: var(--line);
+  --table-header-bg: #f7f7f8;
+  --table-text: var(--ink);
+  --table-row-hover: #f8f5fa;
+  --table-accent: var(--accent);
+  --navbar-badge-bg: var(--tint);
+  --table-pk-badge-bg: var(--tint);
+  --modal-chip-bg: var(--tint);
+  --navbar-badge-text: var(--accent);
+  --table-pk-badge-text: var(--accent);
+  --modal-chip-text: var(--accent);
+  --navbar-badge-border: #ded3e4;
+  --table-pk-badge-border: #ded3e4;
+  --modal-chip-border: #ded3e4;
+  --crud-border: var(--line);
+  --crud-input-border: #d5d2d9;
+  --crud-input-focus: var(--accent);
+  --crud-accent: var(--accent);
+  --modal-border: var(--line);
+  --modal-input-border: #d5d2d9;
+  --modal-input-focus: var(--accent);
+  --benchmark-border: var(--line);
+  --benchmark-accent: var(--accent);
+  --benchmark-bar-fill: var(--accent);
+  --benchmark-badge-bg: var(--tint);
+  --tree-internal-bg: var(--accent);
+  --sql-editor-focus-border: #9874a7;
+  --sql-shortcut-badge-bg: var(--accent);
+}
+
+[data-appearance="studio"] .sidepane-root {
+  width: clamp(16rem, 21vw, 19rem);
+  box-shadow: none;
+}
+[data-appearance="studio"] .sidepane-item-active {
+  box-shadow: none;
+  border-radius: 7px;
+}
+[data-appearance="studio"] .workspace-tabs {
+  padding-block: 0;
+  border-top: 0;
+  gap: 6px;
+}
+[data-appearance="studio"] .workspace-tabs button {
+  padding: 12px 14px;
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+[data-appearance="studio"] .workspace-tabs .nav-tab-active {
+  background: white;
+  color: var(--accent);
+  box-shadow: inset 0 -3px var(--accent);
+}
+[data-appearance="studio"] .app-page-content {
+  padding: clamp(16px, 2vw, 30px);
+  max-width: 100rem;
+}
+[data-appearance="studio"] .app-page-content .bg-white.border-table-border {
+  border-color: var(--line);
+  border-radius: 10px;
+  box-shadow: 0 1px 3px #27242e09;
+}
+[data-appearance="studio"] .app-page-content table {
+  font-variant-numeric: tabular-nums;
+}
+[data-appearance="studio"] .app-page-content :is(th, td) {
+  padding-block: 9px;
+  border-color: var(--line);
+}
+[data-appearance="studio"] .app-page-content th {
+  color: #494451;
+  letter-spacing: .025em;
+}
+[data-appearance="studio"] :is(.quick-chip, .type-tag, .btn-chip) {
+  color: #504b57;
+  background: #fafafb;
+  border-color: #dcd9e0;
+  border-radius: 5px;
+}
+[data-appearance="studio"] :is(.quick-chip, .btn-chip):hover {
+  background: var(--tint);
+  color: var(--accent);
+}
+[data-appearance="studio"] .btn-primary {
+  border-radius: 7px;
+  box-shadow: none;
+  transform: none;
+}
+[data-appearance="studio"] .btn-primary:disabled {
+  background: #e9e5ec;
+  color: #615669;
+}
+[data-appearance="studio"] .login-card {
+  border-radius: 14px;
+  border-color: var(--line);
+  box-shadow: 0 10px 36px #27242e0d;
+}
+[data-appearance="studio"] .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #bcb7c2;
+}
+[data-appearance="studio"] :is(button, a, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

@@ -19,6 +19,8 @@ export default function Navbar({
     onOpenUsersModal,
     safeMode,
     onToggleSafeMode,
+    appearance,
+    setAppearance,
     editorTheme,
     onToggleEditorTheme,
     walEnabled,
@@ -85,6 +87,14 @@ export default function Navbar({
                                 <div role="dialog" aria-label="Settings" className="absolute right-0 top-full mt-1.5 z-40 bg-white border border-table-border rounded-xl shadow-lg p-4 w-72">
                                     <h2 className="text-sm font-extrabold text-table-text mb-3">Settings</h2>
                                     <div className="space-y-3">
+                                        <label className="flex items-center justify-between text-sm font-semibold">
+                                            Appearance
+                                            <select value={appearance} onChange={e => setAppearance(e.target.value)}
+                                                className="rounded-md border border-navbar-border bg-white px-2 py-1 text-sm">
+                                                <option value="studio">Studio</option>
+                                                <option value="classic">Classic</option>
+                                            </select>
+                                        </label>
                                         <div className="flex items-center justify-between gap-3">
                                             <div>
                                                 <div className="text-xs font-bold text-table-text">Safe Mode</div>
@@ -166,7 +176,7 @@ export default function Navbar({
             </div>
 
             {/* Bottom Row: Tab Bar */}
-            <div className="px-6 py-2 flex items-center gap-1 border-t border-navbar-border bg-white overflow-x-auto">
+            <div className="workspace-tabs px-6 py-2 flex items-center gap-1 border-t border-navbar-border bg-white overflow-x-auto">
                 {TABS.map(tab => (
                     <button
                         key={tab.id}
