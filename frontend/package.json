@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "start:app": "npm run build && cmake -S ../backend -B ../build/app -G \"MinGW Makefiles\" \"-DCMAKE_EXE_LINKER_FLAGS=-static -static-libgcc -static-libstdc++\" -DDBENGINE_SYNC_ROOT_SERVER=OFF && cmake --build ../build/app --target server -j 4 && cd .. && build\\app\\server.exe 8080",
     "build": "vite build",
     "preview": "vite preview"
   },

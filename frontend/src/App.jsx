@@ -1093,6 +1093,13 @@ export default function App() {
                     {/* TAB: Benchmark & Analytics */}
                     {activeTab === "benchmark" && (
                         <BenchmarkAnalytics
+                            key={selectedTable}
+                            loadBufferPool={async () => {
+                                const response = await authFetch(`${API_BASE}/tables/${encodeURIComponent(selectedTable)}/buffer-pool`);
+                                const data = await safeParseJson(response);
+                                if (!response.ok) throw new Error(data?.error || `HTTP ${response.status}`);
+                                return data;
+                            }}
                             queryPerformance={queryPerformance}
                             benchmarkData={benchmarkData}
                             benchmarkLoading={benchmarkLoading}

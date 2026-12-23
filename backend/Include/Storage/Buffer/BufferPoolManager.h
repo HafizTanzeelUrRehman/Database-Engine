@@ -19,7 +19,7 @@ private:
     std::unordered_map<int, int> page_table; // page_id -> frame_id
     std::list<int> free_list;                // available frame_ids
     LRUReplacer replacer;
-    std::mutex mutex;
+    mutable std::mutex mutex;
 
     // Cache metrics
     size_t hit_count{0};
@@ -28,6 +28,21 @@ private:
     bool find_available_frame(int* frame_id);
 
 public:
+    struct FrameSnapshot {
+        int frame_id;
+        int page_id;
+        int pin_count;
+        bool dirty;
+        bool occupied;
+    };
+    struct Snapshot {
+        size_t pool_size;
+        size_t cached_pages;
+        size_t hits;
+        size_t misses;
+        double hit_rate_pct;
+        std::vector<FrameSnapshot> frames;
+    };
     BufferPoolManager(size_t pool_size, DiskManager* disk_manager);
     ~BufferPoolManager();
 
@@ -48,5 +63,6 @@ public:
     }
     size_t get_pool_size() const { return pool_size; }
     size_t get_cached_pages_count() const { return page_table.size(); }
+    Snapshot get_snapshot() const;
     void reset_metrics() { hit_count = 0; miss_count = 0; }
 };

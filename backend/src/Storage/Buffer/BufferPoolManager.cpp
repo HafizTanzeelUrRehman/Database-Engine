@@ -2,6 +2,28 @@
 #include <iostream>
 #include <cstring>
 
+BufferPoolManager::Snapshot BufferPoolManager::get_snapshot() const {
+    std::lock_guard<std::mutex> lock(mutex);
+    Snapshot snapshot{pool_size, page_table.size(), hit_count, miss_count, 0.0, {}};
+    const size_t total = hit_count + miss_count;
+    snapshot.hit_rate_pct = total ? (static_cast<double>(hit_count) / total) * 100.0 : 0.0;
+    snapshot.frames.reserve(pool_size);
+    for (size_t frame = 0; frame < pool_size; ++frame) {
+        int page_id = -1;
+        bool occupied = false;
+        for (const auto& entry : page_table) {
+            if (entry.second == static_cast<int>(frame)) {
+                page_id = entry.first;
+                occupied = true;
+                break;
+            }
+        }
+        snapshot.frames.push_back({static_cast<int>(frame), page_id,
+            occupied ? pin_counts[frame] : 0, occupied && is_dirty[frame], occupied});
+    }
+    return snapshot;
+}
+
 BufferPoolManager::BufferPoolManager(size_t pool_sz, DiskManager* dm)
     : pool_size(pool_sz), disk_manager(dm), replacer(pool_sz) {
     pages = new Page[pool_size];
