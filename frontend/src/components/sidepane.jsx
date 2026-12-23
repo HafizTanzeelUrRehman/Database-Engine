@@ -267,7 +267,7 @@ export default function Sidepane({
                                                                     ) : (
                                                                         <i className="fa-regular fa-file-lines text-[10px] opacity-60"></i>
                                                                     )}
-                                                                    <span className={col.is_primary_key ? "text-[#653052] font-black truncate" : "font-medium truncate"}>
+                                                                    <span className={col.is_primary_key ? "text-[color:var(--accent,#653052)] font-black truncate" : "font-medium truncate"}>
                                                                         {col.name}
                                                                     </span>
                                                                 </div>
@@ -361,7 +361,7 @@ export default function Sidepane({
                 <div className="sidepane-status-card rounded-xl p-3 flex flex-col gap-2 shadow-xs">
                     <div className="flex items-center justify-between text-[11px]">
                         <span className="font-sans font-bold flex items-center gap-1.5 uppercase tracking-wider text-[10px]">
-                            <i className="fa-solid fa-circle-dot text-[#843E70] text-[8px]"></i>
+                            <i className="fa-solid fa-circle-dot text-[color:var(--accent,#843E70)] text-[8px]"></i>
                             <span>Current Database</span>
                         </span>
                     </div>

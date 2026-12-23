@@ -520,18 +520,28 @@ bool TransactionManager::recover(const std::string& path, DatabaseManager& datab
     std::ifstream input(path, std::ios::binary);
     if (!input) return true;
 
+    input.seekg(0, std::ios::end);
+    const std::streamoff log_end = input.tellg();
+    input.seekg(0);
+    if (log_end < 0 || !input) return false;
+
+    // Track metadata only until commit, rollback and drop ordering is resolved.
+    struct RecoveryImage : TableSnapshot {
+        std::streamoff offset{};
+        uint64_t length{};
+    };
     struct RecoveryTransaction {
         bool committed{false};
         uint64_t first_change{std::numeric_limits<uint64_t>::max()};
         uint64_t commit_position{0};
-        std::unordered_map<std::string, TableSnapshot> before;
-        std::unordered_map<std::string, TableSnapshot> after;
+        std::unordered_map<std::string, RecoveryImage> before;
+        std::unordered_map<std::string, RecoveryImage> after;
     };
     struct RecoveryAction {
         uint64_t position;
         bool erase_table;
         std::string key;
-        TableSnapshot snapshot;
+        RecoveryImage snapshot;
     };
     std::unordered_map<uint64_t, RecoveryTransaction> transactions;
     std::vector<RecoveryAction> drop_actions;
@@ -551,7 +561,7 @@ bool TransactionManager::recover(const std::string& path, DatabaseManager& datab
             !read_value(input, schema_size) || !read_value(input, table_size) ||
             !read_value(input, column_count) || !read_value(input, json_size)) break;
         uint64_t payload_size = static_cast<uint64_t>(schema_size) + table_size + json_size;
-        if (payload_size > MAX_WAL_RECORD_BYTES || column_count > 10000) break;
+        if (json_size > MAX_WAL_RECORD_BYTES || payload_size > MAX_WAL_RECORD_BYTES || column_count > 10000) break;
 
         ++log_position;
         if (type == WAL_COMMIT) {
@@ -566,7 +576,7 @@ bool TransactionManager::recover(const std::string& path, DatabaseManager& datab
         }
         if (type != WAL_BEFORE && type != WAL_AFTER && type != WAL_DROP_TABLE) break;
 
-        TableSnapshot snapshot;
+        RecoveryImage snapshot;
         snapshot.schema_name.resize(schema_size);
         snapshot.table_name.resize(table_size);
         input.read(snapshot.schema_name.data(), schema_size);
@@ -585,9 +595,13 @@ bool TransactionManager::recover(const std::string& path, DatabaseManager& datab
                                         primary_key != 0, nullable != 0});
         }
         if (snapshot.columns.size() != column_count) break;
-        snapshot.records_json.resize(static_cast<size_t>(json_size));
-        input.read(snapshot.records_json.data(), static_cast<std::streamsize>(json_size));
-        if (!input.good()) break;
+        // Seeking past EOF can succeed. Never replay an incomplete trailing image.
+        snapshot.offset = input.tellg();
+        snapshot.length = json_size;
+        if (snapshot.offset < 0 || snapshot.offset > log_end ||
+            json_size > static_cast<uint64_t>(log_end - snapshot.offset)) break;
+        input.seekg(snapshot.offset + static_cast<std::streamoff>(json_size));
+        if (!input) return false;
 
         const std::string key = table_key(snapshot.schema_name, snapshot.table_name);
         if (type == WAL_DROP_TABLE) {
@@ -604,36 +618,39 @@ bool TransactionManager::recover(const std::string& path, DatabaseManager& datab
     std::vector<RecoveryAction> actions = std::move(drop_actions);
     for (auto& entry : transactions) {
         RecoveryTransaction& transaction = entry.second;
-        const auto& images = transaction.committed ? transaction.after : transaction.before;
+        auto& images = transaction.committed ? transaction.after : transaction.before;
         uint64_t action_position = transaction.committed
             ? transaction.commit_position : transaction.first_change;
         if (action_position == 0 || action_position == std::numeric_limits<uint64_t>::max()) continue;
-        for (const auto& image : images) {
-            actions.push_back({action_position, false, image.first, image.second});
+        for (auto& image : images) {
+            actions.push_back({action_position, false, image.first, std::move(image.second)});
         }
     }
     std::sort(actions.begin(), actions.end(), [](const RecoveryAction& left, const RecoveryAction& right) {
         return left.position < right.position;
     });
 
-    std::unordered_map<std::string, TableSnapshot> final_images;
-    for (const RecoveryAction& action : actions) {
+    std::unordered_map<std::string, RecoveryImage> final_images;
+    for (RecoveryAction& action : actions) {
         if (action.erase_table) final_images.erase(action.key);
-        else final_images[action.key] = action.snapshot;
+        else final_images[action.key] = std::move(action.snapshot);
     }
 
     for (auto& entry : final_images) {
-        TableSnapshot& snapshot = entry.second;
+        auto& snapshot = entry.second;
         if (!database.schema_exists(snapshot.schema_name)) continue;
         Catalog* catalog = database.get_catalog(snapshot.schema_name);
         if (!catalog) return false;
+        input.clear();
+        input.seekg(snapshot.offset);
+        std::string records(static_cast<size_t>(snapshot.length), '\0');
+        if (!input.read(records.data(), static_cast<std::streamsize>(snapshot.length))) return false;
         Table* table = catalog->get_table(snapshot.table_name);
         if (!table) {
             if (!catalog->create_table(snapshot.table_name, snapshot.columns)) return false;
             table = catalog->get_table(snapshot.table_name);
         }
-        snapshot.table = table;
-        if (!table || !TransactionManager(path).restore_snapshot(snapshot)) return false;
+        if (!table || !table->replace_records_json(records)) return false;
     }
     return true;
 }

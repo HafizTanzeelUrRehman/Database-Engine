@@ -50,12 +50,12 @@ export default function ImportExport({
                     <i className="fa-solid fa-file-import table-accent-text"></i>
                     Import JSON Records
                 </h3>
-                <p className="text-xs text-[#70616C] mb-4">
+                <p className="text-xs text-[color:var(--studio-muted,#70616C)] mb-4">
                     Choose a JSON file or paste an array of record objects matching the table columns.
                 </p>
-                {!selectedTable && <p className="text-xs text-[#70616C] mb-3">Select a table to import records.</p>}
+                {!selectedTable && <p className="text-xs text-[color:var(--studio-muted,#70616C)] mb-3">Select a table to import records.</p>}
                 <div className="flex flex-wrap items-center gap-2 mb-3">
-                    <label className="quick-chip relative rounded-lg px-3 py-2 text-xs font-bold cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-[#843E70]">
+                    <label className="quick-chip relative rounded-lg px-3 py-2 text-xs font-bold cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-[color:var(--accent,#843E70)]">
                         <i className="fa-solid fa-folder-open mr-2" aria-hidden="true"></i>
                         Choose JSON file
                         <input
@@ -87,7 +87,7 @@ export default function ImportExport({
                     onChange={(e) => { clearFile(); setImportStatus(null); setImportText(e.target.value); }}
                     disabled={!selectedTable || importing || !!importFile}
                     placeholder="Paste a JSON array of records matching this table’s columns."
-                    className="w-full bg-[#FCFAFB] border border-table-border input-theme-focus rounded-lg p-3 font-mono text-xs text-table-text outline-none resize-none flex-1"
+                    className="w-full bg-[color:var(--studio-surface,#FCFAFB)] border border-table-border input-theme-focus rounded-lg p-3 font-mono text-xs text-table-text outline-none resize-none flex-1"
                 ></textarea>
                 <button 
                     onClick={submitImport}
@@ -120,12 +120,12 @@ export default function ImportExport({
                         <i className="fa-solid fa-file-export text-emerald-600"></i>
                         Export JSON Data
                     </h3>
-                    <p className="text-xs text-[#70616C] mb-4">
+                    <p className="text-xs text-[color:var(--studio-muted,#70616C)] mb-4">
                         Download all persisted records from the binary slotted page store into a standard JSON file.
                     </p>
-                    <div className="p-4 bg-[#FCFAFB] border border-table-border rounded-lg font-mono text-xs space-y-2">
-                        <div><strong className="text-[#70616C]">Active Table:</strong> <span className="text-table-text font-bold">{selectedTable || 'None'}</span></div>
-                        <div><strong className="text-[#70616C]">Total Rows:</strong> <span className="table-accent-text font-bold">{records.length}</span></div>
+                    <div className="p-4 bg-[color:var(--studio-surface,#FCFAFB)] border border-table-border rounded-lg font-mono text-xs space-y-2">
+                        <div><strong className="text-[color:var(--studio-muted,#70616C)]">Active Table:</strong> <span className="text-table-text font-bold">{selectedTable || 'None'}</span></div>
+                        <div><strong className="text-[color:var(--studio-muted,#70616C)]">Total Rows:</strong> <span className="table-accent-text font-bold">{records.length}</span></div>
                     </div>
                 </div>
                 <button 

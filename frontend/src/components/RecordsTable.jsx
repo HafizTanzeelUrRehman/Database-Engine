@@ -40,14 +40,14 @@ export default function RecordsTable({
                 <button
                     type="button"
                     onClick={() => setShowSql(prev => !prev)}
-                    className="w-full px-5 py-3 flex items-center justify-between cursor-pointer hover:bg-[#FCFAFB] transition"
+                    className="w-full px-5 py-3 flex items-center justify-between cursor-pointer hover:bg-[color:var(--studio-surface,#FCFAFB)] transition"
                 >
                     <div className="flex items-center gap-2.5">
-                        <i className={`fa-solid fa-terminal text-xs ${showSql ? 'table-accent-text' : 'text-[#746570]'}`}></i>
+                        <i className={`fa-solid fa-terminal text-xs ${showSql ? 'table-accent-text' : 'text-[color:var(--studio-muted,#746570)]'}`}></i>
                         <span className="text-sm font-bold text-table-text">SQL editor</span>
                         <span className="text-[11px] text-secondary font-mono">Ctrl+Enter</span>
                     </div>
-                    <i className={`fa-solid ${showSql ? 'fa-chevron-up' : 'fa-chevron-down'} text-[10px] text-[#746570]`}></i>
+                    <i className={`fa-solid ${showSql ? 'fa-chevron-up' : 'fa-chevron-down'} text-[10px] text-[color:var(--studio-muted,#746570)]`}></i>
                 </button>
 
                 {showSql && (
@@ -110,7 +110,7 @@ export default function RecordsTable({
                                 <button
                                     type="button"
                                     onClick={() => { setSqlQuery(""); setSqlResult(null); }}
-                                    className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-[#70616C] text-xs font-bold rounded-lg transition cursor-pointer"
+                                    className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-[color:var(--studio-muted,#70616C)] text-xs font-bold rounded-lg transition cursor-pointer"
                                 >
                                     Clear
                                 </button>
@@ -156,7 +156,7 @@ export default function RecordsTable({
                                     </button>
                                 ))}
                                 {sqlHistory.length > 8 && (
-                                    <span className="text-[10px] text-[#746570] self-center">+{sqlHistory.length - 8} more</span>
+                                    <span className="text-[10px] text-[color:var(--studio-muted,#746570)] self-center">+{sqlHistory.length - 8} more</span>
                                 )}
                             </div>
                         )}
@@ -168,9 +168,9 @@ export default function RecordsTable({
                         onMouseDown={sqlResize.onMouseDown}
                         onDoubleClick={() => sqlResize.setHeight(160)}
                         title="Drag to resize query panel (double-click to reset)"
-                        className="h-2 w-full cursor-ns-resize flex items-center justify-center bg-[#FCFAFB] hover:bg-[#F6EAF2] border-t border-table-border transition group"
+                        className="h-2 w-full cursor-ns-resize flex items-center justify-center bg-[color:var(--studio-surface,#FCFAFB)] hover:bg-[color:var(--tint,#F6EAF2)] border-t border-table-border transition group"
                     >
-                        <div className="w-10 h-0.5 rounded-full bg-[#D9CAD4] group-hover:bg-[#843E70] transition" />
+                        <div className="w-10 h-0.5 rounded-full bg-[color:var(--line,#D9CAD4)] group-hover:bg-[color:var(--accent,#843E70)] transition" />
                     </div>
                 )}
             </div>
@@ -182,18 +182,18 @@ export default function RecordsTable({
                         <div className="flex items-center gap-2 text-xs font-bold text-emerald-800">
                             <i className="fa-solid fa-terminal"></i>
                             <span>Query Results</span>
-                            <span className="font-mono text-[11px] text-[#70616C]">{resultOffset + 1}-{resultOffset + sqlResult.data.length}</span>
+                            <span className="font-mono text-[11px] text-[color:var(--studio-muted,#70616C)]">{resultOffset + 1}-{resultOffset + sqlResult.data.length}</span>
                         </div>
                         <button
                             onClick={() => setSqlResult(null)}
-                            className="text-[11px] text-[#70616C] hover:text-[#31252E] font-bold cursor-pointer"
+                            className="text-[11px] text-[color:var(--studio-muted,#70616C)] hover:text-[color:var(--ink,#31252E)] font-bold cursor-pointer"
                         >
                             <i className="fa-solid fa-xmark mr-1"></i>Dismiss
                         </button>
                     </div>
                     <div key={resultOffset} className="overflow-auto max-h-[60vh] custom-scrollbar">
                         <table className="w-full text-left text-sm border-collapse">
-                            <thead className="bg-table-header text-[#70616C] uppercase text-xs tracking-wider border-b border-table-border font-mono">
+                            <thead className="bg-table-header text-[color:var(--studio-muted,#70616C)] uppercase text-xs tracking-wider border-b border-table-border font-mono">
                                 <tr>
                                     {Object.keys(sqlResult.data[0]).map(colKey => (
                                         <th key={colKey} className="px-5 py-3 font-bold text-table-text">{colKey}</th>
@@ -249,7 +249,7 @@ export default function RecordsTable({
                         {recordCount > recordsPageSize && (
                             <div className="flex items-center gap-1">
                                 <button type="button" disabled={recordsPage === 0} onClick={() => onRecordsPageChange?.(recordsPage - 1)} className="px-2 py-1 rounded border border-table-border text-xs font-bold disabled:opacity-40">Previous</button>
-                                <span className="px-2 text-[10px] text-[#70616C] font-mono">{recordsPage + 1} / {Math.ceil(recordCount / recordsPageSize)}</span>
+                                <span className="px-2 text-[10px] text-[color:var(--studio-muted,#70616C)] font-mono">{recordsPage + 1} / {Math.ceil(recordCount / recordsPageSize)}</span>
                                 <button type="button" disabled={(recordsPage + 1) * recordsPageSize >= recordCount} onClick={() => onRecordsPageChange?.(recordsPage + 1)} className="px-2 py-1 rounded border border-table-border text-xs font-bold disabled:opacity-40">Next</button>
                             </div>
                         )}
@@ -267,14 +267,14 @@ export default function RecordsTable({
                     className="overflow-x-auto overflow-y-auto custom-scrollbar"
                 >
                     {records.length === 0 ? (
-                        <div className="p-12 text-center text-[#70616C]">
+                        <div className="p-12 text-center text-[color:var(--studio-muted,#70616C)]">
                             <i className="fa-solid fa-folder-open text-3xl mb-3 text-stone-300"></i>
                             <p className="font-semibold text-sm">No records in this table</p>
                             <p className="text-xs text-stone-500 mt-1">Add records with an INSERT query above.</p>
                         </div>
                     ) : (
                         <table className="w-full text-left text-sm border-collapse">
-                            <thead className="bg-table-header text-[#70616C] uppercase text-xs tracking-wider border-b border-table-border font-mono">
+                            <thead className="bg-table-header text-[color:var(--studio-muted,#70616C)] uppercase text-xs tracking-wider border-b border-table-border font-mono">
                                 <tr>
                                     {schema?.columns?.map(col => (
                                         <th key={col.name} className="px-5 py-3 font-bold">
@@ -319,9 +319,9 @@ export default function RecordsTable({
                     onMouseDown={recordsResize.onMouseDown}
                     onDoubleClick={() => recordsResize.setHeight(null)}
                     title="Drag to resize records panel (double-click to reset)"
-                    className="h-2 w-full cursor-ns-resize flex items-center justify-center bg-[#FCFAFB] hover:bg-[#F6EAF2] border-t border-table-border transition group"
+                    className="h-2 w-full cursor-ns-resize flex items-center justify-center bg-[color:var(--studio-surface,#FCFAFB)] hover:bg-[color:var(--tint,#F6EAF2)] border-t border-table-border transition group"
                 >
-                    <div className="w-10 h-0.5 rounded-full bg-[#D9CAD4] group-hover:bg-[#843E70] transition" />
+                    <div className="w-10 h-0.5 rounded-full bg-[color:var(--line,#D9CAD4)] group-hover:bg-[color:var(--accent,#843E70)] transition" />
                 </div>
             </div>
         </div>

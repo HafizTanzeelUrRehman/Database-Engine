@@ -54,7 +54,7 @@ export default function Navbar({
                 <div className="flex items-center gap-2.5">
                     <button 
                         onClick={() => fetchTableData(selectedTable)}
-                        className="bg-white hover:bg-stone-50 text-[#70616C] hover:text-[#31252E] border border-navbar-border px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+                        className="bg-white hover:bg-stone-50 text-[color:var(--studio-muted,#70616C)] hover:text-[color:var(--ink,#31252E)] border border-navbar-border px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
                     >
                         <i className="fa-solid fa-arrows-rotate table-accent-text"></i> Refresh
                     </button>
@@ -76,7 +76,7 @@ export default function Navbar({
                             title="Settings"
                             aria-label="Settings"
                             aria-expanded={showSettings}
-                            className="bg-white hover:bg-stone-50 text-[#70616C] hover:text-[#31252E] border border-navbar-border p-1.5 rounded-lg text-xs transition shadow-sm cursor-pointer"
+                            className="bg-white hover:bg-stone-50 text-[color:var(--studio-muted,#70616C)] hover:text-[color:var(--ink,#31252E)] border border-navbar-border p-1.5 rounded-lg text-xs transition shadow-sm cursor-pointer"
                         >
                             <i className="fa-solid fa-gear"></i>
                         </button>
@@ -164,8 +164,8 @@ export default function Navbar({
                     {/* User Status */}
                     {currentUser && (
                         <div className="flex items-center gap-2 pl-2 border-l border-navbar-border">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-[#FAEFF6] text-[#70345F] border border-[#EAD1E1] shadow-2xs">
-                                <i className="fa-solid fa-user-shield text-[#653052]"></i>
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-[color:var(--tint,#FAEFF6)] text-[color:var(--accent,#70345F)] border border-[color:var(--line,#EAD1E1)] shadow-2xs">
+                                <i className="fa-solid fa-user-shield text-[color:var(--accent,#653052)]"></i>
                                 <span>{currentUser.username}</span>
                                 <span className="text-[9px] bg-white/70 px-1 py-0.2 rounded font-sans uppercase font-extrabold">{currentUser.role}</span>
                             </span>

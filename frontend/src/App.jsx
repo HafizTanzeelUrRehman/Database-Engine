@@ -902,12 +902,12 @@ export default function App() {
     // 1. Loading Screen
     if (authLoading) {
         return (
-            <div className="min-h-screen bg-[#FFFFFF] flex flex-col items-center justify-center selection:bg-[#843E70] selection:text-white">
+            <div className="min-h-screen bg-[#FFFFFF] flex flex-col items-center justify-center selection:bg-[color:var(--accent,#843E70)] selection:text-white">
                 <div className="w-14 h-14 rounded-2xl btn-primary flex items-center justify-center text-2xl font-black shadow-lg shadow-black/10 animate-bounce mb-3.5">
                     <i className="fa-solid fa-database"></i>
                 </div>
-                <div className="text-xs font-bold text-[#31252E] flex items-center gap-2 font-mono">
-                    <i className="fa-solid fa-spinner fa-spin text-[#843E70]"></i>
+                <div className="text-xs font-bold text-[color:var(--ink,#31252E)] flex items-center gap-2 font-mono">
+                    <i className="fa-solid fa-spinner fa-spin text-[color:var(--accent,#843E70)]"></i>
                     <span>Connecting...</span>
                 </div>
             </div>

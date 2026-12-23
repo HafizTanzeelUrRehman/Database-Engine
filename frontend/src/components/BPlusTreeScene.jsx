@@ -163,6 +163,7 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
     }), { nodes: 0, keys: 0, depth: 0 });
 
     useEffect(() => {
+        const rootColor = getComputedStyle(document.documentElement).getPropertyValue('--camel').trim() || '#A65C8A';
         const host = hostRef.current;
         if (!host || !treeData?.root) return undefined;
 
@@ -258,7 +259,7 @@ export default function BPlusTreeScene({ treeData, treeQuery, onExpandTreeNode, 
                 const leaf = Boolean(item.node.is_leaf || (!item.children.length && !item.node.has_more));
                 const root = item.level === 0;
                 const stepIndex = queryPathIndex.has(item.pathKey) ? queryPathIndex.get(item.pathKey) : -1;
-                const baseColor = new THREE.Color(root ? '#A65C8A' : leaf ? '#b9d7c0' : '#a9c8dc');
+                const baseColor = new THREE.Color(root ? rootColor : leaf ? '#b9d7c0' : '#a9c8dc');
                 const activeTint = root ? ACTIVE_ROOT_TINT : leaf ? ACTIVE_LEAF_TINT : ACTIVE_INDEX_TINT;
                 const activeEmissive = root ? ACTIVE_ROOT_EMISSIVE : leaf ? ACTIVE_LEAF_EMISSIVE : ACTIVE_INDEX_EMISSIVE;
                 const texture = makeFaceTexture(item.node, item.level, leaf, root);
